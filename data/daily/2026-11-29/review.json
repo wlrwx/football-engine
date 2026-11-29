@@ -1,44 +1,44 @@
 {
   "date": "2026-11-29",
-  "n_matches": 18,
-  "hit_rate": 0.4444,
-  "hits": 8,
+  "n_matches": 22,
+  "hit_rate": 0.4545,
+  "hits": 10,
   "source_brier": {
-    "model": 0.6727,
-    "market": 0.6944,
-    "djyy": 0.7072,
-    "final": 0.658
+    "model": 0.6537,
+    "market": 0.6726,
+    "djyy": 0.6831,
+    "final": 0.6436
   },
   "diagnostics": {
     "source_direction": {
       "final": {
-        "n": 18,
-        "hits": 8,
-        "hit_rate": 0.4444,
-        "expected_hits": 9.2797,
-        "tail_prob_le_observed": 0.354055
+        "n": 22,
+        "hits": 10,
+        "hit_rate": 0.4545,
+        "expected_hits": 11.3345,
+        "tail_prob_le_observed": 0.358774
       },
       "market": {
-        "n": 17,
-        "hits": 7,
-        "hit_rate": 0.4118,
-        "expected_hits": 8.481,
-        "tail_prob_le_observed": 0.315621
+        "n": 21,
+        "hits": 9,
+        "hit_rate": 0.4286,
+        "expected_hits": 10.5193,
+        "tail_prob_le_observed": 0.326896
       },
       "model": {
-        "n": 18,
-        "hits": 8,
-        "hit_rate": 0.4444,
-        "expected_hits": 10.6838,
-        "tail_prob_le_observed": 0.14062
+        "n": 22,
+        "hits": 10,
+        "hit_rate": 0.4545,
+        "expected_hits": 12.9876,
+        "tail_prob_le_observed": 0.134667
       }
     },
     "direction_confusion": {
       "final": {
         "home": {
-          "home": 3,
+          "home": 5,
           "draw": 2,
-          "away": 4
+          "away": 6
         },
         "draw": {
           "home": 0,
@@ -53,9 +53,9 @@
       },
       "market": {
         "home": {
-          "home": 3,
+          "home": 5,
           "draw": 2,
-          "away": 4
+          "away": 6
         },
         "draw": {
           "home": 0,
@@ -70,9 +70,9 @@
       },
       "model": {
         "home": {
-          "home": 3,
+          "home": 5,
           "draw": 3,
-          "away": 4
+          "away": 6
         },
         "draw": {
           "home": 0,
@@ -87,18 +87,18 @@
       }
     },
     "market_agreement": {
-      "n": 17,
-      "agreements": 17,
+      "n": 21,
+      "agreements": 21,
       "rate": 1.0
     },
     "effective_weights": {
-      "n": 18,
+      "n": 22,
       "average": {
-        "model": 0.1125,
-        "market": 0.8542,
-        "djyy": 0.0333
+        "model": 0.1034,
+        "market": 0.8693,
+        "djyy": 0.0273
       },
-      "market_dominant_n": 14,
+      "market_dominant_n": 18,
       "model_dominant_n": 1,
       "djyy_active_n": 3
     },
@@ -130,10 +130,10 @@
       "avg_brier": 0.4335
     },
     "意甲": {
-      "n": 2,
-      "hit_rate": 0.0,
-      "wilson_lower": 0.0,
-      "avg_brier": 0.9497
+      "n": 3,
+      "hit_rate": 0.3333,
+      "wilson_lower": 0.0615,
+      "avg_brier": 0.7281
     },
     "英超": {
       "n": 5,
@@ -154,16 +154,22 @@
       "avg_brier": 0.4348
     },
     "德甲": {
-      "n": 2,
+      "n": 3,
       "hit_rate": 0.0,
       "wilson_lower": 0.0,
-      "avg_brier": 0.9511
+      "avg_brier": 0.9326
     },
     "法甲": {
+      "n": 2,
+      "hit_rate": 0.5,
+      "wilson_lower": 0.0945,
+      "avg_brier": 0.6042
+    },
+    "葡超": {
       "n": 1,
       "hit_rate": 1.0,
       "wilson_lower": 0.2065,
-      "avg_brier": 0.4168
+      "avg_brier": 0.3439
     }
   },
   "by_confidence_tier": {
@@ -174,16 +180,16 @@
       "avg_brier": 0.5855
     },
     "mid": {
-      "n": 11,
-      "hit_rate": 0.3636,
-      "wilson_lower": 0.1517,
-      "avg_brier": 0.6912
+      "n": 14,
+      "hit_rate": 0.3571,
+      "wilson_lower": 0.1634,
+      "avg_brier": 0.6881
     },
     "high": {
-      "n": 6,
-      "hit_rate": 0.5,
-      "wilson_lower": 0.1876,
-      "avg_brier": 0.6093
+      "n": 7,
+      "hit_rate": 0.5714,
+      "wilson_lower": 0.2505,
+      "avg_brier": 0.5629
     }
   },
   "by_odds_band": {
@@ -194,10 +200,10 @@
       "avg_brier": 0.5855
     },
     "L3 中(1.8-2.2)": {
-      "n": 10,
-      "hit_rate": 0.4,
-      "wilson_lower": 0.1682,
-      "avg_brier": 0.6678
+      "n": 11,
+      "hit_rate": 0.3636,
+      "wilson_lower": 0.1517,
+      "avg_brier": 0.6791
     },
     "L1 大热(<1.5)": {
       "n": 3,
@@ -206,27 +212,28 @@
       "avg_brier": 0.4542
     },
     "L2 热(1.5-1.8)": {
-      "n": 4,
-      "hit_rate": 0.25,
-      "wilson_lower": 0.0456,
-      "avg_brier": 0.8043
+      "n": 7,
+      "hit_rate": 0.4286,
+      "wilson_lower": 0.1582,
+      "avg_brier": 0.6774
     }
   },
   "score_stats": {
-    "top1": 1,
-    "top3": 3,
-    "top5": 6,
-    "top8": 8,
-    "any": 8
+    "top1": 2,
+    "top3": 4,
+    "top5": 8,
+    "top8": 11,
+    "any": 11
   },
   "score_rank_hist": {
     "3": 1,
-    "5": 1,
+    "5": 2,
     "4": 2,
     "2": 1,
-    "1": 1,
+    "1": 2,
     "6": 1,
-    "8": 1
+    "8": 1,
+    "7": 1
   },
   "score_source_stats": {
     "djyy": {
@@ -234,30 +241,30 @@
       "hits": 0
     },
     "mc": {
-      "n": 8,
-      "hits": 6
+      "n": 11,
+      "hits": 8
     }
   },
   "market_signal_stats": {
-    "n": 18,
-    "hits": 7
+    "n": 22,
+    "hits": 9
   },
   "layered": {
-    "log_loss_final": 1.0807,
-    "rps_final": 0.2275,
-    "rps_market": 0.2404,
+    "log_loss_final": 1.0611,
+    "rps_final": 0.2327,
+    "rps_market": 0.2434,
     "goal_framework": {
-      "n": 18,
-      "hits": 11
+      "n": 22,
+      "hits": 14
     },
     "prob_bands": {
       "40-50%": {
-        "n": 9,
-        "hit_rate": 0.4444
+        "n": 10,
+        "hit_rate": 0.4
       },
       "50-60%": {
-        "n": 5,
-        "hit_rate": 0.2
+        "n": 8,
+        "hit_rate": 0.375
       },
       "60%+": {
         "n": 3,
@@ -270,8 +277,8 @@
     },
     "freshness_groups": {
       "ok": {
-        "n": 15,
-        "hit_rate": 0.4
+        "n": 19,
+        "hit_rate": 0.4211
       },
       "watch": {
         "n": 3,
@@ -293,6 +300,6 @@
     }
   ],
   "total_pnl": 0.0,
-  "generated_at": "2026-11-29T19:15:00.963189",
-  "sha256": "02c9cb03e7aafd5dcdc1d30b4acc25c5"
+  "generated_at": "2026-11-29T23:29:20.701445",
+  "sha256": "2df8018317ef24f98d0bdc7d18b3d862"
 }
