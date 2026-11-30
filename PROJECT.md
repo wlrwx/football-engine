@@ -1,6 +1,28 @@
 # PROJECT.md — football-engine（竞彩足球概率引擎）
 
 > [!IMPORTANT] 交接卡（收工必更新；冷启动只读这块）
+> 状态: doing　更新: 2026-11-30（daily-forecast #1857：降级重跑自抹盘口）
+> 本轮(11-30, 自动化 agent): 上游 run 46446326992 在 "Data integrity selfcheck"
+>           步骤 exit 2，报 `关键字段全缺 4 条，数据流断裂，中止（no-bet）`，
+>           Build site / Commit data / Deploy 全部没跑。现象像上游断供，其实不是：
+>           同一次运行里 sporttery `getMatchCalculatorV1.qry` 三次全部
+>           ReadTimeout(15s)，manager 降级走「体彩列表为空，使用 500 列表」分支
+>           （只有 Bet365/平博，拿不到竞彩官方盘口），于是 [8/8] 用空盘口重写了
+>           整份 `data/daily/2026-11-30/predictions.json`——而 main 上那一版
+>           6/6 场的 crs/ttg/hafu/handicap 本来是齐的。**流水线自己把自己抹了**。
+>           根因是两份清单脱钩：`engine/main.py:_ENRICH_FIELDS`（2026-10-10 的
+>           富化字段保全，当天日志"回填 10 个字段"即证它在跑）漏掉了这 4 个字段，
+>           而它们恰好都在 `engine/selfcheck.py:_critical_fields` 里 → 一次瞬时
+>           超时 = 整天预测报废。修法：补齐 crs_odds/ttg_odds/hafu_odds；
+>           `handicap` 另走新增的 `_ENRICH_NULLABLE_FIELDS`，只认 None 为缺失
+>           ——让球线 0.0 = 平手盘是合法值，并进「空即缺」会把平手盘误判缺失、
+>           再被历史非零线覆盖，改掉的正是下注要用的盘口本身。只填空不覆盖、
+>           新值优先；回填仍限当天目录，跨天真实断供无旧值可回填，
+>           **告警与阻断口径、门槛一字未改**（另加守护测试钉住
+>           `_critical_fields ⊆ 保全清单`，防止再脱钩）。
+>           测试: tests/test_daily_forecast_odds_carry.py 16 条，全走真实
+>           `selfcheck.main()` 退出码，含一条"清单退回修复前→重演 exit 2"的反证。
+>           位置: `engine/main.py:94-141`（清单+回填）、`engine/main.py:1366-1372`（调用点）。
 > 状态: doing　更新: 2026-11-28（站点品牌统一为“足球预测”）
 > 本轮(11-28, 自动化 agent): 用户希望弱化“精彩分析”类宣传感，主品牌改为“足球预测”。已同步每日页
 >           title/H1、Track Record title、首页全量入口与返回链接；保留页脚“竞彩足球概率分析系统/仅供研究”
