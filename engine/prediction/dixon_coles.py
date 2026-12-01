@@ -21,6 +21,7 @@ class DixonColesConfig:
     market_blend_weight: float = 0.28
     rho: float = -0.20
     max_goals: int = 10
+    use_soft_xg_cap: bool = False
 
 
 class DixonColesModel(PredictionModel):
@@ -146,13 +147,17 @@ class DixonColesModel(PredictionModel):
         home_xg = max(0.15, min(4.5, math.exp(log_home)))
         away_xg = max(0.15, min(4.5, math.exp(log_away)))
 
-        # 同联赛xG差距封顶: 防止模型对弱队过度惩罚
-        _xg_gap = abs(home_xg - away_xg)
-        if _xg_gap > 1.5:
-            _scale = 1.5 / _xg_gap
-            _mid = (home_xg + away_xg) / 2
-            home_xg = _mid + (home_xg - _mid) * _scale
-            away_xg = _mid + (away_xg - _mid) * _scale
+        # 同联赛xG差距封顶: 默认维持历史 1.5 硬截断；开启 use_soft_xg_cap 时改用平滑 tanh 饱和
+        if cfg.use_soft_xg_cap:
+            from .league_strength import soft_cap_xg_pair
+            home_xg, away_xg = soft_cap_xg_pair(home_xg, away_xg)
+        else:
+            _xg_gap = abs(home_xg - away_xg)
+            if _xg_gap > 1.5:
+                _scale = 1.5 / _xg_gap
+                _mid = (home_xg + away_xg) / 2
+                home_xg = _mid + (home_xg - _mid) * _scale
+                away_xg = _mid + (away_xg - _mid) * _scale
 
         return home_xg, away_xg
 

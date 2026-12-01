@@ -1,0 +1,57 @@
+# 临场收盘赔率靶向采集（Phase 3 · 解决 closing_coverage 仅 3.76% 盲区）
+# 仅抓取距当前北京时间 120 分钟内即将开赛的场次，轻量快速（<30s），
+# 不重跑预测或全站构建，专注把 Pinnacle/Bet365 临场盘口写入 data/state/odds_series/。
+name: Closing Odds Capture
+on:
+  schedule:
+    # 覆盖亚盘晚场（北京时间 18:00-23:30）与欧洲五大联赛/欧战夜场（北京时间 00:00-05:30）
+    - cron: '25,55 10-21 * * *'
+  workflow_dispatch:
+    inputs:
+      window_min:
+        description: '临场窗口分钟数（默认 120）'
+        required: false
+        default: '120'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: closing-odds-capture
+  cancel-in-progress: false
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: 临场靶向抓取参考盘口（Pinnacle / Bet365 / 亚盘 / 大小球）
+        run: |
+          WIN="${{ github.event.inputs.window_min || '120' }}"
+          python scripts/fetch_sina_odds.py --days 2 --closing-window-min "$WIN"
+      - name: 提交赔率时序回仓
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/wlrwx/football-engine.git"
+          git add -A -- data/state/odds_series
+          if git diff --cached --quiet; then
+            echo "closing-odds-capture: 当前窗口无临场赔率变动，跳过提交"
+            exit 0
+          fi
+          git commit -m "closing-odds: $(TZ=Asia/Shanghai date '+%m-%d %H:%M')"
+          for i in 1 2 3; do
+            if git pull --rebase origin main && git push origin HEAD:main; then
+              echo "closing-odds-capture: 已回仓"
+              exit 0
+            fi
+            git rebase --abort 2>/dev/null || true
+            sleep 4
+          done
+          echo "::warning::closing-odds-capture 推送竞态冲突，下轮自动补抓"

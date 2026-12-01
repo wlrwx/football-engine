@@ -213,6 +213,148 @@ def _parse_pinnacle_1x2(pinnacle_odds: Any) -> tuple[float, float, float] | None
     return None
 
 
+def parse_handicap_line_str(raw: Any) -> float | None:
+    """解析亚盘/大小球盘口字符串（支持 '+0/0.5'、'-0.5/1'、'2.5/3'、'-1.25'、'0' 等）。"""
+    if raw is None or isinstance(raw, bool):
+        return None
+    if isinstance(raw, (int, float)):
+        return float(raw) if math.isfinite(float(raw)) else None
+    s = str(raw).strip().replace("球", "").replace(" ", "")
+    if not s:
+        return None
+    if "/" in s:
+        sign = -1.0 if s.startswith("-") else 1.0
+        body = s.lstrip("+-")
+        parts = body.split("/", 1)
+        a = _safe_float(parts[0])
+        b = _safe_float(parts[1])
+        if a is not None and b is not None:
+            return round(sign * 0.5 * (abs(a) + abs(b)), 4)
+        return None
+    return _safe_float(s)
+
+
+def sina_to_cross_market_inputs(
+    sina_match: dict[str, Any] | None = None,
+    series_rows: list[dict[str, Any]] | None = None,
+) -> tuple[dict[str, Any], tuple[float, float, float] | None]:
+    """将新浪参考盘（Pinnacle 优先，其次 Bet365 欧赔 + 亚盘 + 大小球 + 时序轨迹）
+    转换为 extract_cross_market_features 可消费的 (opening_movement, ref_1x2)。
+
+    仅消费参考市场机构（Pinnacle/Bet365），绝不触碰目标竞彩赔率。
+    """
+    om: dict[str, Any] = {}
+    ref_init: tuple[float, float, float] | None = None
+    ref_cur: tuple[float, float, float] | None = None
+
+    # 1) 优先从 sina_match 找显式 pinnacle 或 all_euro 中的平博，再回退 Bet365 euro
+    if isinstance(sina_match, dict):
+        pin = sina_match.get("pinnacle")
+        if not (isinstance(pin, dict) and isinstance(pin.get("current"), dict) and pin["current"].get("home")):
+            for c in (sina_match.get("all_euro") or []):
+                cname = str(c.get("company", ""))
+                if "平博" in cname or "pinnacle" in cname.lower():
+                    cur_arr = c.get("current") or []
+                    ini_arr = c.get("initial") or []
+                    if len(cur_arr) >= 3 and min(float(x or 0) for x in cur_arr[:3]) > 1.0:
+                        pin = {
+                            "initial": {"home": ini_arr[0], "draw": ini_arr[1], "away": ini_arr[2]} if len(ini_arr) >= 3 else {},
+                            "current": {"home": cur_arr[0], "draw": cur_arr[1], "away": cur_arr[2]},
+                        }
+                        break
+        src_euro = pin if (isinstance(pin, dict) and isinstance(pin.get("current"), dict)) else (sina_match.get("euro") or {})
+        if isinstance(src_euro, dict):
+            cur = src_euro.get("current") or {}
+            ini = src_euro.get("initial") or {}
+            ch, cd, ca = _safe_float(cur.get("home")), _safe_float(cur.get("draw")), _safe_float(cur.get("away"))
+            if ch and cd and ca and min(ch, cd, ca) > 1.0:
+                ref_cur = (ch, cd, ca)
+            ih, id_, ia = _safe_float(ini.get("home")), _safe_float(ini.get("draw")), _safe_float(ini.get("away"))
+            if ih and id_ and ia and min(ih, id_, ia) > 1.0:
+                ref_init = (ih, id_, ia)
+
+        asia = sina_match.get("asia") or {}
+        if isinstance(asia, dict):
+            acur = asia.get("current") or {}
+            aini = asia.get("initial") or {}
+            ah_line = parse_handicap_line_str(acur.get("handicap"))
+            ah_h, ah_a = _safe_float(acur.get("home")), _safe_float(acur.get("away"))
+            if ah_line is not None and ah_h and ah_a and min(ah_h, ah_a) > 1.0:
+                hdp_block: dict[str, Any] = {
+                    "line": ah_line,
+                    "current": {"home": ah_h, "away": ah_a, "line": ah_line},
+                }
+                ih_a, ia_a = _safe_float(aini.get("home")), _safe_float(aini.get("away"))
+                if ih_a and ia_a and min(ih_a, ia_a) > 1.0:
+                    f0 = devig_two_way(ih_a, ia_a)
+                    f1 = devig_two_way(ah_h, ah_a)
+                    if f0 and f1:
+                        hdp_block["prob_shift"] = {"home": round(f1[0] - f0[0], 6)}
+                om["handicap"] = hdp_block
+
+        totals = sina_match.get("totals") or {}
+        if isinstance(totals, dict):
+            tcur = totals.get("current") or {}
+            tini = totals.get("initial") or {}
+            t_line = parse_handicap_line_str(tcur.get("line"))
+            ov, un = _safe_float(tcur.get("over")), _safe_float(tcur.get("under"))
+            if t_line is not None and ov and un and min(ov, un) > 1.0:
+                tot_block: dict[str, Any] = {
+                    "line": t_line,
+                    "current": {"over": ov, "under": un, "line": t_line},
+                }
+                iov, iun = _safe_float(tini.get("over")), _safe_float(tini.get("under"))
+                if iov and iun and min(iov, iun) > 1.0:
+                    f0 = devig_two_way(iov, iun)
+                    f1 = devig_two_way(ov, un)
+                    if f0 and f1:
+                        tot_block["prob_shift"] = {"over": round(f1[0] - f0[0], 6)}
+                om["totals_main"] = tot_block
+
+    # 2) 回退：若当日 odds_sina.json 缺失但 odds_series 有累积快照，直接从首/末快照提取
+    if isinstance(series_rows, list) and series_rows:
+        first, last = series_rows[0], series_rows[-1]
+        if ref_cur is None:
+            l_eu = (last.get("pinnacle") or last.get("euro") or {}) if isinstance(last, dict) else {}
+            ch, cd, ca = _safe_float(l_eu.get("home")), _safe_float(l_eu.get("draw")), _safe_float(l_eu.get("away"))
+            if ch and cd and ca and min(ch, cd, ca) > 1.0:
+                ref_cur = (ch, cd, ca)
+        if ref_init is None and len(series_rows) >= 2:
+            f_eu = (first.get("pinnacle") or first.get("euro") or {}) if isinstance(first, dict) else {}
+            ih, id_, ia = _safe_float(f_eu.get("home")), _safe_float(f_eu.get("draw")), _safe_float(f_eu.get("away"))
+            if ih and id_ and ia and min(ih, id_, ia) > 1.0:
+                ref_init = (ih, id_, ia)
+        if "handicap" not in om and isinstance(last, dict) and isinstance(last.get("asia"), dict):
+            acur = last["asia"]
+            ah_line = parse_handicap_line_str(acur.get("handicap"))
+            ah_h, ah_a = _safe_float(acur.get("home")), _safe_float(acur.get("away"))
+            if ah_line is not None and ah_h and ah_a and min(ah_h, ah_a) > 1.0:
+                om["handicap"] = {"line": ah_line, "current": {"home": ah_h, "away": ah_a, "line": ah_line}}
+        if "totals_main" not in om and isinstance(last, dict) and isinstance(last.get("totals"), dict):
+            tcur = last["totals"]
+            t_line = parse_handicap_line_str(tcur.get("line"))
+            ov, un = _safe_float(tcur.get("over")), _safe_float(tcur.get("under"))
+            if t_line is not None and ov and un and min(ov, un) > 1.0:
+                om["totals_main"] = {"line": t_line, "current": {"over": ov, "under": un, "line": t_line}}
+
+    if ref_cur is not None:
+        ft_block: dict[str, Any] = {
+            "current": {"home": ref_cur[0], "draw": ref_cur[1], "away": ref_cur[2]},
+        }
+        if ref_init is not None:
+            p0 = devig_three_way(*ref_init)
+            p1 = devig_three_way(*ref_cur)
+            if p0 and p1:
+                ft_block["prob_shift"] = {
+                    "home": round(p1[0] - p0[0], 6),
+                    "draw": round(p1[1] - p0[1], 6),
+                    "away": round(p1[2] - p0[2], 6),
+                }
+        om["1x2_fulltime"] = ft_block
+
+    return om, ref_cur
+
+
 def _extract_numeric_ah_primary(
     hdp_cur: dict[str, Any],
 ) -> tuple[float, str, float, float] | None:

@@ -56,6 +56,7 @@ class EloUpdater:
                         injury=r.get("injury", 0.0),
                         rest_days=r.get("rest_days", 3),
                         last_match_date=r.get("last_match_date"),
+                        domestic_league=r.get("domestic_league"),
                     )
                 else:
                     # 重复条目：Elo 更高者胜（弱条目多为预测时创建的空壳或未更新值，
@@ -70,6 +71,8 @@ class EloUpdater:
                         existing.rest_days = r.get("rest_days", existing.rest_days)
                         existing.last_match_date = r.get(
                             "last_match_date", existing.last_match_date)
+                        existing.domestic_league = r.get(
+                            "domestic_league", existing.domestic_league)
 
     def save(self):
         """持久化评级（归一化键）"""
@@ -83,6 +86,7 @@ class EloUpdater:
                 "injury": r.injury,
                 "rest_days": r.rest_days,
                 "last_match_date": r.last_match_date,
+                "domestic_league": r.domestic_league,
             }
         self.ratings_path.parent.mkdir(parents=True, exist_ok=True)
         # 原子写（2026-10-23）：原为裸 write_text，写入中途被杀会留下半截
@@ -110,6 +114,7 @@ class EloUpdater:
         home_xg: float | None = None,
         away_xg: float | None = None,
         xg_blend_weight: float = 0.0,
+        competition: str | None = None,
     ):
         """根据比赛结果更新 Elo 和攻防（入口归一化，防条目分裂）
 
@@ -119,6 +124,11 @@ class EloUpdater:
         """
         home = self.get_rating(normalize_team(home_team))
         away = self.get_rating(normalize_team(away_team))
+        if competition:
+            from ..prediction.league_strength import is_cross_league_competition, league_offset
+            if not is_cross_league_competition(competition) and league_offset(competition) is not None:
+                home.domestic_league = competition
+                away.domestic_league = competition
         if match_date:
             self._refresh(home, match_date, advance=True)
             self._refresh(away, match_date, advance=True)

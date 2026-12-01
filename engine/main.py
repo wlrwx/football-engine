@@ -496,9 +496,24 @@ def run_daily_pipeline(target_date: date, predict_only: bool = False):
             if _po_vals and all(o > 1.0 for o in _po_vals):
                 market_odds = _po_vals
 
+        # 跨联赛/洲际杯赛等级偏移（默认开关关闭，待 E12 消融裁决后启用）
+        _pred_home = home_rating
+        _pred_away = away_rating
+        if pred_cfg.get("prediction", {}).get("use_cross_league_offset", False):
+            from dataclasses import replace as _dc_replace
+            from engine.prediction.league_strength import cross_league_elo_adjustment
+            _cl_adj = cross_league_elo_adjustment(
+                home_rating.domestic_league,
+                away_rating.domestic_league,
+                _canon_league(fixture.competition),
+            )
+            if abs(_cl_adj) > 1e-6:
+                _pred_home = _dc_replace(home_rating, elo=home_rating.elo + 0.5 * _cl_adj)
+                _pred_away = _dc_replace(away_rating, elo=away_rating.elo - 0.5 * _cl_adj)
+
         pred = model.predict(
-            home=home_rating,
-            away=away_rating,
+            home=_pred_home,
+            away=_pred_away,
             market_odds=market_odds,
             handicap=fixture.handicap,
         )
@@ -593,7 +608,12 @@ def run_daily_pipeline(target_date: date, predict_only: bool = False):
         # （训练用落盘的模型 xG，服务用 DJYY fixture xG）。这里只取一次、
         # 随预测落盘，训练侧原样回放，保证两端逐位同参。
         _lg_goals, _lg_home_win = league_stats(fixture.competition)
-        from engine.prediction.cross_market import _parse_pinnacle_1x2, extract_cross_market_features
+        from engine.prediction.cross_market import (
+            _parse_pinnacle_1x2,
+            extract_cross_market_features,
+            sina_to_cross_market_inputs,
+        )
+        from engine.odds_series import load_series as _load_odds_series
         _djyy_ctx = djyy_data.get("context") or {}
         _pin_ref = djyy_data.get("pinnacle_odds")
         if _parse_pinnacle_1x2(_pin_ref) is None and _djyy_ssr.get("home_odds_djyy"):
@@ -602,13 +622,28 @@ def run_daily_pipeline(target_date: date, predict_only: bool = False):
                 _djyy_ssr.get("draw_odds_djyy"),
                 _djyy_ssr.get("away_odds_djyy"),
             )
+        _open_mov = _djyy_ctx.get("opening_movement")
+        # 参考盘覆盖扩源（Phase 3）：DJYY 缺失时，用新浪参考盘（Pinnacle/Bet365 + 亚盘 + 大小球 + 时序轨迹）补齐
+        if not _open_mov or _parse_pinnacle_1x2(_pin_ref) is None:
+            _sina_om, _sina_ref_1x2 = sina_to_cross_market_inputs(
+                _sina_match,
+                _load_odds_series(fixture.match_id),
+            )
+            if not _open_mov and _sina_om:
+                _open_mov = _sina_om
+            elif isinstance(_open_mov, dict) and _sina_om:
+                _merged_om = dict(_sina_om)
+                _merged_om.update({k: v for k, v in _open_mov.items() if v})
+                _open_mov = _merged_om
+            if _parse_pinnacle_1x2(_pin_ref) is None and _sina_ref_1x2 is not None:
+                _pin_ref = _sina_ref_1x2
         _lineup_ref = {
             "home_starting_attackers": _djyy_ctx.get("home_starting_attackers"),
             "away_starting_attackers": _djyy_ctx.get("away_starting_attackers"),
             "injuries": djyy_data.get("injuries"),
         }
         _cross_market = extract_cross_market_features(
-            opening_movement=_djyy_ctx.get("opening_movement"),
+            opening_movement=_open_mov,
             pinnacle_odds=_pin_ref,
             lineup_info=_lineup_ref,
             rho=dc_cfg.rho,
@@ -627,6 +662,11 @@ def run_daily_pipeline(target_date: date, predict_only: bool = False):
             "xg_away": pred.away_xg,
             "cross_market": _cross_market,
         }
+        from engine.prediction.sharp_prior import select_sharp_market_prior
+        from engine.prediction.steam_features import compute_steam_lag_features
+        _sharp_prior, _sharp_prior_src = select_sharp_market_prior(_cross_market, calibrated_probs)
+        _steam_lag = compute_steam_lag_features(_cross_market, calibrated_probs)
+
         lgbm_probs = None
         if lgbm_model.is_available:
             _side_sig = (_side_index.get(_side_mod.key(fixture.home_team, fixture.away_team))
@@ -649,7 +689,36 @@ def run_daily_pipeline(target_date: date, predict_only: bool = False):
                 side=_side_sig.to_features() if _side_sig else None,
                 cross_market=_lgbm_inputs["cross_market"],
             )
-            _lgbm_pred = lgbm_model.predict_single(feature_dict)
+            _lgbm_pred = None
+            if lgbm_cfg.residual_mode:
+                # 严守市场隔离（与 lgbm_shadow._row_base_prob 逐级同构）：
+                # Pinnacle 参考盘 -> NJStats 开盘参考 -> 独立原始模型先验，绝不混入目标竞彩 calibrated_probs
+                _lgbm_base = None
+                if not _cross_market.get("cross_market_missing", True):
+                    _ph = float(_cross_market.get("pin_implied_home", 0.0) or 0.0)
+                    _pd = float(_cross_market.get("pin_implied_draw", 0.0) or 0.0)
+                    _pa = float(_cross_market.get("pin_implied_away", 0.0) or 0.0)
+                    if _ph > 0.0 and _pd > 0.0 and _pa > 0.0:
+                        _ps = _ph + _pd + _pa
+                        _lgbm_base = (_ph / _ps, _pd / _ps, _pa / _ps)
+                if _lgbm_base is None:
+                    _sh = float(feature_dict.get("side_open_home", 0.0) or 0.0)
+                    _sd = float(feature_dict.get("side_open_draw", 0.0) or 0.0)
+                    _sa = float(feature_dict.get("side_open_away", 0.0) or 0.0)
+                    if _sh > 0.0 and _sd > 0.0 and _sa > 0.0:
+                        _ss = _sh + _sd + _sa
+                        _lgbm_base = (_sh / _ss, _sd / _ss, _sa / _ss)
+                if _lgbm_base is None and min(pred.home_win_prob, pred.draw_prob, pred.away_win_prob) > 0.0:
+                    _ms = pred.home_win_prob + pred.draw_prob + pred.away_win_prob
+                    _lgbm_base = (pred.home_win_prob / _ms, pred.draw_prob / _ms, pred.away_win_prob / _ms)
+                if _lgbm_base is None:
+                    _lgbm_base = (1.0 / 3.0, 1.0 / 3.0, 1.0 / 3.0)
+                try:
+                    _lgbm_pred = lgbm_model.predict_single(feature_dict, base_probs=_lgbm_base)
+                except Exception:
+                    _lgbm_pred = None
+            else:
+                _lgbm_pred = lgbm_model.predict_single(feature_dict)
             if _lgbm_pred:
                 lgbm_probs = (_lgbm_pred[0], _lgbm_pred[1], _lgbm_pred[2])
 
@@ -687,9 +756,14 @@ def run_daily_pipeline(target_date: date, predict_only: bool = False):
             else:
                 _pf_switches["isotonic"] = True
 
+        _sharp_prior_enabled = bool(pred_cfg.get("sharp_prior", {}).get("enabled", False))
         _fusion_out = fuse_probabilities(FusionInput(
             model_probs=(pred.home_win_prob, pred.draw_prob, pred.away_win_prob),
-            market_probs=tuple(calibrated_probs) if calibrated_probs else None,
+            market_probs=(
+                _sharp_prior
+                if (_sharp_prior_enabled and _sharp_prior is not None)
+                else (tuple(calibrated_probs) if calibrated_probs else None)
+            ),
             djyy_probs=djyy_probs,
             cfg=fusion_cfg,
             same_odds=same_odds_result,
@@ -731,17 +805,36 @@ def run_daily_pipeline(target_date: date, predict_only: bool = False):
             _canon_league(fixture.competition), calibrated_probs, HIGH_DRAW_LEAGUES
         )
 
-        # 半全场概率 (基于最终xG)
-        _htft = htft_probabilities(pred.home_xg, pred.away_xg)
+        # 融合后统一后验进球矩阵（11×11 Dixon-Coles 反解，保证 1X2/让球/总进球/波胆/半全场边际自洽）
+        _post_dist = None
+        try:
+            from engine.prediction.posterior_matrix import invert_posterior_distribution
+            _pin_tot_xg = float((_cross_market or {}).get("pin_total_xg") or 0.0)
+            _tot_prior = _pin_tot_xg if 1.2 <= _pin_tot_xg <= 4.8 else _lg_goals
+            _post_dist = invert_posterior_distribution(
+                (final_h, final_d, final_a),
+                total_goals_prior=_tot_prior,
+                rho=dc_cfg.rho,
+                total_prior_weight=0.005 if _pin_tot_xg >= 1.2 else 0.002,
+            )
+        except Exception:
+            _post_dist = None
+
+        # 半全场概率 (优先用后验一致矩阵，回退基于原始xG)
+        _htft = _post_dist.htft_probs() if _post_dist is not None else htft_probabilities(pred.home_xg, pred.away_xg)
 
         # 无真实赔率时, 优先用 DJYY SSR 真实赔率 (Pinnacle), 否则合成赔率
         _odds_synthetic = False
+        _djyy_ssr_xg = None
         if _djyy_ssr:
             djyy_ssr_enriched += 1
-            # 用 DJYY 真实赛前 xG 替代我们模型的 xG
+            # 2026-12-01 修复：不再在算完 _lgbm_inputs / _htft / MC 后原地覆写 pred.home_xg，
+            # 保持 pred.home_xg 与模型分布及 LGBM 输入快照严格同源，外部 DJYY xG 独立落盘。
             if _djyy_ssr.get("home_xg_djyy") and _djyy_ssr.get("away_xg_djyy"):
-                pred.home_xg = _djyy_ssr["home_xg_djyy"]
-                pred.away_xg = _djyy_ssr["away_xg_djyy"]
+                _djyy_ssr_xg = {
+                    "home": float(_djyy_ssr["home_xg_djyy"]),
+                    "away": float(_djyy_ssr["away_xg_djyy"]),
+                }
         if market_odds is None and _djyy_ssr and _djyy_ssr.get("home_odds_djyy"):
             # DJYY 真实 Pinnacle 赔率 → 不再合成
             market_odds = (
@@ -793,9 +886,10 @@ def run_daily_pipeline(target_date: date, predict_only: bool = False):
             "home_win_prob": round(final_h, 4),
             "draw_prob": round(final_d, 4),
             "away_win_prob": round(final_a, 4),
-            # xG
+            # xG（保持与 _lgbm_inputs / 模型分布同源，外部 DJYY xG 独立字段）
             "home_xg": pred.home_xg,
             "away_xg": pred.away_xg,
+            "djyy_ssr_xg": _djyy_ssr_xg,
             # LGBM 输入快照（2026-10-22）：form/联赛先验/排名/模型 xG。
             # 训练侧 build_training_rows 优先回放这份冻结值，不再从
             # team_ratings.json 的当前值反推（那是预测后的状态）。
@@ -814,6 +908,17 @@ def run_daily_pipeline(target_date: date, predict_only: bool = False):
             "handicap_home_prob": round(float(getattr(pred, "handicap_home_prob", 0) or 0), 4),
             "handicap_draw_prob": round(float(getattr(pred, "handicap_draw_prob", 0) or 0), 4),
             "handicap_away_prob": round(float(getattr(pred, "handicap_away_prob", 0) or 0), 4),
+            # 融合后统一 11×11 后验矩阵导出（与最终 1X2 边际自洽，供让球 EV 与前端热力图使用）
+            "posterior_xg": (
+                {"home": _post_dist.lambda_home, "away": _post_dist.lambda_away, "fit_error": _post_dist.fit_error}
+                if _post_dist is not None else None
+            ),
+            "posterior_handicap_probs": (
+                _post_dist.handicap_probs(fixture.handicap)
+                if (_post_dist is not None and fixture.handicap is not None) else None
+            ),
+            "posterior_score_grid": _post_dist.score_heatmap_5x5() if _post_dist is not None else None,
+            "posterior_total_goals": _post_dist.total_goals_dist() if _post_dist is not None else None,
             # 置信度
             "confidence": round(pred.confidence * trust_score, 4),
             "wilson_trust": round(trust_score, 4),
@@ -834,6 +939,8 @@ def run_daily_pipeline(target_date: date, predict_only: bool = False):
             # 去水后≈模型自身，非真实市场。此标记供账本/页面识别裸奔场次，
             # 避免把裸模型概率误当市场公允概率混入 EV 计算与校准。
             "market_is_synthetic": bool(_odds_synthetic),
+            "sharp_prior_source": _sharp_prior_src,
+            "steam_lag_alert": _steam_lag.get("alert"),
             # 融合链 trace（2026-08-29）：每步对 [h,d,a] 的实际改动，结算后可归因
             "fusion_trace": fusion_trace,
             # 【2026-10-11】归一化后的**有效权重** + 实际走的融合分支。
@@ -1300,18 +1407,22 @@ def run_daily_pipeline(target_date: date, predict_only: bool = False):
     # 教训（84 张 0 中 ROI -100%）：DJYY top_scores 概率未校准（0-0 系统性高估
     # 2-3 倍），模拟赔率表算 EV 是自欺欺人。改造后只出"官方真实波胆赔率"且
     # 校准概率×赔率>1 的正 EV 组合；无官方赔率/全负 EV → 空仓并说明。
-    try:
-        from engine.strategy.score_parlay import ScoreParlayBuilder
-        score_plan = ScoreParlayBuilder().build(predictions)
-        if score_plan:
-            _sp_desc = "、".join(t.parlay_type for t in score_plan)
-            print(f"  ✓ 比分串方案（正EV）: {len(score_plan)} 张票: {_sp_desc}")
-        else:
-            print("  ⚠ 比分串方案: 无官方赔率或全负 EV（校准后），空仓——"
-                  "无真实赔率不出比分串（2026-08-13 纪律）")
-    except Exception as _e:
+    if not bool(strat_cfg.get("exact_score_parlay", {}).get("enabled", True)):
         score_plan = []
-        print(f"  ⚠ 比分串方案生成跳过: {_e}")
+        print("  ℹ 比分串方案已由配置关闭 (exact_score_parlay.enabled=false)，空仓")
+    else:
+        try:
+            from engine.strategy.score_parlay import ScoreParlayBuilder
+            score_plan = ScoreParlayBuilder().build(predictions)
+            if score_plan:
+                _sp_desc = "、".join(t.parlay_type for t in score_plan)
+                print(f"  ✓ 比分串方案（正EV）: {len(score_plan)} 张票: {_sp_desc}")
+            else:
+                print("  ⚠ 比分串方案: 无官方赔率或全负 EV（校准后），空仓——"
+                      "无真实赔率不出比分串（2026-08-13 纪律）")
+        except Exception as _e:
+            score_plan = []
+            print(f"  ⚠ 比分串方案生成跳过: {_e}")
 
     # 2026-10-11 修复：total_stake 只含 stable/value/lottery（Kelly 分配池），
     # parlay/score_parlay 的注额从未计入 → 真实暴露被系统性低估。

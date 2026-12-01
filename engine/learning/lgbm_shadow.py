@@ -178,20 +178,41 @@ def shadow_train(all_records: list[dict], clean_records: list[dict],
             y = np.array([r["label"] for r in rs])
             return X, y
 
+        def _row_base_prob(r: dict) -> list[float]:
+            f = r["features"]
+            cm_miss = f.get("cross_market_missing", 1.0)
+            if cm_miss is not None and float(cm_miss) == 0.0:
+                ph = float(f.get("pin_implied_home", 0.0) or 0.0)
+                pd = float(f.get("pin_implied_draw", 0.0) or 0.0)
+                pa = float(f.get("pin_implied_away", 0.0) or 0.0)
+                if ph > 0.0 and pd > 0.0 and pa > 0.0:
+                    s = ph + pd + pa
+                    return [ph / s, pd / s, pa / s]
+            sh = float(f.get("side_open_home", 0.0) or 0.0)
+            sd = float(f.get("side_open_draw", 0.0) or 0.0)
+            sa = float(f.get("side_open_away", 0.0) or 0.0)
+            if sh > 0.0 and sd > 0.0 and sa > 0.0:
+                s = sh + sd + sa
+                return [sh / s, sd / s, sa / s]
+            mr_row = r.get("model_raw")
+            if isinstance(mr_row, dict):
+                vals = [
+                    float(mr_row.get("home", 0.0) or 0.0),
+                    float(mr_row.get("draw", 0.0) or 0.0),
+                    float(mr_row.get("away", 0.0) or 0.0),
+                ]
+                if all(v > 0.0 for v in vals):
+                    s = sum(vals)
+                    return [v / s for v in vals]
+            elif isinstance(mr_row, (list, tuple)) and len(mr_row) == 3:
+                vals = [float(x or 0.0) for x in mr_row]
+                if all(v > 0.0 for v in vals):
+                    s = sum(vals)
+                    return [v / s for v in vals]
+            return [1.0 / 3.0, 1.0 / 3.0, 1.0 / 3.0]
+
         def _base_probs(rs):
-            out = []
-            for r in rs:
-                f = r["features"]
-                cm_miss = f.get("cross_market_missing", 1.0)
-                if cm_miss is not None and float(cm_miss) == 0.0:
-                    ph = float(f.get("pin_implied_home", 0.0) or 0.0)
-                    pd = float(f.get("pin_implied_draw", 0.0) or 0.0)
-                    pa = float(f.get("pin_implied_away", 0.0) or 0.0)
-                    if ph > 0.0 and pd > 0.0 and pa > 0.0:
-                        out.append([ph, pd, pa])
-                        continue
-                out.append([1.0 / 3.0, 1.0 / 3.0, 1.0 / 3.0])
-            return np.array(out, dtype=float)
+            return np.array([_row_base_prob(r) for r in rs], dtype=float)
 
         def _supports_kw(fn, name: str) -> bool:
             try:
@@ -231,8 +252,12 @@ def shadow_train(all_records: list[dict], clean_records: list[dict],
         # 影子验证：holdout 上 lgbm vs 双基线
         lb, fb_v2, mb = [], [], []
         d_fus, d_mkt = [], []
+        pred_supports_bp = _supports_kw(trainer.predict_single, "base_probs")
         for r in hold_rows:
-            pred = trainer.predict_single(r["features"])
+            if residual_mode and pred_supports_bp:
+                pred = trainer.predict_single(r["features"], base_probs=tuple(_row_base_prob(r)))
+            else:
+                pred = trainer.predict_single(r["features"])
             if not pred:
                 continue
             pl = list(pred)[:3]
