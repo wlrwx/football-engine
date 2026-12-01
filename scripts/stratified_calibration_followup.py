@@ -3,20 +3,22 @@
 
 **只读**：不写任何状态文件，不改任何参数 / 门槛 / 校准 / 判定口径。
 复用 `scripts/stratified_calibration.py` 的全部口径（`select_sample` / `enrich` /
-`stratum_metrics` / `tier_of`），本脚本只做 #86 没做的五件事：
+`stratum_metrics` / `tier_of`），本脚本只做 #86 没做的六件事：
 
-1. **符号复现**：#86 §4 预登记草案的候选层（欧冠/意甲/法甲/英超/德甲 + `>2.50` 档 +
+1. **偏差归属**：同一主推方向逐场配对相减 `final_prob − market_fair`，把「市场自身的
+   偏差」与「融合层自己引入的偏差」拆开。#86 按绝对偏差挑层，挑出来的其实是市场的镜像。
+2. **符号复现**：#86 §4 预登记草案的候选层（欧冠/意甲/法甲/英超/德甲 + `>2.50` 档 +
    平局向），在 #86 发表基线（`date<=2026-11-03`）与其后新增样本上的偏差是否**同号**。
    同一批层的偏差方向在新数据上反号 = 上一轮极值更像噪声，而不是漂移。
-2. **水位归因**：#86 把「打平线缺口普遍为负」归因于站点赔率水位（含 vig），但没量化。
+3. **水位归因**：#86 把「打平线缺口普遍为负」归因于站点赔率水位（含 vig），但没量化。
    本脚本逐层算 overround 与**去水后**打平线（`devig_multiplicative`，乘法去水），
    验证水位到底是「各层共有的截距」还是「能解释层间差异的变量」。
-3. **Brier 口径核对**：#86 结论里「Brier 略优于市场」是把 `brier_final`（全部行）
+4. **Brier 口径核对**：#86 结论里「Brier 略优于市场」是把 `brier_final`（全部行）
    与 `brier_market`（只有 `market_fair` 的行）两列**直接相减**，分母不同。
    本脚本同场配对重算，并拆开说明差异来自哪批样本。
-4. **多重比较账**：本轮实际检验多少层、Bonferroni 阈值是多少、最大 |z| 离阈值多远。
+5. **多重比较账**：本轮实际检验多少层、Bonferroni 阈值是多少、最大 |z| 离阈值多远。
    没有这一步，「最大偏差层」这个说法本身没有决策含义。
-5. **攒样可行性**：#86 把确认性门槛写死为「单联赛 n≥400」。本脚本按实测攒样速度
+6. **攒样可行性**：#86 把确认性门槛写死为「单联赛 n≥400」。本脚本按实测攒样速度
    外推每个候选层到达 400 的时间，并给出 Bonferroni 校正后真正需要的 n。
 
 口径与 #86 完全一致，差异只在样本窗口的切分，因此两轮数字可直接相减。
@@ -187,6 +189,24 @@ def brier_reconciliation(rows: list[dict]) -> dict:
     }
 
 
+def market_calib(sub: list[dict]) -> dict | None:
+    """市场**自己**在同一主推方向上的校准偏差（mean(market_fair) − 命中率）。
+
+    用来回答：某层的「我们高估/低估」究竟是我们引入的，还是从市场继承的。
+    命中口径与 `stratum_metrics` 一致（同一批行、同一个 best_selection）。
+    """
+    g = [r for r in sub if r.get("market_fair") and r.get("best_selection") in (0, 1, 2)]
+    n = len(g)
+    if n < 2:
+        return {"n": n}
+    p_m = statistics.mean([r["market_fair"][r["best_selection"]] for r in g])
+    hit = sum(1 for r in g if r.get("hit")) / n
+    se = math.sqrt(hit * (1.0 - hit) / n) if 0.0 < hit < 1.0 else None
+    gap = p_m - hit
+    return {"n": n, "mean_p_market": p_m, "hit": hit, "calib_gap_market": gap,
+            "z_market": gap / se if se else None}
+
+
 def sign_replication(base: dict, new: dict) -> dict:
     """#86 发表窗口方向 vs 新增窗口方向是否同号（偏差为 0 时方向无定义）。"""
     gb, gn = base.get("calib_gap"), new.get("calib_gap")
@@ -198,6 +218,30 @@ def sign_replication(base: dict, new: dict) -> dict:
         "n_new": new.get("n", 0), "gap_new": gn, "z_new": calib_z(new),
         "replication": rep,
     }
+
+
+def market_excess(sub: list[dict]) -> dict | None:
+    """同一选向上「我方概率 − 市场公允概率」的均值（我方相对市场的额外自信）。
+
+    为什么需要它：#86 的「校准偏差 = mean_p_sel − 命中率」把**市场自身的偏差**
+    也算进了「我们的偏差」。本函数用**同一个 best_selection**（而不是市场自己的
+    argmax）逐场配对相减，剩下的才是融合层相对市场净增加的部分。
+    `market_fair` 是去水后的公允概率，与 `final_prob` 同量纲，可直接相减。
+
+    注意：融合层以市场为高权重（见 config/prediction.json fusion），
+    所以差的 SE 极小、z 极易「显著」。**读本节先看 pp 幅度，再看 z**；
+    |幅度| < 1pp 的差异无论 z 多大都没有决策含义。
+    """
+    g = [r for r in sub if r.get("market_fair") and r.get("final_prob")
+         and r.get("best_selection") in (0, 1, 2)]
+    n = len(g)
+    if n < 2:
+        return {"n": n}
+    d = [r["final_prob"][r["best_selection"]] - r["market_fair"][r["best_selection"]]
+         for r in g]
+    mean = statistics.mean(d)
+    se = statistics.stdev(d) / math.sqrt(n)
+    return {"n": n, "mean": mean, "se": se, "z": (mean / se) if se > 0 else None}
 
 
 def required_n(alpha_two_sided: float, effect: float = EFFECT,
@@ -234,6 +278,28 @@ def load_rows(ledger_path: Path, daily_root: Path) -> tuple[list[dict], dict]:
         r["_odds3"] = ([float(x) for x in odds] if odds and all(odds) and r.get("best_selection") in (0, 1, 2)
                        else None)
     return rows, excluded  # type: ignore[return-value]
+
+
+def market_breakdown(rows: list[dict], A: dict) -> dict:
+    """每层：我方校准偏差 vs 市场自身校准偏差 vs 我方额外自信（同选向配对）。"""
+    layers = {}
+    for name, key in (("赔率档", "by_tier"), ("选向", "by_side"), ("联赛", "by_league")):
+        for k in A[key]:
+            sub = [r for r in rows
+                   if (r.get("tier") if key == "by_tier" else
+                       r.get("side") if key == "by_side" else
+                       (r.get("league") or None)) == k]
+            # 三列必须同一分母：只取有 market_fair 的行，否则「我方/市场/差」不可比
+            comp = [r for r in sub if r.get("market_fair")
+                    and r.get("best_selection") in (0, 1, 2)]
+            layers[f"{name}:{k}"] = {
+                "own": sc.stratum_metrics(comp),
+                "excess": market_excess(sub),
+                "market": market_calib(sub),
+            }
+    return {"overall_excess": market_excess(rows),
+            "overall_market": market_calib(rows),
+            "layers": layers}
 
 
 def analyze(ledger_path: Path, daily_root: Path, cutoff: str = BASELINE_CUTOFF) -> dict:
@@ -309,6 +375,7 @@ def analyze(ledger_path: Path, daily_root: Path, cutoff: str = BASELINE_CUTOFF) 
         },
         "vig_profile": vig_profile(rows),
         "brier_reconciliation": brier_reconciliation(rows),
+        "market": market_breakdown(rows, A),
         "league_overround": {
             "n_leagues": len(league_vig),
             "min": min(ovs) if ovs else None,
@@ -411,7 +478,39 @@ def render_markdown(res: dict) -> str:
              f"Brier {_b4(br['without_mf_brier'])} vs {_b4(br['with_mf_brier'])}"
              f" → 这批「更容易」的样本只进了 final 的分子，没进 market 的分子")
     L.append("")
-    L.append("## 3. #86 候选层的样本外符号复现")
+    L.append("## 3. 偏差归属：是「我们的」还是「市场的」")
+    L.append("")
+    L.append("校准偏差（宣称概率 − 实际命中）里混着**市场自身的偏差**。下表用同一个主推方向")
+    L.append("逐场配对相减 `final_prob − market_fair`，剩下的才是融合层净增加的自信。")
+    L.append("")
+    me = res["market"]
+    tot = me["overall_excess"]
+    if tot and tot.get("n"):
+        mt = me.get("overall_market") or {}
+        line = (f"- 总体：我方比市场公允概率多自信 **{_pp(tot['mean'])}**"
+                f"（± {_pct_pp(tot['se'])}，z={_f2(tot['z'])}，n={tot['n']}）")
+        if mt.get("calib_gap_market") is not None:
+            line += (f"；市场自己在同一选向上的校准偏差是 {_pp(mt['calib_gap_market'])}"
+                     f"（z={_f2(mt.get('z_market'))}）")
+        L.append(line)
+    L.append("")
+    L.append("| 层 | n | 我方校准偏差 | 市场自身校准偏差 | 我方额外自信 | SE | z |")
+    L.append("|---|---|---|---|---|---|---|")
+    lay = {k: v["excess"] for k, v in me["layers"].items()
+           if v.get("excess") and v["excess"].get("n", 0) >= res["min_n"]
+           and v["excess"].get("se")}
+    for k, v in sorted(lay.items(), key=lambda x: -abs(x[1]["mean"]))[:12]:
+        info = me["layers"][k]
+        om = (info.get("own") or {}).get("calib_gap")
+        mc = info.get("market") or {}
+        L.append(f"| {k} | {v['n']} | {_pp(om)} | {_pp(mc.get('calib_gap_market'))} | "
+                 f"{_pp(v['mean'])} | {_pct_pp(v['se'])} | {_f2(v['z'])} |")
+    L.append("")
+    L.append("**读法**：融合层以市场为高权重，该差值 SE 极小、z 极易「显著」——"
+             "**先看 pp 幅度再看 z**。|幅度|<1pp 无论 z 多大都无决策含义；"
+             "真正的信号是哪些层的偏差其实与市场同向同量（→ 那是市场偏差，不该由我们「校准」掉）。")
+    L.append("")
+    L.append("## 4. #86 候选层的样本外符号复现")
     L.append("")
     L.append("| 层 | #86 方向 | #86 值 | 基线 n/偏差/z | 新增 n/偏差/z | 判定 |")
     L.append("|---|---|---|---|---|---|")
@@ -425,7 +524,7 @@ def render_markdown(res: dict) -> str:
              "若上一轮的偏差方向为真，逐层独立复现概率各≈0.5；反号过半说明 #86 描述的极值"
              "与噪声假设一致，**不构成联赛级校准漂移的证据**。")
     L.append("")
-    L.append("## 4. 多重比较账")
+    L.append("## 5. 多重比较账")
     L.append("")
     mu = res["multiplicity"]
     L.append(f"- 本轮分层共 {mu['strata_total']} 层，其中 n≥{res['min_n']} 可检验 {mu['strata_testable']} 层")
@@ -437,7 +536,7 @@ def render_markdown(res: dict) -> str:
                  f"**距阈值差 {mu['z_threshold'] - mu['max_abs_z']:.2f}，"
                  f"{'有层越线，需人裁决' if mu['max_abs_z'] >= mu['z_threshold'] else '无一显著'}**")
     L.append("")
-    L.append("## 5. 攒样可行性（对 #86 §4 预登记草案 n≥400）")
+    L.append("## 6. 攒样可行性（对 #86 §4 预登记草案 n≥400）")
     L.append("")
     fe = res["feasibility"]
     L.append(f"- 检出 {EFFECT:.0%} 偏差 / power 0.80 所需样本量：未校正 **n≥{fe['required_n_uncorrected']}**；"
@@ -453,7 +552,7 @@ def render_markdown(res: dict) -> str:
         dl = "—" if v["days_left"] is None else f"{v['days_left']:.0f} 天"
         L.append(f"| {k} | {v['n_now']} | {v['n_base']} | {v['per_day']:.3f} | {dl} | {eta} |")
     L.append("")
-    L.append("## 6. 逐层去水缺口（n≥%d）" % res["min_n"])
+    L.append("## 7. 逐层去水缺口（n≥%d）" % res["min_n"])
     L.append("")
     L.append("| 层 | n赔率 | 命中率 | overround | 原始缺口 | 去水缺口 | z(去水) |")
     L.append("|---|---|---|---|---|---|---|")
@@ -466,6 +565,16 @@ def render_markdown(res: dict) -> str:
                  f"{_PCT(v['edge_raw'])} | {_PCT(v['edge_devig'])} | {_f2(v['z_devig'])} |")
     L.append("")
     return "\n".join(L)
+
+
+def _pp(x: float | None) -> str:
+    """带符号百分点（0.0028 -> +0.28pp）。差值类指标用 pp，避免和百分比混淆。"""
+    return "—" if x is None else f"{x * 100:+.2f}pp"
+
+
+def _pct_pp(x: float | None) -> str:
+    """把标准误按百分点打印（0.0005 -> 0.05pp）。"""
+    return "—" if x is None else f"{x * 100:.2f}pp"
 
 
 def _b4(x: float | None) -> str:

@@ -181,6 +181,66 @@ class TestBrierReconciliation:
         assert r["n_all"] == 0 and r["unpaired_diff"] is None
 
 
+class TestMarketExcess:
+    def test_same_side_pairing_not_market_argmax(self):
+        # 我们主推 home(0.6)，市场主推 away；excess 只看**同一选向 home** 的概率差
+        rows = [
+            _row(mid="a", final=(0.60, 0.25, 0.15), best=0, actual=0, hit=True,
+                 market=(0.40, 0.20, 0.40)),
+            _row(mid="b", final=(0.60, 0.25, 0.15), best=0, actual=2, hit=False,
+                 market=(0.40, 0.20, 0.40)),
+        ]
+        m = fu.market_excess(rows)
+        assert m["n"] == 2 and abs(m["mean"] - 0.20) < 1e-12  # 0.60 - 0.40
+
+    def test_zero_when_we_mirror_market(self):
+        rows = [_row(mid=f"a{i}", final=(0.5, 0.3, 0.2), market=(0.5, 0.3, 0.2))
+                for i in range(4)]
+        m = fu.market_excess(rows)
+        assert abs(m["mean"]) < 1e-12 and m["se"] == 0.0 and m["z"] is None
+
+    def test_needs_rows(self):
+        assert fu.market_excess([])["n"] == 0
+        assert fu.market_excess([_row(mid="a", market=None)])["n"] == 0
+
+
+class TestMarketCalib:
+    def test_uses_our_selection_not_markets(self):
+        # 市场更看好 away(0.5)，但我们主推 home(0.4) 且命中 → 市场在**我们的选向**上低估
+        rows = [_row(mid=f"a{i}", final=(0.40, 0.20, 0.40), best=0, actual=0, hit=True,
+                     market=(0.30, 0.20, 0.50)) for i in range(10)]
+        m = fu.market_calib(rows)
+        assert m["n"] == 10
+        assert abs(m["mean_p_market"] - 0.30) < 1e-12
+        assert abs(m["hit"] - 1.0) < 1e-12
+        assert abs(m["calib_gap_market"] - (0.30 - 1.0)) < 1e-12
+
+    def test_market_and_ours_can_agree(self):
+        rows = [_row(mid=f"a{i}", final=(0.60, 0.2, 0.2), best=0, actual=0, hit=True,
+                     market=(0.60, 0.2, 0.2)) for i in range(10)]
+        assert abs(fu.market_calib(rows)["calib_gap_market"] -
+                   sc.stratum_metrics(rows)["calib_gap"]) < 1e-12
+
+
+class TestMarketBreakdown:
+    def test_structure_and_attribution(self):
+        rows = [
+            _row(mid=f"a{i}", league="意甲", final=(0.60, 0.2, 0.2), best=0, actual=0,
+                 hit=True, market=(0.40, 0.2, 0.4)) for i in range(4)
+        ]
+        A = {"by_tier": sc.stratify(rows, lambda r: r.get("tier")),
+             "by_side": sc.stratify(rows, lambda r: r.get("side")),
+             "by_league": sc.stratify(rows, lambda r: r.get("league") or None)}
+        mb = fu.market_breakdown(rows, A)
+        assert mb["overall_excess"]["n"] == 4
+        v = mb["layers"]["联赛:意甲"]
+        assert set(v) == {"own", "excess", "market"}
+        # 我方高估 0.6 vs 命中 1.0 => -0.4；市场同选向 0.4 => -0.6；差 = +0.2 = excess
+        assert abs(v["own"]["calib_gap"] - (-0.4)) < 1e-12
+        assert abs(v["market"]["calib_gap_market"] - (-0.6)) < 1e-12
+        assert abs(v["excess"]["mean"] - 0.2) < 1e-12
+
+
 class TestSignReplication:
     def test_same_sign(self):
         r = fu.sign_replication({"calib_gap": -0.10, "hit_rate": 0.6, "n": 50},
@@ -323,6 +383,8 @@ class TestEndToEnd:
         assert p["n"] == 3 and abs(p["mean"] - 1.0833333) < 1e-6
         assert res["overall"]["full"]["paired"]["n"] == 3
         assert res["brier_reconciliation"]["n_all"] == 3
+        assert res["market"]["overall_excess"]["n"] == 3
+        assert "联赛:意甲" in res["market"]["layers"]
 
     def test_synthetic_odds_left_out_of_vig(self, tmp_path):
         lp, daily = self._fixture(tmp_path)
@@ -350,8 +412,9 @@ class TestEndToEnd:
                         "--cutoff", "2026-11-03"]) == 0
         out = capsys.readouterr().out
         for section in ("## 1. 总体三段对照", "## 2. Brier「是否优于市场」的口径核对",
-                        "## 3. #86 候选层的样本外符号复现",
-                        "## 4. 多重比较账", "## 5. 攒样可行性", "## 6. 逐层去水缺口"):
+                        "## 3. 偏差归属：是「我们的」还是「市场的」",
+                        "## 4. #86 候选层的样本外符号复现",
+                        "## 5. 多重比较账", "## 6. 攒样可行性", "## 7. 逐层去水缺口"):
             assert section in out
 
 
