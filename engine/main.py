@@ -1193,6 +1193,7 @@ def run_daily_pipeline(target_date: date, predict_only: bool = False):
     # 投注层闸门配置（2026-08-29）：水位信号一致性 + 热门区注量因子
     _staking_cfg = strat_cfg.get("market_signal_staking", {})
     _band_cfg = strat_cfg.get("favorite_band", {})
+    _sharp_ev_cfg = strat_cfg.get("sharp_ev_gate", {})
     _edge_cap = float(strat_cfg.get("edge_gates", {}).get("max_edge", 0.30))
     for p in predictions:
         # 市场分歧检测（2026-08-05）：独立于候选/置信度过滤，任何场次都记录
@@ -1331,6 +1332,20 @@ def run_daily_pipeline(target_date: date, predict_only: bool = False):
                         "signal_stake_factor": _sig_factor,
                         "band_stake_factor": _band_factor,
                     })
+
+        # Sharp Pinnacle 错价通道（仅限 Pinnacle 真低水先验，绝不混入高水参考盘）
+        try:
+            from engine.strategy.reference_plan import extract_sharp_pinnacle_candidate
+            _sharp_cand = extract_sharp_pinnacle_candidate(p, _sharp_ev_cfg)
+            if _sharp_cand:
+                _existing_m = [c for c in candidates if c["match_id"] == p["match_id"]]
+                _existing_ev = max((c["prob"] * c["odds"] - 1) for c in _existing_m) if _existing_m else -1.0
+                if _sharp_cand["ev"] > _existing_ev:
+                    candidates = [c for c in candidates if c["match_id"] != p["match_id"]]
+                    candidates.append(_sharp_cand)
+                    p["sharp_pinnacle_ev"] = _sharp_cand["ev"]
+        except Exception:
+            pass
 
         # 让球候选：同一场只留 EV 更高的方向（胜平负 vs 让球取最优）
         if _hcap_cand:
@@ -1543,11 +1558,25 @@ def run_daily_pipeline(target_date: date, predict_only: bool = False):
     (output_dir / "predictions.json").write_text(
         json.dumps(predictions, indent=2, ensure_ascii=False), encoding="utf-8"
     )
+    _ref_plan = {"singles": [], "parlays": [], "note": ""}
+    try:
+        from engine.strategy.reference_plan import build_reference_plan
+        _ref_plan = build_reference_plan(
+            predictions,
+            calibration=_cal if isinstance(_cal, dict) else None,
+            league_forbid=league_forbid,
+            cfg=strat_cfg.get("reference_plan"),
+        )
+    except Exception as _e:
+        print(f"  ⚠ 低损参考方案生成跳过: {_e}")
     _tp_summary = allocator.summary(ticket_plan)
     _tp_summary["parlay"] = [t.to_dict() for t in parlay_plan]
     _tp_summary["parlay_pool_n"] = parlay_pool_n
     _tp_summary["score_parlay"] = [t.to_dict() for t in score_plan]
     _tp_summary["parlay_stake"] = round(_parlay_stake, 2)
+    _tp_summary["reference_singles"] = _ref_plan.get("singles", [])
+    _tp_summary["reference_parlays"] = _ref_plan.get("parlays", [])
+    _tp_summary["reference_note"] = _ref_plan.get("note", "")
     _tp_summary["total_exposure"] = round(
         float(_tp_summary.get("total_stake") or 0.0) + _parlay_stake, 2)
     _tp_summary["_stake_note"] = (
