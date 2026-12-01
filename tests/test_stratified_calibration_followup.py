@@ -258,6 +258,44 @@ class TestMarketBreakdown:
         assert v["own"]["n"] == v["excess"]["n"] == v["market"]["n"] == 3
 
 
+class TestUndisclosedDeviations:
+    """n 展示门槛不得把「幅度大但样本小」的偏离静默吞掉。"""
+
+    @staticmethod
+    def _layers():
+        return {
+            # 小样本 + 大幅度：必须被补登记（真实案例 = 选向:draw，+19.6pp / n=26）
+            "选向:draw": {"excess": {"n": 26, "mean": 0.196, "se": 0.022, "z": 8.7}},
+            # 小样本 + 小幅度：不该占用注意力
+            "联赛:小国": {"excess": {"n": 20, "mean": 0.004, "se": 0.010, "z": 0.4}},
+            # 达到 n 门槛：走上表，不在这里重复
+            "联赛:意甲": {"excess": {"n": 115, "mean": -0.001, "se": 0.002, "z": -0.9}},
+            "赔率档:>2.50": {"excess": {"n": 37, "mean": 0.143, "se": 0.021, "z": 6.9}},
+            # 无 SE / 无 excess 的行不能炸
+            "坏行a": {"excess": {"n": 30, "mean": 0.5}},
+            "坏行b": {},
+        }
+
+    def test_lists_only_small_but_large(self):
+        got = fu.undisclosed_deviations(self._layers(), min_n=30)
+        assert [k for k, _ in got] == ["选向:draw"]
+
+    def test_sorted_by_magnitude(self):
+        layers = self._layers()
+        layers["赔率档:>2.50"]["excess"]["n"] = 10   # 降为小样本
+        layers["联赛:小国"]["excess"]["mean"] = 0.05  # 抬为大幅度
+        got = fu.undisclosed_deviations(layers, min_n=30)
+        # draw(19.6pp) 仍 > 2.50(14.3pp) > 小国(5pp)；意甲 n=115 达门槛故不出现
+        assert [k for k, _ in got] == ["选向:draw", "赔率档:>2.50", "联赛:小国"]
+
+    def test_floor_is_configurable(self):
+        assert fu.undisclosed_deviations(self._layers(), 30, floor=0.0)[0][0] == "选向:draw"
+        assert len(fu.undisclosed_deviations(self._layers(), 30, floor=0.30)) == 0
+
+    def test_empty_input(self):
+        assert fu.undisclosed_deviations({}, 30) == []
+
+
 class TestSignReplication:
     def test_same_sign(self):
         r = fu.sign_replication({"calib_gap": -0.10, "hit_rate": 0.6, "n": 50},

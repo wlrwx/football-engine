@@ -280,6 +280,22 @@ def load_rows(ledger_path: Path, daily_root: Path) -> tuple[list[dict], dict]:
     return rows, excluded  # type: ignore[return-value]
 
 
+def undisclosed_deviations(layers: dict, min_n: int,
+                           floor: float = 0.03) -> list[tuple[str, dict]]:
+    """样本不足（n<min_n）但额外自信幅度 ≥floor 的层，按幅度降序返回。
+
+    展示门槛是按 n 筛的，会把「幅度很大、样本很小」的层整行藏掉——
+    那些层不是没有信息，而是**信息不足以定论**，两者必须区分。
+    这里把它们单独补登记，避免 n 阈值把最大的偏离静默吞掉
+    （实测：选向:draw 额外自信 +19.6pp 但 n=26，若不补登记就完全不出现）。
+    """
+    out = [(k, v["excess"]) for k, v in layers.items()
+           if v.get("excess") and v["excess"].get("se")
+           and v["excess"]["n"] < min_n and abs(v["excess"]["mean"]) >= floor]
+    out.sort(key=lambda kv: -abs(kv[1]["mean"]))
+    return out
+
+
 def market_breakdown(rows: list[dict], A: dict) -> dict:
     """每层：我方校准偏差 vs 市场自身校准偏差 vs 我方额外自信（同选向配对）。"""
     layers = {}
@@ -506,6 +522,12 @@ def render_markdown(res: dict) -> str:
         mc = info.get("market") or {}
         L.append(f"| {k} | {v['n']} | {_pp(om)} | {_pp(mc.get('calib_gap_market'))} | "
                  f"{_pp(v['mean'])} | {_pct_pp(v['se'])} | {_f2(v['z'])} |")
+    L.append("")
+    small = undisclosed_deviations(me["layers"], res["min_n"])
+    hidden = [f"{k}（{_pp(e['mean'])}，n={e['n']}）" for k, e in small]
+    if hidden:
+        L.append(f"- **被 n≥{res['min_n']} 展示门槛挡掉的大偏离层**（幅度 ≥3pp 但样本不足，"
+                 f"上表不显示，此处补登记以免漏报）：{'；'.join(hidden)}")
     L.append("")
     L.append("**读法**：融合层以市场为高权重，该差值 SE 极小、z 极易「显著」——"
              "**先看 pp 幅度再看 z**。|幅度|<1pp 无论 z 多大都无决策含义；"
