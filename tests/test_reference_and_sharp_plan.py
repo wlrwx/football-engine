@@ -1,6 +1,10 @@
 """Tests for two-track betting/parlay plan (Sharp Pinnacle EV + low-drag reference plan) and footer build stamp."""
 from __future__ import annotations
 
+import re
+import subprocess
+from pathlib import Path
+
 from engine.build_site import _parlay_section, _site_build_stamp, _ticket_section
 from engine.strategy.reference_plan import (
     build_reference_plan,
@@ -134,3 +138,29 @@ def test_site_build_stamp_format():
     stamp = _site_build_stamp()
     assert stamp.startswith("v20")
     assert "-" in stamp
+
+
+def test_site_build_stamp_uses_github_sha_when_present(monkeypatch):
+    """Actions 里构建（GITHUB_SHA 有值）：页脚必须带上该 commit 的短 sha，不碰子进程。"""
+    monkeypatch.setenv("GITHUB_SHA", "05b12cd2d30910fda179a2c6afdfc2200652a377")
+    stamp = _site_build_stamp()
+    assert stamp.endswith(" (05b12cd)"), stamp
+    assert re.fullmatch(r"v\d{4}\.\d{2}\.\d{2}-\d{4} \(05b12cd\)", stamp), stamp
+
+
+def test_site_build_stamp_falls_back_to_real_git_repo(monkeypatch):
+    """无 GITHUB_SHA 时真的执行 `git rev-parse`（run #624 之后被改的那条子进程调用）。
+
+    这条走的是真 git、真仓库：encoding 没钉住时 Windows 本地构建会按 cp936 解码，
+    异常被 `except Exception` 吞掉 → 页脚只剩日期、版本号静默丢失。
+    """
+    monkeypatch.delenv("GITHUB_SHA", raising=False)
+    real_sha = subprocess.check_output(
+        ["git", "rev-parse", "--short=7", "HEAD"],
+        cwd=str(Path(__file__).resolve().parent.parent),
+        text=True, encoding="utf-8", errors="replace",
+    ).strip()
+    stamp = _site_build_stamp()
+    assert stamp.endswith(f" ({real_sha})"), (
+        f"页脚版本号里的 sha 段与真实 HEAD 不一致（子进程失败会被静默降级成空）：{stamp}"
+    )

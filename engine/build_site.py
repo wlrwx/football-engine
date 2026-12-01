@@ -92,6 +92,8 @@ def _site_build_stamp() -> str:
                 stderr=subprocess.DEVNULL,
                 text=True,
                 timeout=2,
+                encoding="utf-8",
+                errors="replace",
             ).strip()[:7]
         except Exception:
             sha = ""
