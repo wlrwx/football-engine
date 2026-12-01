@@ -361,3 +361,41 @@ def test_e12_cross_league_flag_enabled_in_prediction_config():
     repo_root = Path(__file__).resolve().parents[1]
     cfg = json.loads((repo_root / "config" / "prediction.json").read_text(encoding="utf-8"))
     assert cfg["prediction"]["use_cross_league_offset"] is True
+
+
+def test_focus_radar_expands_exact_ttg_outcome_and_single_bet_tag():
+    preds = [
+        {
+            "match_id": "2026-12-01_周二002",
+            "home_team": "柔佛",
+            "away_team": "大田市民",
+            "home_win_prob": 0.45,
+            "draw_prob": 0.28,
+            "away_win_prob": 0.27,
+            "home_xg": 1.578,
+            "away_xg": 1.274,
+            "had_single": False,
+            "hhad_single": False,
+            "play_ev": {"ttg": 0.2807},
+            "total_goals": [[0, 0.0582], [1, 0.1621], [2, 0.2266], [3, 0.2236], [4, 0.1618], [5, 0.0952], [6, 0.0465], [7, 0.0260]],
+            "ttg_odds": {"s0": "22.00", "s1": "7.00", "s2": "4.20", "s3": "3.55", "s4": "4.50", "s5": "6.25", "s6": "11.50", "s7": "13.00"},
+        },
+        {
+            "match_id": "2026-12-01_周二007",
+            "home_team": "国际米兰",
+            "away_team": "热那亚",
+            "home_win_prob": 0.82,
+            "draw_prob": 0.12,
+            "away_win_prob": 0.06,
+            "home_odds": 1.13,
+            "draw_odds": 6.5,
+            "away_odds": 16.0,
+            "had_single": False,
+        },
+    ]
+    html = bs._sporttery_focus_bar(preds)
+    assert "总进球·0球" in html
+    assert "@22.00" in html
+    assert "可单关" in html
+    assert "全玩法" not in html
+    assert "适合做稳胆（需配1场）" in html
