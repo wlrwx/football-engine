@@ -218,7 +218,8 @@ def test_build_site_tab_odds_and_zero_pnl_formatting():
 
 
 def test_main_and_config_v32_wiring():
-    src = Path("/Users/dykily/football-engine/engine/main.py").read_text(encoding="utf-8")
+    root = Path(__file__).resolve().parents[1]
+    src = (root / "engine" / "main.py").read_text(encoding="utf-8")
     assert "select_sharp_market_prior" in src
     assert "compute_steam_lag_features" in src
     assert "predict_single(feature_dict, base_probs=_lgbm_base)" in src

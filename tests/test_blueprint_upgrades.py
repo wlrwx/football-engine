@@ -137,7 +137,8 @@ def test_cross_league_strength_and_soft_xg_cap():
 
 
 def test_lgbm_shadow_residual_base_excludes_target_market_fair():
-    src = Path("engine/learning/lgbm_shadow.py").read_text(encoding="utf-8")
+    root = Path(__file__).resolve().parents[1]
+    src = (root / "engine" / "learning" / "lgbm_shadow.py").read_text(encoding="utf-8")
     m = re.search(r"def _row_base_prob\(.*?\n        def _base_probs", src, re.S)
     assert m is not None
     assert "market_fair" not in m.group(0)
@@ -206,7 +207,7 @@ def test_site_v2_svg_visuals_workbench_and_incremental_build(tmp_path, monkeypat
     tr_svg = render_track_cumulative_brier_svg(ledger)
     assert "<svg" in tr_svg and "累计配对 ΔBrier" in tr_svg
 
-    exp_html = render_experiments_board_html(Path.cwd())
+    exp_html = render_experiments_board_html(Path(__file__).resolve().parents[1])
     assert "预注册实验看板" in exp_html and "E8" in exp_html
 
     # 2) 外置资源 + 增量构建端到端验证
