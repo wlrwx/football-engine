@@ -407,6 +407,17 @@ def run_daily_pipeline(target_date: date, predict_only: bool = False):
     # 融合分支命中计数（2026-10-11）：用于每日运行日志暴露"实际走了哪条分支"。
     # 死源（如 DJYY 断供）此前无任何运行时信号，只体现在账本的空字段里。
     _fused_source_counts: dict[str, int] = {}
+    _use_cross_league_offset = bool(pred_cfg.get("prediction", {}).get("use_cross_league_offset", False))
+    _inferred_domestic_leagues: dict[str, str] = {}
+    if _use_cross_league_offset:
+        try:
+            from engine.prediction.league_strength import infer_domestic_leagues
+            _inferred_domestic_leagues = infer_domestic_leagues(
+                ROOT / "data" / "state" / "match_history.db",
+                ROOT / "data" / "daily",
+            )
+        except Exception:
+            _inferred_domestic_leagues = {}
     for fixture in fixtures:
         home_rating = elo_updater.get_rating(fixture.home_team)
         away_rating = elo_updater.get_rating(fixture.away_team)
@@ -496,15 +507,17 @@ def run_daily_pipeline(target_date: date, predict_only: bool = False):
             if _po_vals and all(o > 1.0 for o in _po_vals):
                 market_odds = _po_vals
 
-        # 跨联赛/洲际杯赛等级偏移（默认开关关闭，待 E12 消融裁决后启用）
+        # 跨联赛/洲际杯赛等级偏移（E12：已由配对回放验证显著改善跨联赛 Brier）
         _pred_home = home_rating
         _pred_away = away_rating
-        if pred_cfg.get("prediction", {}).get("use_cross_league_offset", False):
+        if _use_cross_league_offset:
             from dataclasses import replace as _dc_replace
             from engine.prediction.league_strength import cross_league_elo_adjustment
+            _h_dom = home_rating.domestic_league or _inferred_domestic_leagues.get(fixture.home_team)
+            _a_dom = away_rating.domestic_league or _inferred_domestic_leagues.get(fixture.away_team)
             _cl_adj = cross_league_elo_adjustment(
-                home_rating.domestic_league,
-                away_rating.domestic_league,
+                _h_dom,
+                _a_dom,
                 _canon_league(fixture.competition),
             )
             if abs(_cl_adj) > 1e-6:

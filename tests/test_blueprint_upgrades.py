@@ -305,3 +305,59 @@ def test_elo_updater_records_domestic_league_only_for_domestic_comps(tmp_path):
     eu.save()
     eu2 = EloUpdater(tmp_path / "ratings.json")
     assert eu2.get_rating("上海海港").domestic_league == "中超"
+
+
+def test_shin_devig_reduces_longshot_overpricing_and_preserves_zero_vig():
+    from engine.prediction.cross_market import devig_three_way, devig_three_way_shin
+
+    # 高抽水盘口（overround ~ 12%）：Shin 应压低高赔冷门概率、抬高热门概率，且严格归一
+    odds = (1.35, 4.50, 7.50)
+    p_prop = devig_three_way(*odds, method="proportional")
+    p_shin = devig_three_way_shin(*odds)
+    p_default = devig_three_way(*odds)
+    assert p_prop is not None and p_shin is not None and p_default is not None
+    assert p_default == pytest.approx(p_shin)
+    assert sum(p_shin) == pytest.approx(1.0, abs=1e-9)
+    assert p_shin[0] > p_prop[0]  # 热门上升
+    assert p_shin[2] < p_prop[2]  # 冷门下降
+
+    # 零抽水盘口：Shin 与比例去水一致
+    fair_odds = (2.0, 4.0, 4.0)
+    assert devig_three_way_shin(*fair_odds) == pytest.approx((0.5, 0.25, 0.25), abs=1e-6)
+
+
+def test_infer_domestic_leagues_from_db_and_daily_ignores_cups(tmp_path):
+    import sqlite3
+    from engine.prediction.league_strength import infer_domestic_leagues
+
+    db = tmp_path / "match_history.db"
+    con = sqlite3.connect(str(db))
+    con.execute("CREATE TABLE match_history (home_team TEXT, away_team TEXT, league TEXT)")
+    con.execute("CREATE TABLE team_season_stats (team_name TEXT, league TEXT, matches_played INT)")
+    con.execute("INSERT INTO match_history VALUES ('阿森纳', '切尔西', '英超')")
+    con.execute("INSERT INTO match_history VALUES ('阿森纳', '拜仁', '欧冠')")
+    con.execute("INSERT INTO team_season_stats VALUES ('拜仁', '德甲', 20)")
+    con.commit()
+    con.close()
+
+    daily = tmp_path / "daily" / "2026-12-01"
+    daily.mkdir(parents=True)
+    (daily / "predictions.json").write_text(
+        json.dumps([
+            {"home_team": "上海海港", "away_team": "山东泰山", "competition": "中超"},
+            {"home_team": "浦项制铁", "away_team": "上海海港", "competition": "亚冠精英"},
+        ], ensure_ascii=False),
+        encoding="utf-8",
+    )
+
+    inferred = infer_domestic_leagues(db, tmp_path / "daily")
+    assert inferred["阿森纳"] == "英超"
+    assert inferred["拜仁"] == "德甲"
+    assert inferred["上海海港"] == "中超"
+    assert "浦项制铁" not in inferred  # 仅在亚冠杯赛出现，不乱猜国内联赛
+
+
+def test_e12_cross_league_flag_enabled_in_prediction_config():
+    repo_root = Path(__file__).resolve().parents[1]
+    cfg = json.loads((repo_root / "config" / "prediction.json").read_text(encoding="utf-8"))
+    assert cfg["prediction"]["use_cross_league_offset"] is True
