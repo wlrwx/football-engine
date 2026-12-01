@@ -4,8 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>足球预测 - 2026-11-18</title>
-<style>
-:root {
+<style>:root {
   --bg:#f8fafc; --surface:#ffffff; --card:var(--surface); --surface2:#f1f5f9; --surface3:#e2e8f0;
   --border:#e2e8f0; --border-light:#cbd5e1;
   --text:#0f172a; --text-secondary:#475569; --dim:#94a3b8;
@@ -16,624 +15,22 @@
   --purple-dim:rgba(109,40,217,.08);
   --radius:12px; --radius-sm:8px;
   --shadow:0 1px 2px rgba(15,23,42,.04);
-  --shadow-lift:0 4px 12px rgba(15,23,42,.06);
+  --shadow-lift:0 6px 20px rgba(15,23,42,.10);
   --transition:all .15s ease;
 }
-* { margin:0; padding:0; box-sizing:border-box; }
-html { scroll-behavior:smooth; }
-body {
-  font-family:-apple-system,BlinkMacSystemFont,'Inter','Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;
-  background:var(--bg); color:var(--text); line-height:1.55;
-  -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale;
-}
-.tabular, table, .m-meta, .m-team-stat, .m-p-val, .m-p-odds, .sum-val, .ti-odds, .ob-val {
-  font-variant-numeric:tabular-nums;
-}
-a { color:var(--blue); text-decoration:none; }
-a:hover { text-decoration:underline; }
-.page { max-width:1040px; margin:0 auto; padding:0 16px 52px; }
-
-/* ===== STICKY TOPBAR ===== */
-.topbar {
-  position:sticky; top:0; z-index:60;
-  display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;
-  padding:12px 0; margin-bottom:12px;
-  background:rgba(248,250,252,.92); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
-  border-bottom:1px solid var(--border);
-}
-.brand { display:flex; align-items:center; gap:8px; }
-.brand h1 { font-size:1.05rem; font-weight:800; letter-spacing:-0.02em; color:var(--text); }
-.brand .date-pill {
-  font-size:0.72rem; font-weight:600; color:var(--text-secondary);
-  background:var(--surface2); border:1px solid var(--border); border-radius:6px; padding:2px 8px;
-  font-variant-numeric:tabular-nums;
-}
-.seg-tabs {
-  display:inline-flex; gap:2px; padding:3px;
-  background:var(--surface2); border:1px solid var(--border); border-radius:10px;
-}
-.page-tab-btn {
-  padding:6px 14px; border:none; border-radius:7px; background:transparent;
-  color:var(--text-secondary); font-size:0.8rem; font-weight:600; cursor:pointer;
-  transition:var(--transition); font-family:inherit;
-}
-.page-tab-btn:hover { color:var(--text); }
-.page-tab-btn.active { background:var(--surface); color:var(--text); font-weight:700; box-shadow:var(--shadow); }
-.page-tab-panel { display:none; }
-.page-tab-panel.active { display:block; }
-.topbar-right { display:flex; align-items:center; gap:8px; }
-.nav-link {
-  color:var(--text-secondary); font-size:0.75rem; font-weight:600;
-  padding:6px 12px; border:1px solid var(--border); border-radius:8px; background:var(--surface);
-  transition:var(--transition); white-space:nowrap; display:inline-flex; align-items:center; gap:4px;
-}
-.nav-link:hover { color:var(--blue); border-color:var(--blue); text-decoration:none; }
-.badge {
-  display:inline-flex; align-items:center; gap:5px; padding:5px 10px;
-  border-radius:8px; font-size:0.68rem; font-weight:700;
-}
-.badge::before { content:''; width:6px; height:6px; border-radius:50%; }
-.badge.ok { background:var(--green-dim); color:var(--green); border:1px solid rgba(21,128,61,.25); }
-.badge.ok::before { background:var(--green); }
-.badge.warn { background:var(--amber-dim); color:var(--amber); border:1px solid rgba(180,83,9,.25); }
-.badge.warn::before { background:var(--amber); }
-
-/* ===== DATE NAV ===== */
-.date-nav { display:flex; align-items:center; gap:6px; margin-bottom:14px; }
-.date-nav-scroll { flex:1; display:flex; gap:5px; overflow-x:auto; -webkit-overflow-scrolling:touch; scrollbar-width:none; }
-.date-nav-scroll::-webkit-scrollbar { display:none; }
-.date-btn {
-  padding:4px 11px; border-radius:7px; font-size:0.74rem; font-weight:600;
-  color:var(--text-secondary); background:var(--surface); border:1px solid var(--border);
-  text-decoration:none; white-space:nowrap; transition:var(--transition); font-variant-numeric:tabular-nums;
-}
-.date-btn:hover { border-color:var(--blue); color:var(--blue); text-decoration:none; }
-.date-btn.active { color:#fff; background:var(--text); border-color:var(--text); }
-.date-btn.active:hover { color:#fff; }
-.date-jump {
-  display:inline-flex; align-items:center; justify-content:center;
-  background:var(--surface); border:1px solid var(--border); border-radius:7px;
-  width:30px; height:28px; cursor:pointer; font-size:0.8rem; flex:none;
-}
-.date-jump:hover { border-color:var(--blue); }
-.date-jump input { position:absolute; width:1px; height:1px; opacity:0; border:none; padding:0; pointer-events:none; }
-.date-all { position:relative; display:inline-block; }
-.date-all > summary { list-style:none; cursor:pointer; display:inline-flex; align-items:center; }
-.date-all > summary::-webkit-details-marker { display:none; }
-.date-all[open] > summary { background:var(--text); border-color:var(--text); color:#fff; }
-.date-all-panel {
-  position:absolute; z-index:70; top:calc(100% + 6px); right:0;
-  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
-  box-shadow:var(--shadow-lift); padding:12px 14px; max-height:65vh; overflow-y:auto;
-  width:max-content; max-width:88vw;
-}
-.dam-month { margin-bottom:10px; }
-.dam-month:last-child { margin-bottom:0; }
-.dam-label { font-size:0.68rem; color:var(--dim); font-weight:700; margin-bottom:4px; }
-.dam-links { display:flex; flex-wrap:wrap; gap:5px; }
-
-/* ===== FLAT HAIRLINE SUMMARY STRIP ===== */
-.summary-wrap {
-  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
-  box-shadow:var(--shadow); overflow:hidden; margin-bottom:20px;
-}
-.summary-strip { display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); }
-.sum-cell { padding:13px 15px; border-right:1px solid var(--border); min-width:0; }
-.sum-cell:last-child { border-right:none; }
-.sum-label { font-size:0.68rem; color:var(--dim); font-weight:600; }
-.sum-val { font-size:1.25rem; font-weight:800; margin-top:3px; letter-spacing:-0.02em; }
-.sum-sub { font-size:0.68rem; color:var(--text-secondary); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.summary-foot {
-  display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;
-  padding:8px 15px; border-top:1px solid var(--border); background:var(--surface2);
-  font-size:0.72rem; color:var(--text-secondary);
-}
-.bb-tickets { display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
-.bb-ticket { font-size:0.7rem; background:var(--surface); border:1px solid var(--border); border-radius:6px; padding:2px 8px; display:inline-flex; gap:6px; align-items:center; }
-.bb-tag { font-weight:700; }
-.bb-tag.stable { color:var(--green); }
-.bb-tag.value { color:var(--blue); }
-.bb-tag.lottery { color:var(--purple); }
-.bb-n { color:var(--dim); }
-.bb-empty { font-size:0.74rem; color:var(--text-secondary); }
-.green { color:var(--green); } .amber { color:var(--amber); } .red { color:var(--red); } .blue { color:var(--blue); }
-
-/* ===== SECTION TITLE & FILTER NAV ===== */
-.section-head {
-  display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;
-  margin:22px 0 10px;
-}
-.section-title {
-  font-size:0.9rem; font-weight:700; margin:24px 0 10px; color:var(--text);
-  display:flex; align-items:center; gap:8px; flex-wrap:wrap;
-}
-.section-head .section-title { margin:0; }
-.section-title .st-note { font-size:0.72rem; color:var(--dim); font-weight:500; }
-.league-nav { display:flex; flex-wrap:wrap; gap:5px; margin-bottom:10px; }
-.league-btn {
-  padding:4px 11px; border-radius:16px; font-size:0.72rem; font-weight:600;
-  color:var(--text-secondary); background:var(--surface); border:1px solid var(--border);
-  cursor:pointer; transition:var(--transition); white-space:nowrap; font-family:inherit;
-}
-.league-btn:hover { border-color:var(--blue); color:var(--blue); }
-.league-btn.active { background:var(--text); border-color:var(--text); color:#fff; }
-.league-btn .cnt { font-size:0.64rem; color:var(--dim); margin-left:4px; }
-.league-btn.active .cnt { color:rgba(255,255,255,.72); }
-
-/* ===== FOTMOB-STYLE COMPACT MATCH BOARD ===== */
-.match-board {
-  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
-  box-shadow:var(--shadow); overflow:hidden;
-}
-.match-board-head {
-  display:grid; grid-template-columns:112px minmax(175px, 1.15fr) 264px minmax(185px, 1fr) 22px;
-  gap:12px; align-items:center; padding:8px 16px;
-  background:var(--surface2); border-bottom:1px solid var(--border);
-  font-size:0.66rem; font-weight:700; color:var(--dim); letter-spacing:0.04em;
-}
-.league-section.hidden { display:none; }
-.match { border-bottom:1px solid var(--border); transition:var(--transition); }
-.league-section:last-child .match { border-bottom:none; }
-.match.value-pick { border-left:3px solid var(--green); }
-.match-header {
-  display:grid; grid-template-columns:112px minmax(175px, 1.15fr) 264px minmax(185px, 1fr) 22px;
-  gap:12px; align-items:center; padding:12px 16px; cursor:pointer; user-select:none;
-}
-.match-header:hover { background:rgba(241,245,249,.65); }
-.match.expanded .match-header { background:rgba(241,245,249,.55); }
-
-.m-meta { display:flex; flex-direction:column; gap:3px; min-width:0; }
-.m-meta-top { display:flex; align-items:center; gap:5px; }
-.m-kickoff { font-size:0.78rem; font-weight:700; color:var(--text); }
-.jc-no {
-  font-size:0.64rem; font-weight:700; color:var(--text-secondary);
-  background:var(--surface2); border:1px solid var(--border);
-  border-radius:4px; padding:0 5px; line-height:1.5; white-space:nowrap;
-}
-.league-tag {
-  font-size:0.68rem; color:var(--text-secondary); font-weight:500;
-  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
-}
-
-.m-teams { display:flex; flex-direction:column; gap:3px; min-width:0; }
-.m-team-row { display:flex; align-items:center; justify-content:space-between; gap:8px; min-width:0; }
-.m-team-name {
-  font-size:0.86rem; font-weight:600; color:var(--text);
-  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
-}
-.m-team-name.fav { font-weight:800; }
-.m-team-stat { font-size:0.72rem; color:var(--dim); font-weight:600; flex-shrink:0; }
-.m-team-stat.score { font-size:0.88rem; font-weight:800; color:var(--text); }
-
-.m-probs { display:flex; flex-direction:column; gap:5px; min-width:0; }
-.m-prob-cols { display:grid; grid-template-columns:repeat(3, 1fr); gap:4px; text-align:center; }
-.m-prob-col { display:flex; flex-direction:column; line-height:1.2; }
-.m-p-val { font-size:0.78rem; font-weight:600; color:var(--text-secondary); }
-.m-p-val.best.home { color:var(--blue); font-weight:800; }
-.m-p-val.best.draw { color:var(--text); font-weight:800; }
-.m-p-val.best.away { color:var(--red); font-weight:800; }
-.m-p-odds { font-size:0.68rem; color:var(--dim); margin-top:1px; }
-.prob-bar { display:flex; height:4px; border-radius:2px; overflow:hidden; background:var(--surface2); }
-.prob-seg.h { background:var(--blue); }
-.prob-seg.d { background:#94a3b8; }
-.prob-seg.a { background:#e11d48; }
-
-.m-pick { display:flex; flex-direction:column; gap:3px; min-width:0; }
-.m-pick-top { display:flex; align-items:center; gap:5px; flex-wrap:wrap; }
-.m-pick-sub {
-  font-size:0.68rem; color:var(--dim); display:flex; align-items:center; gap:6px; flex-wrap:wrap;
-  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
-}
-.provenance-inline { color:var(--text-secondary); }
-.provenance-box { margin:8px 0 12px; padding:10px 12px; background:var(--surface); border:1px solid var(--border); border-radius:8px; }
-.provenance-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
-.provenance-grid > div { display:flex; flex-direction:column; gap:3px; min-width:0; }
-.provenance-grid span { color:var(--dim); font-size:0.68rem; }
-.provenance-grid strong { color:var(--text); font-size:0.82rem; }
-.provenance-box p { margin:7px 0 0; color:var(--text-secondary); font-size:0.72rem; }
-.pick-label { display:none; }
-.pick-val {
-  font-size:0.78rem; font-weight:700; padding:1px 7px; border-radius:5px; display:inline-block;
-}
-.pick-val.home { color:var(--blue); background:var(--blue-dim); }
-.pick-val.draw { color:var(--text-secondary); background:var(--surface2); }
-.pick-val.away { color:var(--red); background:var(--red-dim); }
-.value-badge {
-  font-size:0.64rem; font-weight:700; color:var(--green); background:var(--green-dim);
-  padding:1px 6px; border-radius:4px; white-space:nowrap;
-}
-.status-pill { font-size:0.64rem; font-weight:600; padding:1px 6px; border-radius:4px; white-space:nowrap; }
-.status-pill.forbid { background:var(--red-dim); color:var(--red); }
-.status-pill.recover { background:var(--amber-dim); color:var(--amber); }
-.ar-hit {
-  display:inline-flex; align-items:center; justify-content:center;
-  padding:0 5px; height:18px; border-radius:9px; font-size:0.66rem; font-weight:700;
-}
-.ar-hit.hit { background:var(--green-dim); color:var(--green); }
-.ar-hit.miss { background:var(--red-dim); color:var(--red); }
-.hcap-label {
-  background:var(--purple-dim); color:var(--purple); padding:1px 5px; border-radius:4px; font-weight:600; font-size:0.68rem;
-}
-.pred-score { font-family:'SF Mono','Fira Code',monospace; font-size:0.68rem; color:var(--text-secondary); }
-.risk-pill {
-  font-size:0.64rem; font-weight:600; color:var(--amber); background:var(--amber-dim);
-  border-radius:4px; padding:0 5px; cursor:help;
-}
-.m-chevron { color:var(--dim); font-size:0.78rem; text-align:right; transition:transform .15s; }
-.match.expanded .m-chevron { transform:rotate(180deg); color:var(--text); }
-
-/* ===== EXPANDED MATCH DETAIL DRAWER ===== */
-.match-detail { display:none; border-top:1px solid var(--border); background:var(--bg); }
-.match.expanded .match-detail { display:block; }
-.tab-bar { display:flex; gap:18px; padding:0 16px; border-bottom:1px solid var(--border); background:var(--surface); }
-.tab-btn {
-  padding:9px 2px; font-size:0.76rem; font-weight:600; color:var(--dim);
-  cursor:pointer; border:none; background:none; border-bottom:2px solid transparent;
-  transition:var(--transition); font-family:inherit;
-}
-.tab-btn:hover { color:var(--text); }
-.tab-btn.active { color:var(--blue); border-bottom-color:var(--blue); font-weight:700; }
-.tab-content { display:none; padding:14px 16px; }
-.tab-content.active { display:block; }
-
-.risk-banner {
-  background:var(--amber-dim); border:1px solid rgba(180,83,9,.22); border-radius:var(--radius-sm);
-  padding:8px 12px; margin-bottom:10px; font-size:0.74rem; color:var(--text); line-height:1.5;
-}
-.signal-strip { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; }
-.info-chip {
-  font-size:0.68rem; color:var(--text-secondary); background:var(--surface);
-  border:1px solid var(--border); border-radius:5px; padding:2px 7px;
-  display:inline-flex; align-items:center; gap:4px;
-}
-.info-chip b { color:var(--text); font-weight:600; }
-
-.detail-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:12px; margin-top:10px; }
-.card {
-  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
-  padding:14px 16px; margin-bottom:12px; box-shadow:var(--shadow);
-}
-
-table { width:100%; border-collapse:collapse; font-size:0.76rem; }
-th { text-align:left; padding:7px 8px; color:var(--dim); font-weight:600; font-size:0.68rem; background:var(--surface2); border-bottom:1px solid var(--border); }
-th:first-child { border-radius:6px 0 0 6px; }
-th:last-child { border-radius:0 6px 6px 0; }
-td { padding:7px 8px; border-bottom:1px solid var(--border); color:var(--text-secondary); vertical-align:middle; }
-tr:last-child td { border-bottom:none; }
-
-.model-table, .edge-table { width:100%; border-collapse:collapse; font-size:0.76rem; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm); overflow:hidden; }
-.model-table .src-label, .edge-table .src-label { color:var(--text); font-weight:600; white-space:nowrap; }
-.prob-bar-cell { width:62%; }
-.mini-bar { display:flex; height:18px; border-radius:4px; overflow:hidden; background:var(--surface2); }
-.mini-bar > div { display:flex; align-items:center; justify-content:center; font-size:0.64rem; font-weight:700; color:#fff; min-width:22px; }
-.mb-h { background:var(--blue); }
-.mb-d { background:#64748b; }
-.mb-a { background:#e11d48; }
-
-.elo-row { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
-.elo-chip { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm); padding:8px 12px; flex:1; min-width:90px; }
-.elo-label { color:var(--dim); font-size:0.64rem; }
-.elo-val { font-size:1rem; font-weight:800; margin-top:2px; }
-.wilson-meter { margin-top:10px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm); padding:8px 12px; }
-.wilson-label { font-size:0.68rem; color:var(--dim); margin-bottom:5px; }
-.wilson-track { height:7px; background:var(--surface2); border-radius:4px; overflow:hidden; }
-.wilson-fill { height:100%; border-radius:4px; background:linear-gradient(90deg, var(--blue), var(--green)); }
-.wilson-val { font-size:0.68rem; color:var(--text-secondary); margin-top:4px; }
-
-/* Odds tab */
-.odds-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(120px, 1fr)); gap:8px; margin-bottom:10px; }
-.odds-box { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm); padding:9px 11px; }
-.ob-label { font-size:0.64rem; color:var(--dim); }
-.ob-val { font-size:1rem; font-weight:700; margin-top:2px; }
-.edge-table { margin-top:10px; }
-.edge-pos { color:var(--green); font-weight:700; }
-.edge-neg { color:var(--red); font-weight:600; }
-.odds-meta-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px; margin-top:10px; }
-.reverse-box, .same-odds-box { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm); padding:10px 12px; }
-.reverse-box h5 { font-size:0.7rem; color:var(--amber); margin-bottom:6px; }
-.same-odds-box h5 { font-size:0.7rem; color:var(--cyan); margin-bottom:6px; }
-.reverse-row { display:flex; justify-content:space-between; font-size:0.72rem; padding:3px 0; border-bottom:1px dashed var(--border); }
-.reverse-row:last-child { border-bottom:none; }
-.reverse-row .rk { color:var(--dim); }
-
-/* Distribution tab */
-.scores-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(68px, 1fr)); gap:6px; margin-bottom:12px; }
-.score-cell { background:var(--surface); border:1px solid var(--border); border-radius:6px; padding:6px 4px; text-align:center; }
-.sc-score { font-size:0.8rem; font-weight:700; color:var(--text); }
-.sc-prob { font-size:0.64rem; color:var(--dim); margin-top:1px; }
-.goals-bars { margin:10px 0; }
-.goal-bar-row, .xg-bar-row { display:flex; align-items:center; gap:8px; margin-bottom:6px; }
-.goal-bar-label, .xg-bar-label { font-size:0.68rem; color:var(--text-secondary); width:54px; text-align:right; flex-shrink:0; }
-.goal-bar-track, .xg-bar-track { flex:1; height:18px; background:var(--surface2); border-radius:4px; overflow:hidden; }
-.goal-bar-fill, .xg-bar-fill {
-  height:100%; border-radius:4px; display:flex; align-items:center;
-  padding-left:6px; font-size:0.64rem; font-weight:700; color:#fff;
-  background:linear-gradient(90deg, #8b5cf6, var(--purple));
-}
-.xg-bar-fill.home { background:linear-gradient(90deg, #3b82f6, var(--blue)); }
-.xg-bar-fill.away { background:linear-gradient(90deg, #e11d48, var(--red)); }
-.xg-compare { margin-top:10px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm); padding:10px 12px; }
-.xg-compare h5 { font-size:0.7rem; color:var(--text-secondary); margin-bottom:8px; font-weight:700; }
-
-/* ===== TICKETS / PARLAYS ===== */
-.ticket-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:10px; }
-.ticket-card {
-  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
-  padding:14px 16px; box-shadow:var(--shadow);
-}
-.ticket-card h4 { font-size:0.76rem; margin-bottom:8px; font-weight:700; }
-.ticket-card h4.stable { color:var(--green); }
-.ticket-card h4.value { color:var(--blue); }
-.ticket-card h4.lottery { color:var(--purple); }
-.ticket-item {
-  display:flex; justify-content:space-between; align-items:center; gap:8px;
-  font-size:0.74rem; padding:6px 0; border-bottom:1px solid var(--border);
-}
-.ticket-item:last-child { border-bottom:none; }
-.ti-match { color:var(--text-secondary); }
-.ti-odds { color:var(--text); font-weight:600; white-space:nowrap; }
-.tag-warn { background:var(--amber-dim); color:var(--amber); border-radius:4px; padding:0 4px; font-size:0.66rem; margin-left:4px; }
-.ticket-empty { font-size:0.74rem; color:var(--dim); padding:6px 0; }
-.ticket-summary { margin-top:10px; display:grid; grid-template-columns:repeat(auto-fit, minmax(110px, 1fr)); gap:6px; }
-.ts-chip { background:var(--surface2); border:1px solid var(--border); border-radius:6px; padding:7px 9px; text-align:center; }
-.ts-label { font-size:0.62rem; color:var(--dim); }
-.ts-val { font-size:0.88rem; font-weight:700; margin-top:1px; }
-.sp-detail summary { cursor:pointer; color:var(--blue); font-size:0.74rem; padding:3px 0; user-select:none; }
-.ts-row { display:flex; justify-content:space-between; gap:10px; padding:4px 6px; font-size:0.74rem; color:var(--text-secondary); border-bottom:1px dashed var(--border); }
-.ts-statline { font-size:0.78rem; padding:8px 0; color:var(--text-secondary); border-bottom:1px dashed var(--border); }
-.ts-statline b { color:var(--text); }
-.ts-note { font-size:0.72rem; color:var(--text-secondary); margin-top:6px; }
-.sp-leg { white-space:nowrap; margin-right:6px; }
-
-/* ===== REVIEW / SYSTEM / FOLDS / CTA ===== */
-.results-summary { display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:8px; margin-bottom:12px; }
-.stat { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm); padding:10px 12px; box-shadow:var(--shadow); }
-.stat .label { font-size:0.68rem; color:var(--dim); }
-.stat .value { font-size:1.25rem; font-weight:800; margin-top:2px; }
-.results-table-wrap { overflow-x:auto; }
-.results-table {
-  width:100%; border-collapse:collapse; font-size:0.74rem;
-  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; box-shadow:var(--shadow);
-}
-.results-table tr.hit td { background:rgba(21,128,61,.03); }
-.results-table tr.miss td { background:rgba(190,18,60,.03); }
-.result-icon { display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px; border-radius:50%; font-size:0.7rem; font-weight:800; }
-.result-icon.hit { background:var(--green-dim); color:var(--green); }
-.result-icon.miss { background:var(--red-dim); color:var(--red); }
-
-.sys-grid { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:10px; }
-.sys-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:14px 16px; box-shadow:var(--shadow); }
-.sys-card h4 { font-size:0.72rem; color:var(--dim); margin-bottom:8px; font-weight:700; }
-.sys-row { display:flex; justify-content:space-between; align-items:center; font-size:0.74rem; padding:4px 0; }
-.sys-row .k { color:var(--dim); }
-.sys-row .v { font-weight:600; color:var(--text); }
-.hash {
-  font-family:'SF Mono','Fira Code',monospace; font-size:0.64rem; color:var(--purple);
-  word-break:break-all; margin-top:8px; padding:7px; background:var(--surface2);
-  border-radius:6px; border:1px solid var(--border);
-}
-.tier-indicator { padding:2px 7px; border-radius:4px; font-size:0.68rem; font-weight:700; }
-.tier-indicator.safe { background:var(--green-dim); color:var(--green); }
-.tier-indicator.caution { background:var(--amber-dim); color:var(--amber); }
-.tier-indicator.danger { background:var(--red-dim); color:var(--red); }
-
-.deep-fold { border:1px solid var(--border); border-radius:var(--radius); background:var(--surface); margin:14px 0; overflow:hidden; box-shadow:var(--shadow); }
-.deep-fold > summary { list-style:none; cursor:pointer; user-select:none; display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:12px 16px; }
-.deep-fold > summary::-webkit-details-marker { display:none; }
-.deep-fold > summary::before { content:'▸'; color:var(--dim); font-size:0.8rem; transition:transform .15s; }
-.deep-fold[open] > summary::before { transform:rotate(90deg); }
-.deep-fold-title { font-weight:700; font-size:0.84rem; color:var(--text); }
-.deep-fold-meta { font-size:0.72rem; color:var(--dim); }
-.deep-fold-hint { margin-left:auto; font-size:0.68rem; color:var(--blue); font-weight:600; }
-.deep-fold[open] .deep-fold-hint { display:none; }
-.deep-fold-body { padding:6px 16px 14px; border-top:1px solid var(--border); }
-
-.tr-cta {
-  display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap;
-  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
-  padding:15px 18px; margin:20px 0 6px; box-shadow:var(--shadow);
-}
-.tr-cta-title { font-weight:700; font-size:0.9rem; color:var(--text); }
-.tr-cta-sub { font-size:0.74rem; color:var(--text-secondary); margin-top:2px; }
-.tr-cta-btn {
-  background:var(--text); color:#fff; font-size:0.76rem; font-weight:600;
-  padding:7px 14px; border-radius:8px; white-space:nowrap; transition:var(--transition);
-}
-.tr-cta-btn:hover { background:var(--blue); text-decoration:none; }
-.stale-warn { display:inline-flex; align-items:center; gap:6px; background:var(--amber-dim); color:var(--amber); border:1px solid rgba(180,83,9,.25); border-radius:6px; padding:4px 10px; font-size:0.72rem; font-weight:600; }
-
-.footer { margin-top:38px; padding-top:16px; border-top:1px solid var(--border); font-size:0.72rem; color:var(--dim); line-height:1.7; }
-.footer .chain {
-  font-family:'SF Mono','Fira Code',monospace; font-size:0.66rem; color:var(--text-secondary);
-  background:var(--surface); padding:8px 12px; border-radius:var(--radius-sm);
-  border:1px solid var(--border); margin-bottom:8px; overflow-x:auto; white-space:nowrap;
-}
-.footer .disclaimer { margin-top:4px; }
-
-@media (max-width:900px) {
-  .summary-strip { grid-template-columns:repeat(3, minmax(0, 1fr)); }
-  .sum-cell { border-bottom:1px solid var(--border); }
-  .sys-grid { grid-template-columns:1fr; }
-}
-@media (max-width:780px) {
-  .match-board-head { display:none; }
-  .match-header {
-    grid-template-columns:1fr auto; grid-template-areas:"meta chev" "teams pick" "probs probs"; gap:8px 10px; padding:12px 14px;
-  }
-  .m-meta { grid-area:meta; flex-direction:row; align-items:center; flex-wrap:wrap; gap:6px; }
-  .m-chevron { grid-area:chev; }
-  .m-teams { grid-area:teams; }
-  .m-pick { grid-area:pick; align-items:flex-end; text-align:right; }
-  .m-pick-top, .m-pick-sub { justify-content:flex-end; }
-  .m-probs { grid-area:probs; }
-  .focus-strip { grid-template-columns:1fr; }
-  .board-toolbar { flex-direction:column; align-items:stretch; }
-}
-@media (max-width:560px) {
-  .page { padding:0 10px 76px; }
-  .summary-strip { grid-template-columns:repeat(2, minmax(0, 1fr)); }
-  .topbar { gap:8px; }
-  .page-tab-btn { padding:5px 11px; font-size:0.75rem; }
-  .ev-grid { grid-template-columns:1fr; }
-  .slip-panel { left:10px; right:10px; width:auto; bottom:72px; }
-  .slip-fab { right:12px; bottom:14px; }
-}
-
-/* ===== SPORTTERY PRO WORKBENCH (2026-11-28) ===== */
-.focus-strip {
-  display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:10px;
-  margin:0 0 12px;
-}
-.focus-col {
-  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm);
-  padding:10px 12px; box-shadow:var(--shadow); display:flex; flex-direction:column; gap:4px;
-  border-top:2px solid var(--blue);
-}
-.focus-col.focus-ev { border-top-color:var(--green); }
-.focus-col.focus-stable { border-top-color:var(--blue); }
-.focus-col.focus-risk { border-top-color:var(--amber); }
-.focus-kicker { font-size:0.64rem; font-weight:700; color:var(--dim); letter-spacing:0.03em; display:flex; justify-content:space-between; align-items:center; }
-.focus-main { font-size:0.84rem; font-weight:800; color:var(--text); line-height:1.3; }
-.focus-sub { font-size:0.68rem; color:var(--text-secondary); }
-
-.board-toolbar {
-  display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;
-  margin-bottom:10px;
-}
-.qf-group, .sort-group { display:flex; align-items:center; gap:5px; flex-wrap:wrap; }
-.qf-btn, .sort-btn {
-  padding:4px 10px; border-radius:7px; font-size:0.72rem; font-weight:600;
-  color:var(--text-secondary); background:var(--surface); border:1px solid var(--border);
-  cursor:pointer; transition:var(--transition); font-family:inherit; display:inline-flex; align-items:center; gap:4px;
-}
-.qf-btn:hover, .sort-btn:hover { border-color:var(--blue); color:var(--blue); }
-.qf-btn.active { background:var(--blue); color:#fff; border-color:var(--blue); }
-.qf-btn.active .cnt { opacity:0.85; color:#fff; }
-.sort-btn.active { background:var(--text); color:#fff; border-color:var(--text); }
-
-.m-meta-top { flex-wrap:wrap; }
-.single-tag {
-  font-size:0.6rem; font-weight:800; color:#fff; background:var(--red);
-  border-radius:4px; padding:0 4px; line-height:1.45; white-space:nowrap;
-}
-.cutoff-tag {
-  font-size:0.6rem; font-weight:700; color:var(--amber); background:var(--amber-dim);
-  border:1px solid rgba(180,83,9,.22); border-radius:4px; padding:0 4px; line-height:1.4; white-space:nowrap;
-}
-.play-ev-pill {
-  font-size:0.64rem; font-weight:700; color:var(--purple); background:var(--purple-dim);
-  border-radius:4px; padding:1px 6px; white-space:nowrap;
-}
-
-.odd-row { display:grid; grid-template-columns:28px repeat(3, minmax(0, 1fr)); gap:4px; align-items:stretch; }
-.mkt-tag {
-  font-size:0.64rem; font-weight:700; color:var(--text-secondary); background:var(--surface2);
-  border:1px solid var(--border); border-radius:5px;
-  display:flex; align-items:center; justify-content:center; padding:0 2px;
-}
-.mkt-tag.hhad { color:var(--purple); background:var(--purple-dim); border-color:rgba(109,40,217,.2); }
-.odd-cell {
-  display:flex; flex-direction:column; align-items:center; justify-content:center;
-  padding:4px 3px; border-radius:6px; border:1px solid var(--border); background:var(--surface);
-  cursor:pointer; transition:var(--transition); font-family:inherit; line-height:1.15; min-width:0;
-}
-.odd-cell:hover:not(:disabled) { border-color:var(--blue); background:var(--blue-dim); }
-.odd-cell:disabled { opacity:0.45; cursor:default; }
-.odd-cell .oc-p { font-size:0.72rem; font-weight:700; color:var(--text-secondary); }
-.odd-cell .oc-o { font-size:0.66rem; color:var(--dim); margin-top:1px; font-variant-numeric:tabular-nums; }
-.odd-cell.best { background:var(--surface2); border-color:var(--border-light); }
-.odd-cell.best .oc-p { color:var(--text); font-weight:800; }
-.odd-cell.best.home .oc-p { color:var(--blue); }
-.odd-cell.best.away .oc-p { color:var(--red); }
-.odd-cell.pos-ev { border-color:rgba(21,128,61,.45); background:rgba(21,128,61,.05); }
-.odd-cell.pos-ev .oc-o { color:var(--green); font-weight:700; }
-.odd-cell.selected {
-  background:var(--text); border-color:var(--text); color:#fff; box-shadow:var(--shadow);
-}
-.odd-cell.selected .oc-p, .odd-cell.selected .oc-o { color:#fff; font-weight:800; }
-
-.sc-odd { font-size:0.64rem; color:var(--blue); font-weight:700; margin-top:1px; }
-.score-cell.pos-ev { border-color:rgba(21,128,61,.45); background:rgba(21,128,61,.06); }
-.sc-ev-badge { font-size:0.58rem; font-weight:700; color:var(--green); margin-top:1px; }
-.tag-ev {
-  font-size:0.62rem; font-weight:700; color:var(--green); background:var(--green-dim);
-  border-radius:4px; padding:0 5px; margin-left:6px; white-space:nowrap;
-}
-.hafu-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(118px, 1fr)); gap:6px; margin-bottom:12px; }
-.hafu-cell {
-  background:var(--surface); border:1px solid var(--border); border-radius:6px; padding:7px 9px;
-  display:flex; flex-direction:column; gap:2px;
-}
-.hafu-cell.pos-ev { border-color:rgba(21,128,61,.45); background:rgba(21,128,61,.05); }
-.hafu-top { display:flex; justify-content:space-between; align-items:center; font-size:0.74rem; font-weight:700; color:var(--text); }
-.hafu-sub { display:flex; justify-content:space-between; align-items:center; font-size:0.66rem; color:var(--dim); }
-
-.slip-fab {
-  position:fixed; right:20px; bottom:20px; z-index:90;
-  display:none; align-items:center; gap:8px; padding:10px 16px;
-  border-radius:999px; border:none; background:var(--text); color:#fff;
-  font-size:0.78rem; font-weight:700; cursor:pointer; box-shadow:var(--shadow-lift);
-  font-family:inherit; transition:var(--transition);
-}
-.slip-fab.visible { display:inline-flex; }
-.slip-fab:hover { background:var(--blue); }
-.slip-fab-cnt {
-  background:var(--green); color:#fff; border-radius:999px; padding:1px 7px; font-size:0.7rem; font-weight:800;
-}
-.slip-panel {
-  position:fixed; right:20px; bottom:74px; z-index:95; width:360px; max-height:76vh;
-  display:none; flex-direction:column;
-  background:var(--surface); border:1px solid var(--border-light); border-radius:var(--radius);
-  box-shadow:var(--shadow-lift); overflow:hidden;
-}
-.slip-panel.open { display:flex; }
-.slip-head {
-  display:flex; align-items:center; justify-content:space-between; gap:8px;
-  padding:10px 14px; background:var(--surface2); border-bottom:1px solid var(--border);
-}
-.slip-title { font-size:0.82rem; font-weight:800; color:var(--text); }
-.slip-head-actions { display:flex; gap:6px; }
-.slip-mini-btn {
-  padding:3px 8px; border-radius:5px; border:1px solid var(--border); background:var(--surface);
-  color:var(--text-secondary); font-size:0.68rem; font-weight:600; cursor:pointer; font-family:inherit;
-}
-.slip-mini-btn:hover { border-color:var(--blue); color:var(--blue); }
-.slip-body { padding:10px 14px; overflow-y:auto; flex:1; display:flex; flex-direction:column; gap:8px; }
-.slip-match {
-  border:1px solid var(--border); border-radius:var(--radius-sm); padding:8px 10px; background:var(--bg);
-}
-.slip-match-head { display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:5px; }
-.slip-match-name { font-size:0.74rem; font-weight:700; color:var(--text); }
-.slip-chips { display:flex; flex-wrap:wrap; gap:5px; }
-.slip-chip {
-  display:inline-flex; align-items:center; gap:4px; padding:3px 7px; border-radius:5px;
-  background:var(--surface); border:1px solid var(--border); font-size:0.68rem; font-weight:600; color:var(--text);
-  cursor:pointer; font-family:inherit;
-}
-.slip-chip:hover { border-color:var(--red); color:var(--red); }
-.slip-warn {
-  font-size:0.68rem; color:var(--amber); background:var(--amber-dim); border-radius:5px; padding:5px 8px; font-weight:600;
-}
-.slip-foot {
-  padding:10px 14px; border-top:1px solid var(--border); background:var(--surface2);
-  display:flex; flex-direction:column; gap:8px;
-}
-.slip-metrics { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:6px; }
-.slip-metric { background:var(--surface); border:1px solid var(--border); border-radius:6px; padding:6px 8px; }
-.slip-metric .k { font-size:0.62rem; color:var(--dim); }
-.slip-metric .v { font-size:0.8rem; font-weight:800; color:var(--text); font-variant-numeric:tabular-nums; }
-.slip-ctrl { display:flex; align-items:center; justify-content:space-between; gap:8px; }
-.slip-mult-wrap { display:flex; align-items:center; gap:6px; font-size:0.72rem; font-weight:600; color:var(--text-secondary); }
-.slip-mult-input {
-  width:56px; padding:4px 6px; border:1px solid var(--border); border-radius:6px;
-  text-align:center; font-weight:700; font-size:0.76rem; background:var(--surface); color:var(--text);
-}
-.slip-copy-btn {
-  flex:1; padding:7px 12px; border:none; border-radius:7px; background:var(--blue); color:#fff;
-  font-size:0.74rem; font-weight:700; cursor:pointer; font-family:inherit;
-}
-.slip-copy-btn:hover { opacity:0.92; }
-</style>
+[data-theme="dark"] {
+  --bg:#0b1120; --surface:#111827; --card:var(--surface); --surface2:#1e293b; --surface3:#334155;
+  --border:#1f2937; --border-light:#374151;
+  --text:#f1f5f9; --text-secondary:#cbd5e1; --dim:#94a3b8;
+  --blue:#60a5fa; --red:#fb7185; --green:#4ade80; --amber:#fbbf24; --cyan:#22d3ee;
+  --purple:#c084fc; --teal:#2dd4bf;
+  --blue-dim:rgba(96,165,250,.14); --red-dim:rgba(251,113,133,.14);
+  --green-dim:rgba(74,222,128,.14); --amber-dim:rgba(251,191,36,.14);
+  --purple-dim:rgba(192,132,252,.14);
+  --shadow:0 1px 3px rgba(0,0,0,.35);
+  --shadow-lift:0 8px 24px rgba(0,0,0,.55);
+}</style>
+<link rel="stylesheet" href="assets/daily.b7e96fa1af.css">
 </head>
 <body>
 <div class="page">
@@ -648,8 +45,10 @@ tr:last-child td { border-bottom:none; }
       <button class="page-tab-btn" data-panel="tab-review">当日复盘</button>
     </div>
     <div class="topbar-right">
+      <button type="button" id="brief-modal-open" class="icon-btn" title="查看并复制今日精选摘要卡">📋 摘要卡</button>
+      <button type="button" id="theme-toggle" class="icon-btn" title="切换亮色/暗黑终端主题">☾ 暗黑</button>
       <a href="track-record.html" class="nav-link">全量战绩 ↗</a>
-      <span class="badge ok" title="⚠ 2026-12-01: DJYY 是死源——名义权重 0.30 但实际贡献 0（7 场全部为 0）; ⚠ 2026-12-01: 模型有效权重均值仅 6.2%（名义 0.1）——系统实质接近纯市场基准">正常（2条提示）</span>
+      <span class="badge ok" title="⚠ 2026-12-01: DJYY 是死源——名义权重 0.20 但实际贡献 0（7 场全部为 0）; ⚠ 2026-12-01: 模型有效权重均值仅 6.2%（名义 0.05）——系统实质接近纯市场基准">正常（2条提示）</span>
     </div>
   </div>
 
@@ -708,30 +107,19 @@ tr:last-child td { border-bottom:none; }
   <div class="page-tab-panel active" id="tab-decision">
     
   <div class="focus-strip">
-    <div class="focus-col focus-ev">
-      <div class="focus-kicker"><span>最佳玩法机会</span><span>EV 雷达</span></div>
-      <div class="focus-main">今日暂无显著正 EV</div>
-      <div class="focus-sub">不强行凑单 · 可仅观察低损稳胆或休战</div>
-    </div>
-    <div class="focus-col focus-stable">
-      <div class="focus-kicker"><span>低损稳胆参考</span><span>高胜率优先</span></div>
-      <div class="focus-main">周三002 · 弗拉门戈 vs 巴拉纳竞技</div>
-      <div class="focus-sub">主胜 79% @1.10 · 串关胆材</div>
-    </div>
-    <div class="focus-col focus-risk">
-      <div class="focus-kicker"><span>头号防冷避坑</span><span>风险雷达</span></div>
-      <div class="focus-main">周三001 · 科里蒂巴 vs 桑托斯</div>
-      <div class="focus-sub">平局预警 · 50-60%盲点 · 新鲜度告警</div>
-    </div>
+    <div class="focus-col focus-ev"><div class="focus-kicker"><span>最佳玩法机会</span><span>EV 雷达</span></div><div class="focus-main">今日暂无显著正 EV</div><div class="focus-sub">不强行凑单 · 可仅观察低损稳胆或休战</div></div>
+    <div class="focus-col focus-stable"><div class="focus-kicker"><span>低损稳胆参考</span><span>高胜率优先</span></div><div class="focus-main">暂无无风险稳胆</div><div class="focus-sub">当前赛程均含平局或禁投风险，建议观望</div></div>
+    <button type="button" class="focus-col clickable focus-risk" data-target-mid="2026-11-18_周三001" title="点击定位并展开该场比赛"><div class="focus-kicker"><span>头号防冷避坑</span><span>风险雷达 ↗</span></div><div class="focus-main">周三001 · 科里蒂巴 vs 桑托斯</div><div class="focus-sub">平局预警 · 胜负胶着(50-60%段) · 新鲜度告警</div></button>
   </div>
     <div class="section-head">
-      <div class="section-title">今日赛程与预测 <span class="st-note">点击胜平负/让球格子选号串关 · 点击空白处展开详情</span></div>
+      <div class="section-title">今日赛程与预测 <span class="st-note">点击胜平负/让球/全玩法格子选号串关 · 点击空白处展开归因抽屉</span></div>
     </div>
-    <div class="board-toolbar"><div class="qf-group"><button type="button" class="qf-btn active" data-qf="all">全部<span class="cnt">4</span></button><button type="button" class="qf-btn" data-qf="single">单关<span class="cnt">0</span></button><button type="button" class="qf-btn" data-qf="ev">正EV/全玩法<span class="cnt">0</span></button><button type="button" class="qf-btn" data-qf="steady">高稳胆<span class="cnt">0</span></button><button type="button" class="qf-btn" data-qf="risk">防冷避坑<span class="cnt">4</span></button><button type="button" class="qf-btn" data-qf="settled">已完赛<span class="cnt">4</span></button></div><div class="sort-group"><button type="button" class="sort-btn active" data-sort="time">按时间</button><button type="button" class="sort-btn" data-sort="num">按编号</button><button type="button" class="sort-btn" data-sort="ev">按EV</button></div></div><div class="match-board" id="match-board"><div class="match-board-head"><div>时间 / 编号</div><div>对阵与预期</div><div style="text-align:center">胜平负 · 让球（点击选号串关）</div><div>主推结论</div><div></div></div><div class="league-section" data-league="巴甲" data-value="0" data-time-order="0" data-num-order="4001" data-best-ev="0.0000" data-max-prob="0.5100" data-single="0" data-risk="1" data-settled="1" data-has-ev="0">
+    <div class="board-toolbar"><div class="qf-group"><input type="search" id="match-search" class="search-input" placeholder="搜队名 / 联赛 / 编号..."><button type="button" class="qf-btn active" data-qf="all">全部<span class="cnt">4</span></button><button type="button" class="qf-btn" data-qf="single">单关<span class="cnt">0</span></button><button type="button" class="qf-btn" data-qf="ev">正EV/全玩法<span class="cnt">0</span></button><button type="button" class="qf-btn" data-qf="steady">高稳胆<span class="cnt">0</span></button><button type="button" class="qf-btn" data-qf="risk">防冷避坑<span class="cnt">4</span></button><button type="button" class="qf-btn" data-qf="starred">★ 关注<span class="cnt" id="qf-star-cnt">0</span></button><button type="button" class="qf-btn" data-qf="settled">已完赛<span class="cnt">4</span></button></div><div class="sort-group"><button type="button" class="sort-btn active" data-sort="time">按时间</button><button type="button" class="sort-btn" data-sort="num">按编号</button><button type="button" class="sort-btn" data-sort="ev">按EV</button></div></div><div class="match-board" id="match-board"><div class="match-board-head"><div>时间 / 编号</div><div>对阵与预期</div><div style="text-align:center">胜平负 · 让球（点击选号串关）</div><div>主推结论</div><div></div></div><div class="league-section" data-league="巴甲" data-mid="2026-11-18_周三001" data-search="周三001 巴甲 科里蒂巴 桑托斯" data-starred="0" data-value="0" data-time-order="0" data-num-order="4001" data-best-ev="0.0000" data-max-prob="0.5100" data-single="0" data-risk="1" data-settled="1" data-has-ev="0">
   <div class="match ">
     <div class="match-header">
       <div class="m-meta" title="2026-11-19 06:30:00">
         <div class="m-meta-top">
+          <button type="button" class="star-btn" data-star-mid="2026-11-18_周三001" title="收藏关注本场">☆</button>
           <span class="m-kickoff">06:30</span>
           <span class="jc-no" title="竞彩编号">周三001</span>
           
@@ -742,16 +130,16 @@ tr:last-child td { border-bottom:none; }
       <div class="m-teams">
         <div class="m-team-row">
           <span class="m-team-name ">科里蒂巴</span>
-          <span class="m-team-stat score">0</span>
+          <span class="m-team-stat score" title="终场比分">0</span>
         </div>
         <div class="m-team-row">
           <span class="m-team-name fav">桑托斯</span>
-          <span class="m-team-stat score">1</span>
+          <span class="m-team-stat score" title="终场比分">1</span>
         </div>
       </div>
 
       <div class="m-probs">
-        <div class="odd-row"><span class="mkt-tag ">0</span><button type="button" class="odd-cell" data-mid="2026-11-18_周三001" data-jc="周三001" data-match="科里蒂巴 vs 桑托斯" data-mkt="had" data-mkt-label="胜平负" data-sel="h" data-sel-label="主胜" data-odd="3.63" data-prob="0.2276" data-is-top="0" data-single="0"><span class="oc-p">23%</span><span class="oc-o">3.63</span></button><button type="button" class="odd-cell" data-mid="2026-11-18_周三001" data-jc="周三001" data-match="科里蒂巴 vs 桑托斯" data-mkt="had" data-mkt-label="胜平负" data-sel="d" data-sel-label="平局" data-odd="3.50" data-prob="0.2624" data-is-top="0" data-single="0"><span class="oc-p">26%</span><span class="oc-o">3.50</span></button><button type="button" class="odd-cell best away" data-mid="2026-11-18_周三001" data-jc="周三001" data-match="科里蒂巴 vs 桑托斯" data-mkt="had" data-mkt-label="胜平负" data-sel="a" data-sel-label="客胜" data-odd="1.73" data-prob="0.5100" data-is-top="1" data-single="0"><span class="oc-p">51%</span><span class="oc-o">1.73</span></button></div><div class="odd-row"><span class="mkt-tag hhad">+1</span><button type="button" class="odd-cell best home" data-mid="2026-11-18_周三001" data-jc="周三001" data-match="科里蒂巴 vs 桑托斯" data-mkt="hhad" data-mkt-label="让+1" data-sel="hh" data-sel-label="让胜" data-odd="1.80" data-prob="0.5123" data-is-top="1" data-single="0"><span class="oc-p">51%</span><span class="oc-o">1.80</span></button><button type="button" class="odd-cell" data-mid="2026-11-18_周三001" data-jc="周三001" data-match="科里蒂巴 vs 桑托斯" data-mkt="hhad" data-mkt-label="让+1" data-sel="hd" data-sel-label="让平" data-odd="3.04" data-prob="0.2804" data-is-top="0" data-single="0"><span class="oc-p">28%</span><span class="oc-o">3.04</span></button><button type="button" class="odd-cell" data-mid="2026-11-18_周三001" data-jc="周三001" data-match="科里蒂巴 vs 桑托斯" data-mkt="hhad" data-mkt-label="让+1" data-sel="ha" data-sel-label="让客" data-odd="3.92" data-prob="0.2074" data-is-top="0" data-single="0"><span class="oc-p">21%</span><span class="oc-o">3.92</span></button></div>
+        <div class="odd-row"><span class="mkt-tag ">0</span><button type="button" class="odd-cell" disabled title="已完赛不可选号" data-mid="2026-11-18_周三001" data-jc="周三001" data-match="科里蒂巴 vs 桑托斯" data-mkt="had" data-mkt-label="胜平负" data-sel="h" data-sel-label="主胜" data-odd="3.63" data-prob="0.2276" data-is-top="0" data-single="0"><span class="oc-p">23%</span><span class="oc-o">3.63</span></button><button type="button" class="odd-cell" disabled title="已完赛不可选号" data-mid="2026-11-18_周三001" data-jc="周三001" data-match="科里蒂巴 vs 桑托斯" data-mkt="had" data-mkt-label="胜平负" data-sel="d" data-sel-label="平局" data-odd="3.50" data-prob="0.2624" data-is-top="0" data-single="0"><span class="oc-p">26%</span><span class="oc-o">3.50</span></button><button type="button" class="odd-cell best away" disabled title="已完赛不可选号" data-mid="2026-11-18_周三001" data-jc="周三001" data-match="科里蒂巴 vs 桑托斯" data-mkt="had" data-mkt-label="胜平负" data-sel="a" data-sel-label="客胜" data-odd="1.73" data-prob="0.5100" data-is-top="1" data-single="0"><span class="oc-p">51%</span><span class="oc-o">1.73</span></button></div><div class="odd-row"><span class="mkt-tag hhad">+1</span><button type="button" class="odd-cell best home" disabled title="已完赛不可选号" data-mid="2026-11-18_周三001" data-jc="周三001" data-match="科里蒂巴 vs 桑托斯" data-mkt="hhad" data-mkt-label="让+1" data-sel="hh" data-sel-label="让胜" data-odd="1.80" data-prob="0.5123" data-is-top="1" data-single="0"><span class="oc-p">51%</span><span class="oc-o">1.80</span></button><button type="button" class="odd-cell" disabled title="已完赛不可选号" data-mid="2026-11-18_周三001" data-jc="周三001" data-match="科里蒂巴 vs 桑托斯" data-mkt="hhad" data-mkt-label="让+1" data-sel="hd" data-sel-label="让平" data-odd="3.04" data-prob="0.2804" data-is-top="0" data-single="0"><span class="oc-p">28%</span><span class="oc-o">3.04</span></button><button type="button" class="odd-cell" disabled title="已完赛不可选号" data-mid="2026-11-18_周三001" data-jc="周三001" data-match="科里蒂巴 vs 桑托斯" data-mkt="hhad" data-mkt-label="让+1" data-sel="ha" data-sel-label="让客" data-odd="3.92" data-prob="0.2074" data-is-top="0" data-single="0"><span class="oc-p">21%</span><span class="oc-o">3.92</span></button></div>
         <div class="prob-bar">
           <div class="prob-seg h" style="width:22.8%"></div>
           <div class="prob-seg d" style="width:26.2%"></div>
@@ -777,6 +165,7 @@ tr:last-child td { border-bottom:none; }
       <div class="risk-banner"><b>⚠ 平局预警</b>：联赛平局：高平联赛 + 市场平局被低估（R1 改判）<br><b>⚠ 50-60%盲点</b>：50-60%概率段=平局盲点区，已降档<br><b>⚠ 数据新鲜度</b>：数据新鲜度风险（watch/alert）</div>
       <div class="signal-strip"><span class="info-chip">置信度 <b>26%</b></span><span class="info-chip" style="color:var(--purple)">赔率变动 平3.63→3.51↓ 客1.99→2.06↑</span><span class="info-chip" style="color:var(--teal, #14b8a6)">水位监控 4次 · 跨2223min</span><span class="info-chip" style="color:var(--red)">模型vs市场分歧 <b>32%</b></span><span class="info-chip" style="color:var(--dim)">裁判 布劳里奥·达·席</span><span class="info-chip"><span class="pick-label hcap-label" title="让球玩法（市场盘口观点）：主队让1球后的胜平负概率，与上方模型预测不同源">让球盘 +1</span> <span class="pick-val home" style="border-color:var(--green)">主胜 65%</span></span></div>
       <div class="provenance-box"><div class="provenance-grid"><div><span>原始模型</span><strong>平局 56%</strong></div><div><span>市场</span><strong>客胜 53%</strong></div><div><span>最终</span><strong>客胜 51%</strong></div></div><p>最终倾向与市场基本一致</p><p>实际权重：模型 6% · 市场 94% · DJYY 0%</p></div>
+      <div class="waterfall-card"><div class="wf-head"><span>融合归因瀑布图 · 聚焦 <b>客胜</b></span><span class="wf-sub">共 2 步可审计追踪</span></div><div class="wf-row"><span class="wf-label" title="base_model">原始统计模型 (DC+MC)</span><div class="wf-track"><div class="wf-bar away" style="width:28.4%"></div></div><span class="wf-val">28.4%</span><span class="wf-delta base">起点</span></div><div class="wf-row"><span class="wf-label" title="fuse_three_way">三源融合 (模型+市场+DJYY)</span><div class="wf-track"><div class="wf-bar away" style="width:51.0%"></div></div><span class="wf-val">51.0%</span><span class="wf-delta pos">+22.6pp</span></div></div>
       <table class="model-table">
         <tr><th>信号源</th><th class="prob-bar-cell">主 / 平 / 客 概率分布</th></tr>
         
@@ -841,6 +230,7 @@ tr:last-child td { border-bottom:none; }
         <div class="odds-box"><div class="ob-label">客胜</div><div class="ob-val">1.73</div></div>
         <div class="odds-box"><div class="ob-label">让球</div><div class="ob-val">1.0</div></div>
       </div>
+      <div class="spark-card"><div class="spark-head"><span>盘口隐含概率走势（初盘 → 即时）</span><span class="spark-meta">快照 4 点 · <b style="color:var(--blue)">主+0.6pp</b> · <b style="color:var(--dim)">平+0.9pp</b> · <b style="color:var(--red)">客-1.5pp</b></span></div><svg class="spark-svg" viewBox="0 0 260 66" width="100%" height="66" preserveAspectRatio="none" role="img" aria-label="盘口概率走势"><line x1="14" y1="33.0" x2="246" y2="33.0" stroke="var(--border)" stroke-dasharray="3,3" stroke-width="1"/><polyline fill="none" stroke="var(--blue)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="14.0,38.9 246.0,37.9"/><polyline fill="none" stroke="var(--dim)" stroke-width="1.5" stroke-dasharray="3,2" points="14.0,49.5 246.0,48.0"/><polyline fill="none" stroke="var(--red)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="14.0,16.5 246.0,18.9"/></svg></div>
       <h5 style="margin: 14px 0 4px 0; color: var(--text-secondary); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.5px;">多源赔率对比 <span style="font-weight:500;color:var(--dim);text-transform:none">（无真实数据时显示 -，不回退体彩赔率）</span></h5>
       
       <table class="edge-table" style="margin-top: 8px;">
@@ -879,11 +269,11 @@ tr:last-child td { border-bottom:none; }
           <h5>同赔历史</h5>
           <div class="reverse-row"><span class="rk">匹配场次</span><span style="font-weight:700;">0</span></div>
           <div class="reverse-row"><span class="rk">历史置信</span><span>0%</span></div>
-          <div class="reverse-row"><span class="rk">偏差</span><span>[0.0, 0.0, 0.0]</span></div>
+          <div class="reverse-row"><span class="rk">偏差</span><span>样本不足（未启用）</span></div>
           <div class="reverse-row"><span class="rk">组合加成</span><span style="color:var(--green)">+0.13</span></div>
         </div>
       </div></div>
-      <div class="tab-content" id="m0-dist"><div style="margin-bottom:6px;font-size:0.68rem;color:var(--dim);letter-spacing:0.4px;">波胆预测 · 含体彩官方波胆赔率</div><div class="scores-grid"><div class="score-cell"><div class="sc-score">0-0</div><div class="sc-prob">54.1%</div><div class="sc-odd">@15.0</div></div><div class="score-cell"><div class="sc-score">0-1</div><div class="sc-prob">19.6%</div><div class="sc-odd">@8.0</div></div><div class="score-cell"><div class="sc-score">1-0</div><div class="sc-prob">11.8%</div><div class="sc-odd">@12.0</div></div><div class="score-cell"><div class="sc-score">0-2</div><div class="sc-prob">5.4%</div><div class="sc-odd">@10.0</div></div><div class="score-cell"><div class="sc-score">1-1</div><div class="sc-prob">4.2%</div><div class="sc-odd">@5.8</div></div><div class="score-cell"><div class="sc-score">2-0</div><div class="sc-prob">2.4%</div><div class="sc-odd">@18.0</div></div><div class="score-cell"><div class="sc-score">0-3</div><div class="sc-prob">1.4%</div><div class="sc-odd">@18.0</div></div><div class="score-cell"><div class="sc-score">1-2</div><div class="sc-prob">1.2%</div><div class="sc-odd">@6.2</div></div></div><div style="margin:14px 0 6px;font-size:0.68rem;color:var(--dim);letter-spacing:0.4px;">总进球分布 · 含体彩官方总进球赔率</div><div class="goals-bars">
+      <div class="tab-content" id="m0-dist"><div class="heatmap-wrap"><div class="hm-title"><span>5×5 比分联合热力图（泊松近似矩阵）</span><span class="hm-legend"><i class="lg-h"></i>主胜 <i class="lg-d"></i>平局 <i class="lg-a"></i>客胜 · 有官方赔率格可点击入单</span></div><div class="hm-grid"><div class="hm-row hm-head"><div class="hm-ax">主\客</div><div class="hm-ax">客0</div><div class="hm-ax">客1</div><div class="hm-ax">客2</div><div class="hm-ax">客3</div><div class="hm-ax">客4+</div></div><div class="hm-row"><div class="hm-ax">主0</div><div class="hm-cell" style="background:rgba(100,116,139,0.72);color:#ffffff" title="比分 0-0 · 联合概率 48.7%"><span class="hm-p">48.7%</span><span class="hm-o">@15</span></div><div class="hm-cell" style="background:rgba(190,18,60,0.32);color:var(--text)" title="比分 0-1 · 联合概率 21.9%"><span class="hm-p">21.9%</span><span class="hm-o">@8.0</span></div><div class="hm-cell" style="background:rgba(190,18,60,0.07);color:var(--text)" title="比分 0-2 · 联合概率 5.0%"><span class="hm-p">5.0%</span><span class="hm-o">@10</span></div><div class="hm-cell" style="background:rgba(190,18,60,0.05);color:var(--text)" title="比分 0-3 · 联合概率 0.7%"><span class="hm-p">0.7%</span><span class="hm-o">@18</span></div><div class="hm-cell" style="background:rgba(190,18,60,0.05);color:var(--text)" title="比分 0:4+ · 联合概率 0.1%"><span class="hm-p">0.1%</span></div></div><div class="hm-row"><div class="hm-ax">主1</div><div class="hm-cell" style="background:rgba(37,99,235,0.19);color:var(--text)" title="比分 1-0 · 联合概率 13.1%"><span class="hm-p">13.1%</span><span class="hm-o">@12</span></div><div class="hm-cell" style="background:rgba(100,116,139,0.09);color:var(--text)" title="比分 1-1 · 联合概率 5.9%"><span class="hm-p">5.9%</span><span class="hm-o">@5.8</span></div><div class="hm-cell" style="background:rgba(190,18,60,0.05);color:var(--text)" title="比分 1-2 · 联合概率 1.3%"><span class="hm-p">1.3%</span><span class="hm-o">@6.2</span></div><div class="hm-cell" style="background:rgba(190,18,60,0.05);color:var(--text)" title="比分 1-3 · 联合概率 0.2%"><span class="hm-p">0.2%</span><span class="hm-o">@12</span></div><div class="hm-cell" style="background:rgba(190,18,60,0.05);color:var(--text)" title="比分 1:4+ · 联合概率 0.0%"><span class="hm-p">0.0%</span></div></div><div class="hm-row"><div class="hm-ax">主2</div><div class="hm-cell" style="background:rgba(37,99,235,0.05);color:var(--text)" title="比分 2-0 · 联合概率 1.8%"><span class="hm-p">1.8%</span><span class="hm-o">@18</span></div><div class="hm-cell" style="background:rgba(37,99,235,0.05);color:var(--text)" title="比分 2-1 · 联合概率 0.8%"><span class="hm-p">0.8%</span><span class="hm-o">@10</span></div><div class="hm-cell" style="background:rgba(100,116,139,0.05);color:var(--text)" title="比分 2-2 · 联合概率 0.2%"><span class="hm-p">0.2%</span><span class="hm-o">@12</span></div><div class="hm-cell" style="background:rgba(190,18,60,0.05);color:var(--text)" title="比分 2-3 · 联合概率 0.0%"><span class="hm-p">0.0%</span><span class="hm-o">@20</span></div><div class="hm-cell" style="background:rgba(190,18,60,0.05);color:var(--text)" title="比分 2:4+ · 联合概率 0.0%"><span class="hm-p">0.0%</span></div></div><div class="hm-row"><div class="hm-ax">主3</div><div class="hm-cell" style="background:rgba(37,99,235,0.05);color:var(--text)" title="比分 3-0 · 联合概率 0.2%"><span class="hm-p">0.2%</span><span class="hm-o">@45</span></div><div class="hm-cell" style="background:rgba(37,99,235,0.05);color:var(--text)" title="比分 3-1 · 联合概率 0.1%"><span class="hm-p">0.1%</span><span class="hm-o">@24</span></div><div class="hm-cell" style="background:rgba(37,99,235,0.05);color:var(--text)" title="比分 3-2 · 联合概率 0.0%"><span class="hm-p">0.0%</span><span class="hm-o">@26</span></div><div class="hm-cell" style="background:rgba(100,116,139,0.05);color:var(--text)" title="比分 3-3 · 联合概率 0.0%"><span class="hm-p">0.0%</span><span class="hm-o">@40</span></div><div class="hm-cell" style="background:rgba(190,18,60,0.05);color:var(--text)" title="比分 3:4+ · 联合概率 0.0%"><span class="hm-p">0.0%</span></div></div><div class="hm-row"><div class="hm-ax">主4+</div><div class="hm-cell" style="background:rgba(37,99,235,0.05);color:var(--text)" title="比分 4+:0 · 联合概率 0.0%"><span class="hm-p">0.0%</span></div><div class="hm-cell" style="background:rgba(37,99,235,0.05);color:var(--text)" title="比分 4+:1 · 联合概率 0.0%"><span class="hm-p">0.0%</span></div><div class="hm-cell" style="background:rgba(37,99,235,0.05);color:var(--text)" title="比分 4+:2 · 联合概率 0.0%"><span class="hm-p">0.0%</span></div><div class="hm-cell" style="background:rgba(37,99,235,0.05);color:var(--text)" title="比分 4+:3 · 联合概率 0.0%"><span class="hm-p">0.0%</span></div><div class="hm-cell" style="background:rgba(100,116,139,0.05);color:var(--text)" title="比分 4+:4+ · 联合概率 0.0%"><span class="hm-p">0.0%</span></div></div></div></div><div style="margin-bottom:6px;font-size:0.68rem;color:var(--dim);letter-spacing:0.4px;">波胆预测 · 含体彩官方波胆赔率（点击可加串关单）</div><div class="scores-grid"><div class="score-cell"><div class="sc-score">0-0</div><div class="sc-prob">54.1%</div><div class="sc-odd">@15.0</div></div><div class="score-cell"><div class="sc-score">0-1</div><div class="sc-prob">19.6%</div><div class="sc-odd">@8.0</div></div><div class="score-cell"><div class="sc-score">1-0</div><div class="sc-prob">11.8%</div><div class="sc-odd">@12.0</div></div><div class="score-cell"><div class="sc-score">0-2</div><div class="sc-prob">5.4%</div><div class="sc-odd">@10.0</div></div><div class="score-cell"><div class="sc-score">1-1</div><div class="sc-prob">4.2%</div><div class="sc-odd">@5.8</div></div><div class="score-cell"><div class="sc-score">2-0</div><div class="sc-prob">2.4%</div><div class="sc-odd">@18.0</div></div><div class="score-cell"><div class="sc-score">0-3</div><div class="sc-prob">1.4%</div><div class="sc-odd">@18.0</div></div><div class="score-cell"><div class="sc-score">1-2</div><div class="sc-prob">1.2%</div><div class="sc-odd">@6.2</div></div></div><div style="margin:14px 0 6px;font-size:0.68rem;color:var(--dim);letter-spacing:0.4px;">总进球分布 · 含体彩官方总进球赔率</div><div class="goals-bars">
           <div class="goal-bar-row">
             <span class="goal-bar-label">0球</span>
             <div class="goal-bar-track"><div class="goal-bar-fill" style="width:100%">48.7%</div></div>
@@ -936,11 +326,12 @@ tr:last-child td { border-bottom:none; }
         </div>
       </div></div>
     </div>
-  </div></div><div class="league-section" data-league="巴甲" data-value="0" data-time-order="1" data-num-order="4002" data-best-ev="0.0000" data-max-prob="0.7948" data-single="0" data-risk="1" data-settled="1" data-has-ev="0">
+  </div></div><div class="league-section" data-league="巴甲" data-mid="2026-11-18_周三002" data-search="周三002 巴甲 弗拉门戈 巴拉纳竞技" data-starred="0" data-value="0" data-time-order="1" data-num-order="4002" data-best-ev="0.0000" data-max-prob="0.7948" data-single="0" data-risk="1" data-settled="1" data-has-ev="0">
   <div class="match ">
     <div class="match-header">
       <div class="m-meta" title="2026-11-19 07:30:00">
         <div class="m-meta-top">
+          <button type="button" class="star-btn" data-star-mid="2026-11-18_周三002" title="收藏关注本场">☆</button>
           <span class="m-kickoff">07:30</span>
           <span class="jc-no" title="竞彩编号">周三002</span>
           
@@ -951,16 +342,16 @@ tr:last-child td { border-bottom:none; }
       <div class="m-teams">
         <div class="m-team-row">
           <span class="m-team-name fav">弗拉门戈</span>
-          <span class="m-team-stat score">2</span>
+          <span class="m-team-stat score" title="终场比分">2</span>
         </div>
         <div class="m-team-row">
           <span class="m-team-name ">巴拉纳竞技</span>
-          <span class="m-team-stat score">1</span>
+          <span class="m-team-stat score" title="终场比分">1</span>
         </div>
       </div>
 
       <div class="m-probs">
-        <div class="odd-row"><span class="mkt-tag ">0</span><button type="button" class="odd-cell best home" data-mid="2026-11-18_周三002" data-jc="周三002" data-match="弗拉门戈 vs 巴拉纳竞技" data-mkt="had" data-mkt-label="胜平负" data-sel="h" data-sel-label="主胜" data-odd="1.10" data-prob="0.7948" data-is-top="1" data-single="0"><span class="oc-p">79%</span><span class="oc-o">1.10</span></button><button type="button" class="odd-cell" data-mid="2026-11-18_周三002" data-jc="周三002" data-match="弗拉门戈 vs 巴拉纳竞技" data-mkt="had" data-mkt-label="胜平负" data-sel="d" data-sel-label="平局" data-odd="6.30" data-prob="0.1511" data-is-top="0" data-single="0"><span class="oc-p">15%</span><span class="oc-o">6.30</span></button><button type="button" class="odd-cell" data-mid="2026-11-18_周三002" data-jc="周三002" data-match="弗拉门戈 vs 巴拉纳竞技" data-mkt="had" data-mkt-label="胜平负" data-sel="a" data-sel-label="客胜" data-odd="14.00" data-prob="0.0541" data-is-top="0" data-single="0"><span class="oc-p">5%</span><span class="oc-o">14.00</span></button></div><div class="odd-row"><span class="mkt-tag hhad">-2</span><button type="button" class="odd-cell" data-mid="2026-11-18_周三002" data-jc="周三002" data-match="弗拉门戈 vs 巴拉纳竞技" data-mkt="hhad" data-mkt-label="让-2" data-sel="hh" data-sel-label="让胜" data-odd="2.50" data-prob="0.3138" data-is-top="0" data-single="0"><span class="oc-p">31%</span><span class="oc-o">2.50</span></button><button type="button" class="odd-cell" data-mid="2026-11-18_周三002" data-jc="周三002" data-match="弗拉门戈 vs 巴拉纳竞技" data-mkt="hhad" data-mkt-label="让-2" data-sel="hd" data-sel-label="让平" data-odd="3.40" data-prob="0.2373" data-is-top="0" data-single="0"><span class="oc-p">24%</span><span class="oc-o">3.40</span></button><button type="button" class="odd-cell best away" data-mid="2026-11-18_周三002" data-jc="周三002" data-match="弗拉门戈 vs 巴拉纳竞技" data-mkt="hhad" data-mkt-label="让-2" data-sel="ha" data-sel-label="让客" data-odd="2.25" data-prob="0.4489" data-is-top="1" data-single="0"><span class="oc-p">45%</span><span class="oc-o">2.25</span></button></div>
+        <div class="odd-row"><span class="mkt-tag ">0</span><button type="button" class="odd-cell best home" disabled title="已完赛不可选号" data-mid="2026-11-18_周三002" data-jc="周三002" data-match="弗拉门戈 vs 巴拉纳竞技" data-mkt="had" data-mkt-label="胜平负" data-sel="h" data-sel-label="主胜" data-odd="1.10" data-prob="0.7948" data-is-top="1" data-single="0"><span class="oc-p">79%</span><span class="oc-o">1.10</span></button><button type="button" class="odd-cell" disabled title="已完赛不可选号" data-mid="2026-11-18_周三002" data-jc="周三002" data-match="弗拉门戈 vs 巴拉纳竞技" data-mkt="had" data-mkt-label="胜平负" data-sel="d" data-sel-label="平局" data-odd="6.30" data-prob="0.1511" data-is-top="0" data-single="0"><span class="oc-p">15%</span><span class="oc-o">6.30</span></button><button type="button" class="odd-cell" disabled title="已完赛不可选号" data-mid="2026-11-18_周三002" data-jc="周三002" data-match="弗拉门戈 vs 巴拉纳竞技" data-mkt="had" data-mkt-label="胜平负" data-sel="a" data-sel-label="客胜" data-odd="14.00" data-prob="0.0541" data-is-top="0" data-single="0"><span class="oc-p">5%</span><span class="oc-o">14.00</span></button></div><div class="odd-row"><span class="mkt-tag hhad">-2</span><button type="button" class="odd-cell" disabled title="已完赛不可选号" data-mid="2026-11-18_周三002" data-jc="周三002" data-match="弗拉门戈 vs 巴拉纳竞技" data-mkt="hhad" data-mkt-label="让-2" data-sel="hh" data-sel-label="让胜" data-odd="2.50" data-prob="0.3138" data-is-top="0" data-single="0"><span class="oc-p">31%</span><span class="oc-o">2.50</span></button><button type="button" class="odd-cell" disabled title="已完赛不可选号" data-mid="2026-11-18_周三002" data-jc="周三002" data-match="弗拉门戈 vs 巴拉纳竞技" data-mkt="hhad" data-mkt-label="让-2" data-sel="hd" data-sel-label="让平" data-odd="3.40" data-prob="0.2373" data-is-top="0" data-single="0"><span class="oc-p">24%</span><span class="oc-o">3.40</span></button><button type="button" class="odd-cell best away" disabled title="已完赛不可选号" data-mid="2026-11-18_周三002" data-jc="周三002" data-match="弗拉门戈 vs 巴拉纳竞技" data-mkt="hhad" data-mkt-label="让-2" data-sel="ha" data-sel-label="让客" data-odd="2.25" data-prob="0.4489" data-is-top="1" data-single="0"><span class="oc-p">45%</span><span class="oc-o">2.25</span></button></div>
         <div class="prob-bar">
           <div class="prob-seg h" style="width:79.5%"></div>
           <div class="prob-seg d" style="width:15.1%"></div>
@@ -986,6 +377,7 @@ tr:last-child td { border-bottom:none; }
       <div class="risk-banner"><b>⚠ 60%+反向风险</b>：该联赛高置信反向样本≥2场，60%+段已降档</div>
       <div class="signal-strip"><span class="info-chip">置信度 <b>24%</b></span><span class="info-chip" style="color:var(--purple)">赔率变动 平6.30→6.90↑ 客12.00→13.00↑</span><span class="info-chip" style="color:var(--teal, #14b8a6)">水位监控 4次 · 主↓2.6% · 客↑8.3% · 跨886min</span><span class="info-chip" style="color:var(--red)">模型vs市场分歧 <b>48%</b></span><span class="info-chip" style="color:var(--dim)">裁判 拉斐尔·罗德里戈</span><span class="info-chip"><span class="pick-label hcap-label" title="让球玩法（市场盘口观点）：主队让-2球后的胜平负概率，与上方模型预测不同源">让球盘 -2</span> <span class="pick-val away" style="border-color:var(--red)">客胜 81%</span> <span class="pick-val away" style="font-size:.78em;border-color:var(--red);background:rgba(147,51,234,0.08)" title="模型概率×市场赔率-1。edge>30% 超出可信区间，系统不据此出注">让球客 +EV +1%</span></span></div>
       <div class="provenance-box"><div class="provenance-grid"><div><span>原始模型</span><strong>平局 52%</strong></div><div><span>市场</span><strong>主胜 85%</strong></div><div><span>最终</span><strong>主胜 79%</strong></div></div><p>市场比最终融合更看好主胜，高 5 个百分点</p><p>实际权重：模型 5% · 市场 75% · DJYY 20%</p></div>
+      <div class="waterfall-card"><div class="wf-head"><span>融合归因瀑布图 · 聚焦 <b>主胜</b></span><span class="wf-sub">共 2 步可审计追踪</span></div><div class="wf-row"><span class="wf-label" title="base_model">原始统计模型 (DC+MC)</span><div class="wf-track"><div class="wf-bar home" style="width:37.0%"></div></div><span class="wf-val">37.0%</span><span class="wf-delta base">起点</span></div><div class="wf-row"><span class="wf-label" title="fuse_three_way">三源融合 (模型+市场+DJYY)</span><div class="wf-track"><div class="wf-bar home" style="width:79.5%"></div></div><span class="wf-val">79.5%</span><span class="wf-delta pos">+42.5pp</span></div></div>
       <table class="model-table">
         <tr><th>信号源</th><th class="prob-bar-cell">主 / 平 / 客 概率分布</th></tr>
         
@@ -1050,6 +442,7 @@ tr:last-child td { border-bottom:none; }
         <div class="odds-box"><div class="ob-label">客胜</div><div class="ob-val">14.00</div></div>
         <div class="odds-box"><div class="ob-label">让球</div><div class="ob-val">-2.0</div></div>
       </div>
+      <div class="spark-card"><div class="spark-head"><span>盘口隐含概率走势（初盘 → 即时）</span><span class="spark-meta">快照 4 点 · <b style="color:var(--blue)">主+1.7pp</b> · <b style="color:var(--dim)">平-1.2pp</b> · <b style="color:var(--red)">客-0.5pp</b></span></div><svg class="spark-svg" viewBox="0 0 260 66" width="100%" height="66" preserveAspectRatio="none" role="img" aria-label="盘口概率走势"><line x1="14" y1="33.0" x2="246" y2="33.0" stroke="var(--border)" stroke-dasharray="3,3" stroke-width="1"/><polyline fill="none" stroke="var(--blue)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="14.0,13.2 246.0,12.3"/><polyline fill="none" stroke="var(--dim)" stroke-width="1.5" stroke-dasharray="3,2" points="14.0,49.7 246.0,50.3"/><polyline fill="none" stroke="var(--red)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="14.0,53.4 246.0,53.7"/></svg></div>
       <h5 style="margin: 14px 0 4px 0; color: var(--text-secondary); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.5px;">多源赔率对比 <span style="font-weight:500;color:var(--dim);text-transform:none">（无真实数据时显示 -，不回退体彩赔率）</span></h5>
       
       <table class="edge-table" style="margin-top: 8px;">
@@ -1088,11 +481,11 @@ tr:last-child td { border-bottom:none; }
           <h5>同赔历史</h5>
           <div class="reverse-row"><span class="rk">匹配场次</span><span style="font-weight:700;">0</span></div>
           <div class="reverse-row"><span class="rk">历史置信</span><span>0%</span></div>
-          <div class="reverse-row"><span class="rk">偏差</span><span>[0.0, 0.0, 0.0]</span></div>
+          <div class="reverse-row"><span class="rk">偏差</span><span>样本不足（未启用）</span></div>
           <div class="reverse-row"><span class="rk">组合加成</span><span style="color:var(--green)">+0.28</span></div>
         </div>
       </div></div>
-      <div class="tab-content" id="m1-dist"><div style="margin-bottom:6px;font-size:0.68rem;color:var(--dim);letter-spacing:0.4px;">波胆预测 · 含体彩官方波胆赔率</div><div class="scores-grid"><div class="score-cell"><div class="sc-score">0-0</div><div class="sc-prob">51.8%</div><div class="sc-odd">@21.0</div></div><div class="score-cell"><div class="sc-score">1-0</div><div class="sc-prob">21.6%</div><div class="sc-odd">@8.5</div></div><div class="score-cell"><div class="sc-score">0-1</div><div class="sc-prob">10.3%</div><div class="sc-odd">@32.0</div></div><div class="score-cell"><div class="sc-score">2-0</div><div class="sc-prob">6.8%</div><div class="sc-odd">@5.8</div></div><div class="score-cell"><div class="sc-score">1-1</div><div class="sc-prob">4.4%</div><div class="sc-odd">@12.0</div></div><div class="score-cell"><div class="sc-score">0-2</div><div class="sc-prob">2.0%</div><div class="sc-odd">@75.0</div></div><div class="score-cell"><div class="sc-score">3-0</div><div class="sc-prob">1.7%</div><div class="sc-odd">@6.8</div></div><div class="score-cell"><div class="sc-score">2-1</div><div class="sc-prob">1.4%</div><div class="sc-odd">@7.5</div></div></div><div style="margin:14px 0 6px;font-size:0.68rem;color:var(--dim);letter-spacing:0.4px;">总进球分布 · 含体彩官方总进球赔率</div><div class="goals-bars">
+      <div class="tab-content" id="m1-dist"><div class="heatmap-wrap"><div class="hm-title"><span>5×5 比分联合热力图（泊松近似矩阵）</span><span class="hm-legend"><i class="lg-h"></i>主胜 <i class="lg-d"></i>平局 <i class="lg-a"></i>客胜 · 有官方赔率格可点击入单</span></div><div class="hm-grid"><div class="hm-row hm-head"><div class="hm-ax">主\客</div><div class="hm-ax">客0</div><div class="hm-ax">客1</div><div class="hm-ax">客2</div><div class="hm-ax">客3</div><div class="hm-ax">客4+</div></div><div class="hm-row"><div class="hm-ax">主0</div><div class="hm-cell" style="background:rgba(100,116,139,0.72);color:#ffffff" title="比分 0-0 · 联合概率 44.3%"><span class="hm-p">44.3%</span><span class="hm-o">@21</span></div><div class="hm-cell" style="background:rgba(190,18,60,0.16);color:var(--text)" title="比分 0-1 · 联合概率 9.7%"><span class="hm-p">9.7%</span><span class="hm-o">@32</span></div><div class="hm-cell" style="background:rgba(190,18,60,0.05);color:var(--text)" title="比分 0-2 · 联合概率 1.1%"><span class="hm-p">1.1%</span><span class="hm-o">@75</span></div><div class="hm-cell" style="background:rgba(190,18,60,0.05);color:var(--text)" title="比分 0-3 · 联合概率 0.1%"><span class="hm-p">0.1%</span><span class="hm-o">@175</span></div><div class="hm-cell" style="background:rgba(190,18,60,0.05);color:var(--text)" title="比分 0:4+ · 联合概率 0.0%"><span class="hm-p">0.0%</span></div></div><div class="hm-row"><div class="hm-ax">主1</div><div class="hm-cell" style="background:rgba(37,99,235,0.43);color:#ffffff" title="比分 1-0 · 联合概率 26.4%"><span class="hm-p">26.4%</span><span class="hm-o">@8.5</span></div><div class="hm-cell" style="background:rgba(100,116,139,0.09);color:var(--text)" title="比分 1-1 · 联合概率 5.8%"><span class="hm-p">5.8%</span><span class="hm-o">@12</span></div><div class="hm-cell" style="background:rgba(190,18,60,0.05);color:var(--text)" title="比分 1-2 · 联合概率 0.6%"><span class="hm-p">0.6%</span><span class="hm-o">@34</span></div><div class="hm-cell" style="background:rgba(190,18,60,0.05);color:var(--text)" title="比分 1-3 · 联合概率 0.1%"><span class="hm-p">0.1%</span><span class="hm-o">@90</span></div><div class="hm-cell" style="background:rgba(190,18,60,0.05);color:var(--text)" title="比分 1:4+ · 联合概率 0.0%"><span class="hm-p">0.0%</span></div></div><div class="hm-row"><div class="hm-ax">主2</div><div class="hm-cell" style="background:rgba(37,99,235,0.13);color:var(--text)" title="比分 2-0 · 联合概率 7.9%"><span class="hm-p">7.9%</span><span class="hm-o">@5.8</span></div><div class="hm-cell" style="background:rgba(37,99,235,0.05);color:var(--text)" title="比分 2-1 · 联合概率 1.7%"><span class="hm-p">1.7%</span><span class="hm-o">@7.5</span></div><div class="hm-cell" style="background:rgba(100,116,139,0.05);color:var(--text)" title="比分 2-2 · 联合概率 0.2%"><span class="hm-p">0.2%</span><span class="hm-o">@23</span></div><div class="hm-cell" style="background:rgba(190,18,60,0.05);color:var(--text)" title="比分 2-3 · 联合概率 0.0%"><span class="hm-p">0.0%</span><span class="hm-o">@75</span></div><div class="hm-cell" style="background:rgba(190,18,60,0.05);color:var(--text)" title="比分 2:4+ · 联合概率 0.0%"><span class="hm-p">0.0%</span></div></div><div class="hm-row"><div class="hm-ax">主3</div><div class="hm-cell" style="background:rgba(37,99,235,0.05);color:var(--text)" title="比分 3-0 · 联合概率 1.6%"><span class="hm-p">1.6%</span><span class="hm-o">@6.8</span></div><div class="hm-cell" style="background:rgba(37,99,235,0.05);color:var(--text)" title="比分 3-1 · 联合概率 0.3%"><span class="hm-p">0.3%</span><span class="hm-o">@7.8</span></div><div class="hm-cell" style="background:rgba(37,99,235,0.05);color:var(--text)" title="比分 3-2 · 联合概率 0.0%"><span class="hm-p">0.0%</span><span class="hm-o">@24</span></div><div class="hm-cell" style="background:rgba(100,116,139,0.05);color:var(--text)" title="比分 3-3 · 联合概率 0.0%"><span class="hm-p">0.0%</span><span class="hm-o">@75</span></div><div class="hm-cell" style="background:rgba(190,18,60,0.05);color:var(--text)" title="比分 3:4+ · 联合概率 0.0%"><span class="hm-p">0.0%</span></div></div><div class="hm-row"><div class="hm-ax">主4+</div><div class="hm-cell" style="background:rgba(37,99,235,0.05);color:var(--text)" title="比分 4+:0 · 联合概率 0.3%"><span class="hm-p">0.3%</span></div><div class="hm-cell" style="background:rgba(37,99,235,0.05);color:var(--text)" title="比分 4+:1 · 联合概率 0.1%"><span class="hm-p">0.1%</span></div><div class="hm-cell" style="background:rgba(37,99,235,0.05);color:var(--text)" title="比分 4+:2 · 联合概率 0.0%"><span class="hm-p">0.0%</span></div><div class="hm-cell" style="background:rgba(37,99,235,0.05);color:var(--text)" title="比分 4+:3 · 联合概率 0.0%"><span class="hm-p">0.0%</span></div><div class="hm-cell" style="background:rgba(100,116,139,0.05);color:var(--text)" title="比分 4+:4+ · 联合概率 0.0%"><span class="hm-p">0.0%</span></div></div></div></div><div style="margin-bottom:6px;font-size:0.68rem;color:var(--dim);letter-spacing:0.4px;">波胆预测 · 含体彩官方波胆赔率（点击可加串关单）</div><div class="scores-grid"><div class="score-cell"><div class="sc-score">0-0</div><div class="sc-prob">51.8%</div><div class="sc-odd">@21.0</div></div><div class="score-cell"><div class="sc-score">1-0</div><div class="sc-prob">21.6%</div><div class="sc-odd">@8.5</div></div><div class="score-cell"><div class="sc-score">0-1</div><div class="sc-prob">10.3%</div><div class="sc-odd">@32.0</div></div><div class="score-cell"><div class="sc-score">2-0</div><div class="sc-prob">6.8%</div><div class="sc-odd">@5.8</div></div><div class="score-cell"><div class="sc-score">1-1</div><div class="sc-prob">4.4%</div><div class="sc-odd">@12.0</div></div><div class="score-cell"><div class="sc-score">0-2</div><div class="sc-prob">2.0%</div><div class="sc-odd">@75.0</div></div><div class="score-cell"><div class="sc-score">3-0</div><div class="sc-prob">1.7%</div><div class="sc-odd">@6.8</div></div><div class="score-cell"><div class="sc-score">2-1</div><div class="sc-prob">1.4%</div><div class="sc-odd">@7.5</div></div></div><div style="margin:14px 0 6px;font-size:0.68rem;color:var(--dim);letter-spacing:0.4px;">总进球分布 · 含体彩官方总进球赔率</div><div class="goals-bars">
           <div class="goal-bar-row">
             <span class="goal-bar-label">0球</span>
             <div class="goal-bar-track"><div class="goal-bar-fill" style="width:100%">44.3%</div></div>
@@ -1145,11 +538,12 @@ tr:last-child td { border-bottom:none; }
         </div>
       </div></div>
     </div>
-  </div></div><div class="league-section" data-league="巴甲" data-value="0" data-time-order="2" data-num-order="4003" data-best-ev="0.0000" data-max-prob="0.5522" data-single="0" data-risk="1" data-settled="1" data-has-ev="0">
+  </div></div><div class="league-section" data-league="巴甲" data-mid="2026-11-18_周三003" data-search="周三003 巴甲 科林蒂安 博塔弗戈" data-starred="0" data-value="0" data-time-order="2" data-num-order="4003" data-best-ev="0.0000" data-max-prob="0.5522" data-single="0" data-risk="1" data-settled="1" data-has-ev="0">
   <div class="match ">
     <div class="match-header">
       <div class="m-meta" title="2026-11-19 08:30:00">
         <div class="m-meta-top">
+          <button type="button" class="star-btn" data-star-mid="2026-11-18_周三003" title="收藏关注本场">☆</button>
           <span class="m-kickoff">08:30</span>
           <span class="jc-no" title="竞彩编号">周三003</span>
           
@@ -1160,16 +554,16 @@ tr:last-child td { border-bottom:none; }
       <div class="m-teams">
         <div class="m-team-row">
           <span class="m-team-name fav">科林蒂安</span>
-          <span class="m-team-stat score">4</span>
+          <span class="m-team-stat score" title="终场比分">4</span>
         </div>
         <div class="m-team-row">
           <span class="m-team-name ">博塔弗戈</span>
-          <span class="m-team-stat score">0</span>
+          <span class="m-team-stat score" title="终场比分">0</span>
         </div>
       </div>
 
       <div class="m-probs">
-        <div class="odd-row"><span class="mkt-tag ">0</span><button type="button" class="odd-cell best home" data-mid="2026-11-18_周三003" data-jc="周三003" data-match="科林蒂安 vs 博塔弗戈" data-mkt="had" data-mkt-label="胜平负" data-sel="h" data-sel-label="主胜" data-odd="1.60" data-prob="0.5522" data-is-top="1" data-single="0"><span class="oc-p">55%</span><span class="oc-o">1.60</span></button><button type="button" class="odd-cell" data-mid="2026-11-18_周三003" data-jc="周三003" data-match="科林蒂安 vs 博塔弗戈" data-mkt="had" data-mkt-label="胜平负" data-sel="d" data-sel-label="平局" data-odd="3.45" data-prob="0.2661" data-is-top="0" data-single="0"><span class="oc-p">27%</span><span class="oc-o">3.45</span></button><button type="button" class="odd-cell" data-mid="2026-11-18_周三003" data-jc="周三003" data-match="科林蒂安 vs 博塔弗戈" data-mkt="had" data-mkt-label="胜平负" data-sel="a" data-sel-label="客胜" data-odd="4.45" data-prob="0.1817" data-is-top="0" data-single="0"><span class="oc-p">18%</span><span class="oc-o">4.45</span></button></div><div class="odd-row"><span class="mkt-tag hhad">-1</span><button type="button" class="odd-cell" data-mid="2026-11-18_周三003" data-jc="周三003" data-match="科林蒂安 vs 博塔弗戈" data-mkt="hhad" data-mkt-label="让-1" data-sel="hh" data-sel-label="让胜" data-odd="3.60" data-prob="0.2247" data-is-top="0" data-single="0"><span class="oc-p">22%</span><span class="oc-o">3.60</span></button><button type="button" class="odd-cell" data-mid="2026-11-18_周三003" data-jc="周三003" data-match="科林蒂安 vs 博塔弗戈" data-mkt="hhad" data-mkt-label="让-1" data-sel="hd" data-sel-label="让平" data-odd="2.83" data-prob="0.2978" data-is-top="0" data-single="0"><span class="oc-p">30%</span><span class="oc-o">2.83</span></button><button type="button" class="odd-cell best away" data-mid="2026-11-18_周三003" data-jc="周三003" data-match="科林蒂安 vs 博塔弗戈" data-mkt="hhad" data-mkt-label="让-1" data-sel="ha" data-sel-label="让客" data-odd="1.97" data-prob="0.4775" data-is-top="1" data-single="0"><span class="oc-p">48%</span><span class="oc-o">1.97</span></button></div>
+        <div class="odd-row"><span class="mkt-tag ">0</span><button type="button" class="odd-cell best home" disabled title="已完赛不可选号" data-mid="2026-11-18_周三003" data-jc="周三003" data-match="科林蒂安 vs 博塔弗戈" data-mkt="had" data-mkt-label="胜平负" data-sel="h" data-sel-label="主胜" data-odd="1.60" data-prob="0.5522" data-is-top="1" data-single="0"><span class="oc-p">55%</span><span class="oc-o">1.60</span></button><button type="button" class="odd-cell" disabled title="已完赛不可选号" data-mid="2026-11-18_周三003" data-jc="周三003" data-match="科林蒂安 vs 博塔弗戈" data-mkt="had" data-mkt-label="胜平负" data-sel="d" data-sel-label="平局" data-odd="3.45" data-prob="0.2661" data-is-top="0" data-single="0"><span class="oc-p">27%</span><span class="oc-o">3.45</span></button><button type="button" class="odd-cell" disabled title="已完赛不可选号" data-mid="2026-11-18_周三003" data-jc="周三003" data-match="科林蒂安 vs 博塔弗戈" data-mkt="had" data-mkt-label="胜平负" data-sel="a" data-sel-label="客胜" data-odd="4.45" data-prob="0.1817" data-is-top="0" data-single="0"><span class="oc-p">18%</span><span class="oc-o">4.45</span></button></div><div class="odd-row"><span class="mkt-tag hhad">-1</span><button type="button" class="odd-cell" disabled title="已完赛不可选号" data-mid="2026-11-18_周三003" data-jc="周三003" data-match="科林蒂安 vs 博塔弗戈" data-mkt="hhad" data-mkt-label="让-1" data-sel="hh" data-sel-label="让胜" data-odd="3.60" data-prob="0.2247" data-is-top="0" data-single="0"><span class="oc-p">22%</span><span class="oc-o">3.60</span></button><button type="button" class="odd-cell" disabled title="已完赛不可选号" data-mid="2026-11-18_周三003" data-jc="周三003" data-match="科林蒂安 vs 博塔弗戈" data-mkt="hhad" data-mkt-label="让-1" data-sel="hd" data-sel-label="让平" data-odd="2.83" data-prob="0.2978" data-is-top="0" data-single="0"><span class="oc-p">30%</span><span class="oc-o">2.83</span></button><button type="button" class="odd-cell best away" disabled title="已完赛不可选号" data-mid="2026-11-18_周三003" data-jc="周三003" data-match="科林蒂安 vs 博塔弗戈" data-mkt="hhad" data-mkt-label="让-1" data-sel="ha" data-sel-label="让客" data-odd="1.97" data-prob="0.4775" data-is-top="1" data-single="0"><span class="oc-p">48%</span><span class="oc-o">1.97</span></button></div>
         <div class="prob-bar">
           <div class="prob-seg h" style="width:55.2%"></div>
           <div class="prob-seg d" style="width:26.6%"></div>
@@ -1195,6 +589,7 @@ tr:last-child td { border-bottom:none; }
       <div class="risk-banner"><b>⚠ 平局预警</b>：联赛平局：高平联赛 + 市场平局被低估（R1 改判）<br><b>⚠ 50-60%盲点</b>：50-60%概率段=平局盲点区，已降档<br><b>⚠ 数据新鲜度</b>：数据新鲜度风险（watch/alert）</div>
       <div class="signal-strip"><span class="info-chip">置信度 <b>44%</b></span><span class="info-chip" style="color:var(--purple)">赔率变动 客3.71→3.58↓</span><span class="info-chip" style="color:var(--teal, #14b8a6)">水位监控 5次 · 主↓1.1% · 客↑1.7% · 跨1849min</span><span class="info-chip" style="color:var(--red)">模型vs市场分歧 <b>43%</b></span><span class="info-chip" style="color:var(--dim)">裁判 威尔顿·桑帕约</span><span class="info-chip"><span class="pick-label hcap-label" title="让球玩法（市场盘口观点）：主队让-1球后的胜平负概率，与上方模型预测不同源">让球盘 -1</span> <span class="pick-val away" style="border-color:var(--red)">客胜 70%</span></span></div>
       <div class="provenance-box"><div class="provenance-grid"><div><span>原始模型</span><strong>平局 67%</strong></div><div><span>市场</span><strong>主胜 57%</strong></div><div><span>最终</span><strong>主胜 55%</strong></div></div><p>最终倾向与市场基本一致</p><p>实际权重：模型 5% · 市场 75% · DJYY 20%</p></div>
+      <div class="waterfall-card"><div class="wf-head"><span>融合归因瀑布图 · 聚焦 <b>主胜</b></span><span class="wf-sub">共 2 步可审计追踪</span></div><div class="wf-row"><span class="wf-label" title="base_model">原始统计模型 (DC+MC)</span><div class="wf-track"><div class="wf-bar home" style="width:22.5%"></div></div><span class="wf-val">22.5%</span><span class="wf-delta base">起点</span></div><div class="wf-row"><span class="wf-label" title="fuse_three_way">三源融合 (模型+市场+DJYY)</span><div class="wf-track"><div class="wf-bar home" style="width:55.2%"></div></div><span class="wf-val">55.2%</span><span class="wf-delta pos">+32.7pp</span></div></div>
       <table class="model-table">
         <tr><th>信号源</th><th class="prob-bar-cell">主 / 平 / 客 概率分布</th></tr>
         
@@ -1259,6 +654,7 @@ tr:last-child td { border-bottom:none; }
         <div class="odds-box"><div class="ob-label">客胜</div><div class="ob-val">4.45</div></div>
         <div class="odds-box"><div class="ob-label">让球</div><div class="ob-val">-1.0</div></div>
       </div>
+      <div class="spark-card"><div class="spark-head"><span>盘口隐含概率走势（初盘 → 即时）</span><span class="spark-meta">快照 5 点 · <b style="color:var(--blue)">主-1.2pp</b> · <b style="color:var(--dim)">平+0.3pp</b> · <b style="color:var(--red)">客+0.8pp</b></span></div><svg class="spark-svg" viewBox="0 0 260 66" width="100%" height="66" preserveAspectRatio="none" role="img" aria-label="盘口概率走势"><line x1="14" y1="33.0" x2="246" y2="33.0" stroke="var(--border)" stroke-dasharray="3,3" stroke-width="1"/><polyline fill="none" stroke="var(--blue)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="14.0,15.4 246.0,16.9"/><polyline fill="none" stroke="var(--dim)" stroke-width="1.5" stroke-dasharray="3,2" points="14.0,48.5 246.0,48.1"/><polyline fill="none" stroke="var(--red)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="14.0,50.6 246.0,49.5"/></svg></div>
       <h5 style="margin: 14px 0 4px 0; color: var(--text-secondary); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.5px;">多源赔率对比 <span style="font-weight:500;color:var(--dim);text-transform:none">（无真实数据时显示 -，不回退体彩赔率）</span></h5>
       
       <table class="edge-table" style="margin-top: 8px;">
@@ -1297,11 +693,11 @@ tr:last-child td { border-bottom:none; }
           <h5>同赔历史</h5>
           <div class="reverse-row"><span class="rk">匹配场次</span><span style="font-weight:700;">0</span></div>
           <div class="reverse-row"><span class="rk">历史置信</span><span>0%</span></div>
-          <div class="reverse-row"><span class="rk">偏差</span><span>[0.0, 0.0, 0.0]</span></div>
+          <div class="reverse-row"><span class="rk">偏差</span><span>样本不足（未启用）</span></div>
           <div class="reverse-row"><span class="rk">组合加成</span><span style="color:var(--green)">+0.26</span></div>
         </div>
       </div></div>
-      <div class="tab-content" id="m2-dist"><div style="margin-bottom:6px;font-size:0.68rem;color:var(--dim);letter-spacing:0.4px;">波胆预测 · 含体彩官方波胆赔率</div><div class="scores-grid"><div class="score-cell"><div class="sc-score">0-0</div><div class="sc-prob">68.3%</div><div class="sc-odd">@13.0</div></div><div class="score-cell pos-ev"><div class="sc-score">1-0</div><div class="sc-prob">15.5%</div><div class="sc-odd">@7.5</div><div class="sc-ev-badge">+EV 16%</div></div><div class="score-cell"><div class="sc-score">0-1</div><div class="sc-prob">8.4%</div><div class="sc-odd">@11.0</div></div><div class="score-cell"><div class="sc-score">2-0</div><div class="sc-prob">3.3%</div><div class="sc-odd">@8.2</div></div><div class="score-cell"><div class="sc-score">1-1</div><div class="sc-prob">1.9%</div><div class="sc-odd">@5.8</div></div><div class="score-cell"><div class="sc-score">0-2</div><div class="sc-prob">1.5%</div><div class="sc-odd">@20.0</div></div><div class="score-cell"><div class="sc-score">3-0</div><div class="sc-prob">0.7%</div><div class="sc-odd">@16.0</div></div><div class="score-cell"><div class="sc-score">2-1</div><div class="sc-prob">0.4%</div><div class="sc-odd">@6.2</div></div></div><div style="margin:14px 0 6px;font-size:0.68rem;color:var(--dim);letter-spacing:0.4px;">总进球分布 · 含体彩官方总进球赔率</div><div class="goals-bars">
+      <div class="tab-content" id="m2-dist"><div class="heatmap-wrap"><div class="hm-title"><span>5×5 比分联合热力图（泊松近似矩阵）</span><span class="hm-legend"><i class="lg-h"></i>主胜 <i class="lg-d"></i>平局 <i class="lg-a"></i>客胜 · 有官方赔率格可点击入单</span></div><div class="hm-grid"><div class="hm-row hm-head"><div class="hm-ax">主\客</div><div class="hm-ax">客0</div><div class="hm-ax">客1</div><div class="hm-ax">客2</div><div class="hm-ax">客3</div><div class="hm-ax">客4+</div></div><div class="hm-row"><div class="hm-ax">主0</div><div class="hm-cell" style="background:rgba(100,116,139,0.72);color:#ffffff" title="比分 0-0 · 联合概率 63.1%"><span class="hm-p">63.1%</span><span class="hm-o">@13</span></div><div class="hm-cell" style="background:rgba(190,18,60,0.11);color:var(--text)" title="比分 0-1 · 联合概率 9.6%"><span class="hm-p">9.6%</span><span class="hm-o">@11</span></div><div class="hm-cell" style="background:rgba(190,18,60,0.05);color:var(--text)" title="比分 0-2 · 联合概率 0.7%"><span class="hm-p">0.7%</span><span class="hm-o">@20</span></div><div class="hm-cell" style="background:rgba(190,18,60,0.05);color:var(--text)" title="比分 0-3 · 联合概率 0.0%"><span class="hm-p">0.0%</span><span class="hm-o">@45</span></div><div class="hm-cell" style="background:rgba(190,18,60,0.05);color:var(--text)" title="比分 0:4+ · 联合概率 0.0%"><span class="hm-p">0.0%</span></div></div><div class="hm-row"><div class="hm-ax">主1</div><div class="hm-cell" style="background:rgba(37,99,235,0.22);color:var(--text)" title="比分 1-0 · 联合概率 19.4%"><span class="hm-p">19.4%</span><span class="hm-o">@7.5</span></div><div class="hm-cell" style="background:rgba(100,116,139,0.05);color:var(--text)" title="比分 1-1 · 联合概率 3.0%"><span class="hm-p">3.0%</span><span class="hm-o">@5.8</span></div><div class="hm-cell" style="background:rgba(190,18,60,0.05);color:var(--text)" title="比分 1-2 · 联合概率 0.2%"><span class="hm-p">0.2%</span><span class="hm-o">@12</span></div><div class="hm-cell" style="background:rgba(190,18,60,0.05);color:var(--text)" title="比分 1-3 · 联合概率 0.0%"><span class="hm-p">0.0%</span><span class="hm-o">@32</span></div><div class="hm-cell" style="background:rgba(190,18,60,0.05);color:var(--text)" title="比分 1:4+ · 联合概率 0.0%"><span class="hm-p">0.0%</span></div></div><div class="hm-row"><div class="hm-ax">主2</div><div class="hm-cell" style="background:rgba(37,99,235,0.05);color:var(--text)" title="比分 2-0 · 联合概率 3.0%"><span class="hm-p">3.0%</span><span class="hm-o">@8.2</span></div><div class="hm-cell" style="background:rgba(37,99,235,0.05);color:var(--text)" title="比分 2-1 · 联合概率 0.5%"><span class="hm-p">0.5%</span><span class="hm-o">@6.2</span></div><div class="hm-cell" style="background:rgba(100,116,139,0.05);color:var(--text)" title="比分 2-2 · 联合概率 0.0%"><span class="hm-p">0.0%</span><span class="hm-o">@12</span></div><div class="hm-cell" style="background:rgba(190,18,60,0.05);color:var(--text)" title="比分 2-3 · 联合概率 0.0%"><span class="hm-p">0.0%</span><span class="hm-o">@34</span></div><div class="hm-cell" style="background:rgba(190,18,60,0.05);color:var(--text)" title="比分 2:4+ · 联合概率 0.0%"><span class="hm-p">0.0%</span></div></div><div class="hm-row"><div class="hm-ax">主3</div><div class="hm-cell" style="background:rgba(37,99,235,0.05);color:var(--text)" title="比分 3-0 · 联合概率 0.3%"><span class="hm-p">0.3%</span><span class="hm-o">@16</span></div><div class="hm-cell" style="background:rgba(37,99,235,0.05);color:var(--text)" title="比分 3-1 · 联合概率 0.1%"><span class="hm-p">0.1%</span><span class="hm-o">@12</span></div><div class="hm-cell" style="background:rgba(37,99,235,0.05);color:var(--text)" title="比分 3-2 · 联合概率 0.0%"><span class="hm-p">0.0%</span><span class="hm-o">@21</span></div><div class="hm-cell" style="background:rgba(100,116,139,0.05);color:var(--text)" title="比分 3-3 · 联合概率 0.0%"><span class="hm-p">0.0%</span><span class="hm-o">@50</span></div><div class="hm-cell" style="background:rgba(190,18,60,0.05);color:var(--text)" title="比分 3:4+ · 联合概率 0.0%"><span class="hm-p">0.0%</span></div></div><div class="hm-row"><div class="hm-ax">主4+</div><div class="hm-cell" style="background:rgba(37,99,235,0.05);color:var(--text)" title="比分 4+:0 · 联合概率 0.0%"><span class="hm-p">0.0%</span></div><div class="hm-cell" style="background:rgba(37,99,235,0.05);color:var(--text)" title="比分 4+:1 · 联合概率 0.0%"><span class="hm-p">0.0%</span></div><div class="hm-cell" style="background:rgba(37,99,235,0.05);color:var(--text)" title="比分 4+:2 · 联合概率 0.0%"><span class="hm-p">0.0%</span></div><div class="hm-cell" style="background:rgba(37,99,235,0.05);color:var(--text)" title="比分 4+:3 · 联合概率 0.0%"><span class="hm-p">0.0%</span></div><div class="hm-cell" style="background:rgba(100,116,139,0.05);color:var(--text)" title="比分 4+:4+ · 联合概率 0.0%"><span class="hm-p">0.0%</span></div></div></div></div><div style="margin-bottom:6px;font-size:0.68rem;color:var(--dim);letter-spacing:0.4px;">波胆预测 · 含体彩官方波胆赔率（点击可加串关单）</div><div class="scores-grid"><div class="score-cell"><div class="sc-score">0-0</div><div class="sc-prob">68.3%</div><div class="sc-odd">@13.0</div></div><div class="score-cell pos-ev"><div class="sc-score">1-0</div><div class="sc-prob">15.5%</div><div class="sc-odd">@7.5</div><div class="sc-ev-badge">+EV 16%</div></div><div class="score-cell"><div class="sc-score">0-1</div><div class="sc-prob">8.4%</div><div class="sc-odd">@11.0</div></div><div class="score-cell"><div class="sc-score">2-0</div><div class="sc-prob">3.3%</div><div class="sc-odd">@8.2</div></div><div class="score-cell"><div class="sc-score">1-1</div><div class="sc-prob">1.9%</div><div class="sc-odd">@5.8</div></div><div class="score-cell"><div class="sc-score">0-2</div><div class="sc-prob">1.5%</div><div class="sc-odd">@20.0</div></div><div class="score-cell"><div class="sc-score">3-0</div><div class="sc-prob">0.7%</div><div class="sc-odd">@16.0</div></div><div class="score-cell"><div class="sc-score">2-1</div><div class="sc-prob">0.4%</div><div class="sc-odd">@6.2</div></div></div><div style="margin:14px 0 6px;font-size:0.68rem;color:var(--dim);letter-spacing:0.4px;">总进球分布 · 含体彩官方总进球赔率</div><div class="goals-bars">
           <div class="goal-bar-row">
             <span class="goal-bar-label">0球</span>
             <div class="goal-bar-track"><div class="goal-bar-fill" style="width:100%">63.1%</div></div>
@@ -1354,11 +750,12 @@ tr:last-child td { border-bottom:none; }
         </div>
       </div></div>
     </div>
-  </div></div><div class="league-section" data-league="巴甲" data-value="0" data-time-order="3" data-num-order="4004" data-best-ev="0.0000" data-max-prob="0.4006" data-single="0" data-risk="1" data-settled="1" data-has-ev="0">
+  </div></div><div class="league-section" data-league="巴甲" data-mid="2026-11-18_周三004" data-search="周三004 巴甲 格雷米奥 巴伊亚" data-starred="0" data-value="0" data-time-order="3" data-num-order="4004" data-best-ev="0.0000" data-max-prob="0.4006" data-single="0" data-risk="1" data-settled="1" data-has-ev="0">
   <div class="match ">
     <div class="match-header">
       <div class="m-meta" title="2026-11-19 08:30:00">
         <div class="m-meta-top">
+          <button type="button" class="star-btn" data-star-mid="2026-11-18_周三004" title="收藏关注本场">☆</button>
           <span class="m-kickoff">08:30</span>
           <span class="jc-no" title="竞彩编号">周三004</span>
           
@@ -1369,16 +766,16 @@ tr:last-child td { border-bottom:none; }
       <div class="m-teams">
         <div class="m-team-row">
           <span class="m-team-name fav">格雷米奥</span>
-          <span class="m-team-stat score">0</span>
+          <span class="m-team-stat score" title="终场比分">0</span>
         </div>
         <div class="m-team-row">
           <span class="m-team-name ">巴伊亚</span>
-          <span class="m-team-stat score">0</span>
+          <span class="m-team-stat score" title="终场比分">0</span>
         </div>
       </div>
 
       <div class="m-probs">
-        <div class="odd-row"><span class="mkt-tag ">0</span><button type="button" class="odd-cell best home" data-mid="2026-11-18_周三004" data-jc="周三004" data-match="格雷米奥 vs 巴伊亚" data-mkt="had" data-mkt-label="胜平负" data-sel="h" data-sel-label="主胜" data-odd="2.18" data-prob="0.4006" data-is-top="1" data-single="0"><span class="oc-p">40%</span><span class="oc-o">2.18</span></button><button type="button" class="odd-cell" data-mid="2026-11-18_周三004" data-jc="周三004" data-match="格雷米奥 vs 巴伊亚" data-mkt="had" data-mkt-label="胜平负" data-sel="d" data-sel-label="平局" data-odd="3.10" data-prob="0.3009" data-is-top="0" data-single="0"><span class="oc-p">30%</span><span class="oc-o">3.10</span></button><button type="button" class="odd-cell" data-mid="2026-11-18_周三004" data-jc="周三004" data-match="格雷米奥 vs 巴伊亚" data-mkt="had" data-mkt-label="胜平负" data-sel="a" data-sel-label="客胜" data-odd="2.80" data-prob="0.2985" data-is-top="0" data-single="0"><span class="oc-p">30%</span><span class="oc-o">2.80</span></button></div><div class="odd-row"><span class="mkt-tag hhad">-1</span><button type="button" class="odd-cell" data-mid="2026-11-18_周三004" data-jc="周三004" data-match="格雷米奥 vs 巴伊亚" data-mkt="hhad" data-mkt-label="让-1" data-sel="hh" data-sel-label="让胜" data-odd="4.75" data-prob="0.1729" data-is-top="0" data-single="0"><span class="oc-p">17%</span><span class="oc-o">4.75</span></button><button type="button" class="odd-cell" data-mid="2026-11-18_周三004" data-jc="周三004" data-match="格雷米奥 vs 巴伊亚" data-mkt="hhad" data-mkt-label="让-1" data-sel="hd" data-sel-label="让平" data-odd="3.75" data-prob="0.2316" data-is-top="0" data-single="0"><span class="oc-p">23%</span><span class="oc-o">3.75</span></button><button type="button" class="odd-cell best away" data-mid="2026-11-18_周三004" data-jc="周三004" data-match="格雷米奥 vs 巴伊亚" data-mkt="hhad" data-mkt-label="让-1" data-sel="ha" data-sel-label="让客" data-odd="1.51" data-prob="0.5955" data-is-top="1" data-single="0"><span class="oc-p">60%</span><span class="oc-o">1.51</span></button></div>
+        <div class="odd-row"><span class="mkt-tag ">0</span><button type="button" class="odd-cell best home" disabled title="已完赛不可选号" data-mid="2026-11-18_周三004" data-jc="周三004" data-match="格雷米奥 vs 巴伊亚" data-mkt="had" data-mkt-label="胜平负" data-sel="h" data-sel-label="主胜" data-odd="2.18" data-prob="0.4006" data-is-top="1" data-single="0"><span class="oc-p">40%</span><span class="oc-o">2.18</span></button><button type="button" class="odd-cell" disabled title="已完赛不可选号" data-mid="2026-11-18_周三004" data-jc="周三004" data-match="格雷米奥 vs 巴伊亚" data-mkt="had" data-mkt-label="胜平负" data-sel="d" data-sel-label="平局" data-odd="3.10" data-prob="0.3009" data-is-top="0" data-single="0"><span class="oc-p">30%</span><span class="oc-o">3.10</span></button><button type="button" class="odd-cell" disabled title="已完赛不可选号" data-mid="2026-11-18_周三004" data-jc="周三004" data-match="格雷米奥 vs 巴伊亚" data-mkt="had" data-mkt-label="胜平负" data-sel="a" data-sel-label="客胜" data-odd="2.80" data-prob="0.2985" data-is-top="0" data-single="0"><span class="oc-p">30%</span><span class="oc-o">2.80</span></button></div><div class="odd-row"><span class="mkt-tag hhad">-1</span><button type="button" class="odd-cell" disabled title="已完赛不可选号" data-mid="2026-11-18_周三004" data-jc="周三004" data-match="格雷米奥 vs 巴伊亚" data-mkt="hhad" data-mkt-label="让-1" data-sel="hh" data-sel-label="让胜" data-odd="4.75" data-prob="0.1729" data-is-top="0" data-single="0"><span class="oc-p">17%</span><span class="oc-o">4.75</span></button><button type="button" class="odd-cell" disabled title="已完赛不可选号" data-mid="2026-11-18_周三004" data-jc="周三004" data-match="格雷米奥 vs 巴伊亚" data-mkt="hhad" data-mkt-label="让-1" data-sel="hd" data-sel-label="让平" data-odd="3.75" data-prob="0.2316" data-is-top="0" data-single="0"><span class="oc-p">23%</span><span class="oc-o">3.75</span></button><button type="button" class="odd-cell best away" disabled title="已完赛不可选号" data-mid="2026-11-18_周三004" data-jc="周三004" data-match="格雷米奥 vs 巴伊亚" data-mkt="hhad" data-mkt-label="让-1" data-sel="ha" data-sel-label="让客" data-odd="1.51" data-prob="0.5955" data-is-top="1" data-single="0"><span class="oc-p">60%</span><span class="oc-o">1.51</span></button></div>
         <div class="prob-bar">
           <div class="prob-seg h" style="width:40.1%"></div>
           <div class="prob-seg d" style="width:30.1%"></div>
@@ -1404,6 +801,7 @@ tr:last-child td { border-bottom:none; }
       <div class="risk-banner"><b>⚠ 平局预警</b>：联赛平局：高平联赛 + 市场平局被低估（R1 改判）</div>
       <div class="signal-strip"><span class="info-chip">置信度 <b>42%</b></span><span class="info-chip" style="color:var(--teal, #14b8a6)">水位监控 6次 · 客↓1.1% · 跨2614min</span><span class="info-chip" style="color:var(--red)">模型vs市场分歧 <b>36%</b></span><span class="info-chip" style="color:var(--dim)">裁判 达维·德·奥利维</span><span class="info-chip"><span class="pick-label hcap-label" title="让球玩法（市场盘口观点）：主队让-1球后的胜平负概率，与上方模型预测不同源">让球盘 -1</span> <span class="pick-val away" style="border-color:var(--red)">客胜 67%</span></span></div>
       <div class="provenance-box"><div class="provenance-grid"><div><span>原始模型</span><strong>平局 64%</strong></div><div><span>市场</span><strong>主胜 41%</strong></div><div><span>最终</span><strong>主胜 40%</strong></div></div><p>最终倾向与市场基本一致</p><p>实际权重：模型 6% · 市场 94% · DJYY 0%</p></div>
+      <div class="waterfall-card"><div class="wf-head"><span>融合归因瀑布图 · 聚焦 <b>主胜</b></span><span class="wf-sub">共 2 步可审计追踪</span></div><div class="wf-row"><span class="wf-label" title="base_model">原始统计模型 (DC+MC)</span><div class="wf-track"><div class="wf-bar home" style="width:26.1%"></div></div><span class="wf-val">26.1%</span><span class="wf-delta base">起点</span></div><div class="wf-row"><span class="wf-label" title="fuse_three_way">三源融合 (模型+市场+DJYY)</span><div class="wf-track"><div class="wf-bar home" style="width:40.1%"></div></div><span class="wf-val">40.1%</span><span class="wf-delta pos">+14.0pp</span></div></div>
       <table class="model-table">
         <tr><th>信号源</th><th class="prob-bar-cell">主 / 平 / 客 概率分布</th></tr>
         
@@ -1468,6 +866,7 @@ tr:last-child td { border-bottom:none; }
         <div class="odds-box"><div class="ob-label">客胜</div><div class="ob-val">2.80</div></div>
         <div class="odds-box"><div class="ob-label">让球</div><div class="ob-val">-1.0</div></div>
       </div>
+      <div class="spark-card"><div class="spark-head"><span>盘口隐含概率走势（初盘 → 即时）</span><span class="spark-meta">快照 6 点 · <b style="color:var(--blue)">主-0.9pp</b> · <b style="color:var(--dim)">平+0.3pp</b> · <b style="color:var(--red)">客+0.7pp</b></span></div><svg class="spark-svg" viewBox="0 0 260 66" width="100%" height="66" preserveAspectRatio="none" role="img" aria-label="盘口概率走势"><line x1="14" y1="33.0" x2="246" y2="33.0" stroke="var(--border)" stroke-dasharray="3,3" stroke-width="1"/><polyline fill="none" stroke="var(--blue)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="14.0,17.3 246.0,19.0"/><polyline fill="none" stroke="var(--dim)" stroke-width="1.5" stroke-dasharray="3,2" points="14.0,48.7 246.0,48.2"/><polyline fill="none" stroke="var(--red)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="14.0,31.8 246.0,30.6"/></svg></div>
       <h5 style="margin: 14px 0 4px 0; color: var(--text-secondary); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.5px;">多源赔率对比 <span style="font-weight:500;color:var(--dim);text-transform:none">（无真实数据时显示 -，不回退体彩赔率）</span></h5>
       
       <table class="edge-table" style="margin-top: 8px;">
@@ -1506,11 +905,11 @@ tr:last-child td { border-bottom:none; }
           <h5>同赔历史</h5>
           <div class="reverse-row"><span class="rk">匹配场次</span><span style="font-weight:700;">0</span></div>
           <div class="reverse-row"><span class="rk">历史置信</span><span>0%</span></div>
-          <div class="reverse-row"><span class="rk">偏差</span><span>[0.0, 0.0, 0.0]</span></div>
+          <div class="reverse-row"><span class="rk">偏差</span><span>样本不足（未启用）</span></div>
           <div class="reverse-row"><span class="rk">组合加成</span><span style="color:var(--green)">+0.07</span></div>
         </div>
       </div></div>
-      <div class="tab-content" id="m3-dist"><div style="margin-bottom:6px;font-size:0.68rem;color:var(--dim);letter-spacing:0.4px;">波胆预测 · 含体彩官方波胆赔率</div><div class="scores-grid"><div class="score-cell"><div class="sc-score">0-0</div><div class="sc-prob">65.8%</div><div class="sc-odd">@17.0</div></div><div class="score-cell"><div class="sc-score">1-0</div><div class="sc-prob">16.7%</div><div class="sc-odd">@9.5</div></div><div class="score-cell"><div class="sc-score">0-1</div><div class="sc-prob">8.8%</div><div class="sc-odd">@11.5</div></div><div class="score-cell"><div class="sc-score">2-0</div><div class="sc-prob">3.7%</div><div class="sc-odd">@12.0</div></div><div class="score-cell"><div class="sc-score">1-1</div><div class="sc-prob">2.3%</div><div class="sc-odd">@5.8</div></div><div class="score-cell"><div class="sc-score">0-2</div><div class="sc-prob">1.5%</div><div class="sc-odd">@15.0</div></div><div class="score-cell"><div class="sc-score">3-0</div><div class="sc-prob">0.8%</div><div class="sc-odd">@22.0</div></div><div class="score-cell"><div class="sc-score">2-1</div><div class="sc-prob">0.5%</div><div class="sc-odd">@7.0</div></div></div><div style="margin:14px 0 6px;font-size:0.68rem;color:var(--dim);letter-spacing:0.4px;">总进球分布 · 含体彩官方总进球赔率</div><div class="goals-bars">
+      <div class="tab-content" id="m3-dist"><div class="heatmap-wrap"><div class="hm-title"><span>5×5 比分联合热力图（泊松近似矩阵）</span><span class="hm-legend"><i class="lg-h"></i>主胜 <i class="lg-d"></i>平局 <i class="lg-a"></i>客胜 · 有官方赔率格可点击入单</span></div><div class="hm-grid"><div class="hm-row hm-head"><div class="hm-ax">主\客</div><div class="hm-ax">客0</div><div class="hm-ax">客1</div><div class="hm-ax">客2</div><div class="hm-ax">客3</div><div class="hm-ax">客4+</div></div><div class="hm-row"><div class="hm-ax">主0</div><div class="hm-cell" style="background:rgba(100,116,139,0.72);color:#ffffff" title="比分 0-0 · 联合概率 59.0%"><span class="hm-p">59.0%</span><span class="hm-o">@17</span></div><div class="hm-cell" style="background:rgba(190,18,60,0.11);color:var(--text)" title="比分 0-1 · 联合概率 9.4%"><span class="hm-p">9.4%</span><span class="hm-o">@12</span></div><div class="hm-cell" style="background:rgba(190,18,60,0.05);color:var(--text)" title="比分 0-2 · 联合概率 0.8%"><span class="hm-p">0.8%</span><span class="hm-o">@15</span></div><div class="hm-cell" style="background:rgba(190,18,60,0.05);color:var(--text)" title="比分 0-3 · 联合概率 0.0%"><span class="hm-p">0.0%</span><span class="hm-o">@29</span></div><div class="hm-cell" style="background:rgba(190,18,60,0.05);color:var(--text)" title="比分 0:4+ · 联合概率 0.0%"><span class="hm-p">0.0%</span></div></div><div class="hm-row"><div class="hm-ax">主1</div><div class="hm-cell" style="background:rgba(37,99,235,0.26);color:var(--text)" title="比分 1-0 · 联合概率 21.7%"><span class="hm-p">21.7%</span><span class="hm-o">@9.5</span></div><div class="hm-cell" style="background:rgba(100,116,139,0.05);color:var(--text)" title="比分 1-1 · 联合概率 3.5%"><span class="hm-p">3.5%</span><span class="hm-o">@5.8</span></div><div class="hm-cell" style="background:rgba(190,18,60,0.05);color:var(--text)" title="比分 1-2 · 联合概率 0.3%"><span class="hm-p">0.3%</span><span class="hm-o">@9.2</span></div><div class="hm-cell" style="background:rgba(190,18,60,0.05);color:var(--text)" title="比分 1-3 · 联合概率 0.0%"><span class="hm-p">0.0%</span><span class="hm-o">@21</span></div><div class="hm-cell" style="background:rgba(190,18,60,0.05);color:var(--text)" title="比分 1:4+ · 联合概率 0.0%"><span class="hm-p">0.0%</span></div></div><div class="hm-row"><div class="hm-ax">主2</div><div class="hm-cell" style="background:rgba(37,99,235,0.05);color:var(--text)" title="比分 2-0 · 联合概率 4.0%"><span class="hm-p">4.0%</span><span class="hm-o">@12</span></div><div class="hm-cell" style="background:rgba(37,99,235,0.05);color:var(--text)" title="比分 2-1 · 联合概率 0.6%"><span class="hm-p">0.6%</span><span class="hm-o">@7.0</span></div><div class="hm-cell" style="background:rgba(100,116,139,0.05);color:var(--text)" title="比分 2-2 · 联合概率 0.1%"><span class="hm-p">0.1%</span><span class="hm-o">@10</span></div><div class="hm-cell" style="background:rgba(190,18,60,0.05);color:var(--text)" title="比分 2-3 · 联合概率 0.0%"><span class="hm-p">0.0%</span><span class="hm-o">@23</span></div><div class="hm-cell" style="background:rgba(190,18,60,0.05);color:var(--text)" title="比分 2:4+ · 联合概率 0.0%"><span class="hm-p">0.0%</span></div></div><div class="hm-row"><div class="hm-ax">主3</div><div class="hm-cell" style="background:rgba(37,99,235,0.05);color:var(--text)" title="比分 3-0 · 联合概率 0.5%"><span class="hm-p">0.5%</span><span class="hm-o">@22</span></div><div class="hm-cell" style="background:rgba(37,99,235,0.05);color:var(--text)" title="比分 3-1 · 联合概率 0.1%"><span class="hm-p">0.1%</span><span class="hm-o">@14</span></div><div class="hm-cell" style="background:rgba(37,99,235,0.05);color:var(--text)" title="比分 3-2 · 联合概率 0.0%"><span class="hm-p">0.0%</span><span class="hm-o">@21</span></div><div class="hm-cell" style="background:rgba(100,116,139,0.05);color:var(--text)" title="比分 3-3 · 联合概率 0.0%"><span class="hm-p">0.0%</span><span class="hm-o">@38</span></div><div class="hm-cell" style="background:rgba(190,18,60,0.05);color:var(--text)" title="比分 3:4+ · 联合概率 0.0%"><span class="hm-p">0.0%</span></div></div><div class="hm-row"><div class="hm-ax">主4+</div><div class="hm-cell" style="background:rgba(37,99,235,0.05);color:var(--text)" title="比分 4+:0 · 联合概率 0.1%"><span class="hm-p">0.1%</span></div><div class="hm-cell" style="background:rgba(37,99,235,0.05);color:var(--text)" title="比分 4+:1 · 联合概率 0.0%"><span class="hm-p">0.0%</span></div><div class="hm-cell" style="background:rgba(37,99,235,0.05);color:var(--text)" title="比分 4+:2 · 联合概率 0.0%"><span class="hm-p">0.0%</span></div><div class="hm-cell" style="background:rgba(37,99,235,0.05);color:var(--text)" title="比分 4+:3 · 联合概率 0.0%"><span class="hm-p">0.0%</span></div><div class="hm-cell" style="background:rgba(100,116,139,0.05);color:var(--text)" title="比分 4+:4+ · 联合概率 0.0%"><span class="hm-p">0.0%</span></div></div></div></div><div style="margin-bottom:6px;font-size:0.68rem;color:var(--dim);letter-spacing:0.4px;">波胆预测 · 含体彩官方波胆赔率（点击可加串关单）</div><div class="scores-grid"><div class="score-cell"><div class="sc-score">0-0</div><div class="sc-prob">65.8%</div><div class="sc-odd">@17.0</div></div><div class="score-cell"><div class="sc-score">1-0</div><div class="sc-prob">16.7%</div><div class="sc-odd">@9.5</div></div><div class="score-cell"><div class="sc-score">0-1</div><div class="sc-prob">8.8%</div><div class="sc-odd">@11.5</div></div><div class="score-cell"><div class="sc-score">2-0</div><div class="sc-prob">3.7%</div><div class="sc-odd">@12.0</div></div><div class="score-cell"><div class="sc-score">1-1</div><div class="sc-prob">2.3%</div><div class="sc-odd">@5.8</div></div><div class="score-cell"><div class="sc-score">0-2</div><div class="sc-prob">1.5%</div><div class="sc-odd">@15.0</div></div><div class="score-cell"><div class="sc-score">3-0</div><div class="sc-prob">0.8%</div><div class="sc-odd">@22.0</div></div><div class="score-cell"><div class="sc-score">2-1</div><div class="sc-prob">0.5%</div><div class="sc-odd">@7.0</div></div></div><div style="margin:14px 0 6px;font-size:0.68rem;color:var(--dim);letter-spacing:0.4px;">总进球分布 · 含体彩官方总进球赔率</div><div class="goals-bars">
           <div class="goal-bar-row">
             <span class="goal-bar-label">0球</span>
             <div class="goal-bar-track"><div class="goal-bar-fill" style="width:100%">59.0%</div></div>
@@ -1618,7 +1017,7 @@ tr:last-child td { border-bottom:none; }
   <div class="results-summary">
     <div class="ts-chip"><div class="ts-label">命中率</div><div class="ts-val" style="color:var(--green)">75% (3/4)</div></div>
     <div class="ts-chip"><div class="ts-label">平均Brier</div><div class="ts-val" style="color:var(--green)">0.368</div></div>
-    <div class="ts-chip"><div class="ts-label">总盈亏</div><div class="ts-val" style="color:var(--green)">&yen;+0</div></div>
+    <div class="ts-chip"><div class="ts-label">总盈亏</div><div class="ts-val" style="color:var(--dim)">&yen;0</div></div>
   </div>
   <div class="results-summary" style="margin-top:6px;"><div class="ts-chip"><div class="ts-label">LogLoss(final)</div><div class="ts-val" style="color:var(--green)">0.674</div></div><div class="ts-chip"><div class="ts-label">进球框架</div><div class="ts-val" style="color:var(--green)">50% (2/4)</div></div><div class="ts-chip"><div class="ts-label">概率分段</div><div class="ts-val" style="font-size:0.68rem;">40-50%:0% · 50-60%:100% · 60%+:100%</div></div><div class="ts-chip"><div class="ts-label">新鲜度分层</div><div class="ts-val" style="font-size:0.68rem;">ok:50% · watch:100%</div></div></div>
   <div class="results-table-wrap">
@@ -1692,10 +1091,10 @@ tr:last-child td { border-bottom:none; }
       <div class="sys-card">
         <h4>熔断器</h4>
         <div class="sys-row"><span class="k">状态</span><span class="tier-indicator safe">T0 · Shadow &middot; x1.00</span></div>
-        <div class="sys-row"><span class="k">连续</span><span class="v" style="color:var(--red)">-1</span></div>
+        <div class="sys-row"><span class="k">连续</span><span class="v" style="color:var(--red)">1连负</span></div>
         <div class="sys-row"><span class="k">胜率</span><span class="v">50.3% (1148胜 / 1136负)</span></div>
-        <div class="sys-row"><span class="k">日盈亏</span><span class="v" style="color:var(--green)">&yen;+0</span></div>
-        <div class="sys-row"><span class="k">周盈亏</span><span class="v" style="color:var(--green)">&yen;+0</span></div>
+        <div class="sys-row"><span class="k">日盈亏</span><span class="v" style="color:var(--dim)">&yen;0</span></div>
+        <div class="sys-row"><span class="k">周盈亏</span><span class="v" style="color:var(--dim)">&yen;0</span></div>
       </div>
       <div class="sys-card">
         <h4>决策完整性</h4>
@@ -1719,7 +1118,7 @@ tr:last-child td { border-bottom:none; }
     <div class="tr-cta">
       <div>
         <div class="tr-cta-title">📈 全量历史战绩与模型诊断</div>
-        <div class="tr-cta-sub">v2 vs 市场配对检验 · 进化仪表盘 · 联赛分层 · 高置信反向样本 · 每周回测已集中至 Track Record</div>
+        <div class="tr-cta-sub">v2 vs 市场配对检验 · SVG 表现与校准曲线 · 预注册实验看板 · 联赛分层已集中至 Track Record</div>
       </div>
       <a href="track-record.html" class="tr-cta-btn">查看全量预测 →</a>
     </div>
@@ -1735,381 +1134,55 @@ tr:last-child td { border-bottom:none; }
   <button type="button" id="slip-fab" class="slip-fab">🎫 串关计算器 <span class="slip-fab-cnt" id="slip-fab-cnt">0场</span></button>
   <div id="slip-panel" class="slip-panel" aria-hidden="true">
     <div class="slip-head">
-      <div class="slip-title">体彩模拟串关票</div>
+      <div class="slip-tabs">
+        <button type="button" class="slip-tab-btn active" data-slip-tab="current">模拟串关</button>
+        <button type="button" class="slip-tab-btn" data-slip-tab="saved">我的票夹</button>
+      </div>
       <div class="slip-head-actions">
         <button type="button" class="slip-mini-btn" id="slip-clear">清空</button>
         <button type="button" class="slip-mini-btn" id="slip-close">收起</button>
       </div>
     </div>
     <div class="slip-body" id="slip-body"></div>
+    <div class="slip-pass-bar" id="slip-pass-bar"></div>
     <div class="slip-foot" id="slip-foot">
       <div class="slip-metrics" id="slip-metrics"></div>
       <div class="slip-ctrl">
         <label class="slip-mult-wrap">倍数 <input type="number" id="slip-mult" class="slip-mult-input" min="1" max="999" value="1"> 倍</label>
-        <button type="button" class="slip-copy-btn" id="slip-copy">复制方案文本</button>
+        <button type="button" class="slip-save-btn" id="slip-save" title="保存到本地票夹，赛后自动批改盈亏">存票夹</button>
+        <button type="button" class="slip-copy-btn" id="slip-copy">复制方案</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="brief-modal" class="brief-modal" aria-hidden="true">
+    <div class="brief-card">
+      <div class="brief-card-head">
+        <strong style="font-size:0.88rem">📋 今日精选摘要卡（2026-11-18）</strong>
+        <button type="button" id="brief-modal-close" class="slip-mini-btn">关闭</button>
+      </div>
+      <pre class="brief-pre" id="brief-pre-text">【足球预测 · 2026-11-18】共扫描 4 场（单关 0 场 · 正EV/全玩法 0 场）
+来源透明：最终跟随市场 4/4 场 · 平均市场权重 84%
+· 周三001 科里蒂巴 vs 桑托斯 → 客胜 51%
+· 周三002 弗拉门戈 vs 巴拉纳竞技 → 主胜 79%
+· 周三003 科林蒂安 vs 博塔弗戈 → 主胜 55%
+· 周三004 格雷米奥 vs 巴伊亚 → 主胜 40%
+注：仅供数据分析与算法研究，不构成任何投注建议。</pre>
+      <div style="margin-top:10px;display:flex;justify-content:flex-end;gap:8px">
+        <button type="button" id="brief-copy-btn" class="slip-copy-btn" style="flex:none;padding:7px 16px">一键复制摘要</button>
       </div>
     </div>
   </div>
 </div>
 
 <script>
-// ===== DATE JUMP (2026-08-30: 原生日历 → 最接近的可用日期) =====
 var ALL_DATES = ["2026-12-01", "2026-11-30", "2026-11-29", "2026-11-28", "2026-11-27", "2026-11-26", "2026-11-25", "2026-11-24", "2026-11-23", "2026-11-22", "2026-11-21", "2026-11-20", "2026-11-19", "2026-11-18", "2026-11-17", "2026-11-16", "2026-11-15", "2026-11-14", "2026-11-13", "2026-11-12", "2026-11-11", "2026-11-10", "2026-11-08", "2026-11-07", "2026-11-06", "2026-11-05", "2026-11-04", "2026-11-03", "2026-11-02", "2026-11-01", "2026-10-31", "2026-10-30", "2026-10-29", "2026-10-28", "2026-10-27", "2026-10-26", "2026-10-25", "2026-10-24", "2026-10-23", "2026-10-22", "2026-10-21", "2026-10-20", "2026-10-19", "2026-10-18", "2026-10-17", "2026-10-16", "2026-10-15", "2026-10-14", "2026-10-13", "2026-10-12", "2026-10-11", "2026-10-10", "2026-10-09", "2026-10-08", "2026-10-07", "2026-10-06", "2026-10-05", "2026-10-01", "2026-09-30", "2026-09-29", "2026-09-28", "2026-09-27", "2026-09-26", "2026-09-25", "2026-09-24", "2026-09-23", "2026-09-22", "2026-09-21", "2026-09-20", "2026-09-19", "2026-09-18", "2026-09-17", "2026-09-16", "2026-09-15", "2026-09-14", "2026-09-13", "2026-09-12", "2026-09-11", "2026-09-10", "2026-09-09", "2026-09-08", "2026-09-07", "2026-09-06", "2026-09-05", "2026-09-04", "2026-09-03", "2026-09-02", "2026-09-01", "2026-08-31", "2026-08-30", "2026-08-29", "2026-08-28", "2026-08-27", "2026-08-26", "2026-08-25", "2026-08-24", "2026-08-23", "2026-08-22", "2026-08-21", "2026-08-20", "2026-08-19", "2026-08-18", "2026-08-17", "2026-08-16", "2026-08-15", "2026-08-14", "2026-08-13", "2026-08-12", "2026-08-11", "2026-08-10", "2026-08-09", "2026-08-08", "2026-08-07", "2026-08-06", "2026-08-05", "2026-08-04", "2026-08-03", "2026-08-02", "2026-08-01", "2026-07-31", "2026-07-30", "2026-07-29", "2026-07-28", "2026-07-27", "2026-07-26", "2026-07-25", "2026-07-24", "2026-07-23", "2026-07-22", "2026-07-21", "2026-07-20", "2026-07-19"];
 var PARLAY_CAL = {"overall": 0.5525, "n": 1533, "table": {"0.35": 0.4293, "0.4": 0.4767, "0.45": 0.4959, "0.5": 0.4909, "0.55": 0.519, "0.6": 0.6489, "0.65": 0.7333, "0.7": 0.8136}, "note": "串关 EV 用账本校准命中率（模型概率高估，0.55-0.60 段仅 31.6% 命中）；推荐=校准EV>0"};
-document.getElementById('date-jump-label').addEventListener('click', function(e) {
-  var inp = document.getElementById('date-jump');
-  try { if (inp.showPicker) inp.showPicker(); else { inp.focus(); inp.click(); } }
-  catch (err) { try { inp.focus(); } catch (e2) {} }
-});
-document.getElementById('date-jump').addEventListener('change', function() {
-  var v = this.value;
-  if (!v) return;
-  var best = ALL_DATES[0] || v;
-  var bestGap = Infinity;
-  for (var i = 0; i < ALL_DATES.length; i++) {
-    var g = Math.abs(new Date(ALL_DATES[i]) - new Date(v));
-    if (g < bestGap) { bestGap = g; best = ALL_DATES[i]; }
-  }
-  if (best) location.href = best + '.html';
-});
-// 点外部收起全部日期面板
-document.addEventListener('click', function(e) {
-  var d = document.querySelector('.date-all');
-  if (d && !d.contains(e.target)) d.removeAttribute('open');
-});
-// ===== PAGE TABS (2026-08-10 页面重构) =====
-document.querySelectorAll('.page-tab-btn').forEach(function(btn) {
-  btn.addEventListener('click', function() {
-    var panelId = this.getAttribute('data-panel');
-    document.querySelectorAll('.page-tab-btn').forEach(function(b) { b.classList.remove('active'); });
-    this.classList.add('active');
-    document.querySelectorAll('.page-tab-panel').forEach(function(p) { p.classList.remove('active'); });
-    var panel = document.getElementById(panelId);
-    if (panel) panel.classList.add('active');
-    // 切换后回到页首（复盘数据在下方，避免停留在空白区）
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  });
-});
-
-// ===== MATCH CARD EXPAND/COLLAPSE =====
-document.querySelectorAll('.match-header').forEach(function(header) {
-  header.addEventListener('click', function() {
-    var card = this.closest('.match');
-    card.classList.toggle('expanded');
-  });
-});
-
-// ===== TAB SWITCHING =====
-document.querySelectorAll('.tab-btn').forEach(function(btn) {
-  btn.addEventListener('click', function(e) {
-    e.stopPropagation();
-    var panel = this.closest('.match-detail');
-    var tabId = this.getAttribute('data-tab');
-    panel.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.remove('active'); });
-    panel.querySelectorAll('.tab-content').forEach(function(c) { c.classList.remove('active'); });
-    this.classList.add('active');
-    panel.querySelector('#' + tabId).classList.add('active');
-  });
-});
-
-// ===== JOINT LEAGUE + QUICK FILTER + SORT (2026-11-28) =====
-var activeLeague = 'all';
-var activeQf = 'all';
-
-function applyBoardFilters() {
-  document.querySelectorAll('.league-section').forEach(function(sec) {
-    var lgOk = (activeLeague === 'all')
-      || (sec.getAttribute('data-league') === activeLeague)
-      || (activeLeague === 'value' && sec.getAttribute('data-value') === '1');
-    var qfOk = true;
-    if (activeQf === 'single') {
-      qfOk = sec.getAttribute('data-single') === '1';
-    } else if (activeQf === 'ev') {
-      qfOk = sec.getAttribute('data-has-ev') === '1';
-    } else if (activeQf === 'steady') {
-      var mp = parseFloat(sec.getAttribute('data-max-prob') || '0');
-      qfOk = mp >= 0.58 && sec.getAttribute('data-risk') === '0';
-    } else if (activeQf === 'risk') {
-      qfOk = sec.getAttribute('data-risk') === '1';
-    } else if (activeQf === 'settled') {
-      qfOk = sec.getAttribute('data-settled') === '1';
-    }
-    if (lgOk && qfOk) {
-      sec.classList.remove('hidden');
-    } else {
-      sec.classList.add('hidden');
-    }
-  });
-}
-
-document.querySelectorAll('.league-btn').forEach(function(btn) {
-  btn.addEventListener('click', function() {
-    activeLeague = this.getAttribute('data-league') || 'all';
-    document.querySelectorAll('.league-btn').forEach(function(b) { b.classList.remove('active'); });
-    this.classList.add('active');
-    applyBoardFilters();
-  });
-});
-
-document.querySelectorAll('.qf-btn').forEach(function(btn) {
-  btn.addEventListener('click', function() {
-    activeQf = this.getAttribute('data-qf') || 'all';
-    document.querySelectorAll('.qf-btn').forEach(function(b) { b.classList.remove('active'); });
-    this.classList.add('active');
-    applyBoardFilters();
-  });
-});
-
-document.querySelectorAll('.sort-btn').forEach(function(btn) {
-  btn.addEventListener('click', function() {
-    var mode = this.getAttribute('data-sort') || 'time';
-    document.querySelectorAll('.sort-btn').forEach(function(b) { b.classList.remove('active'); });
-    this.classList.add('active');
-    var board = document.getElementById('match-board');
-    if (!board) return;
-    var items = Array.prototype.slice.call(board.querySelectorAll('.league-section'));
-    items.sort(function(a, b) {
-      if (mode === 'num') {
-        return (parseInt(a.getAttribute('data-num-order') || '0', 10))
-          - (parseInt(b.getAttribute('data-num-order') || '0', 10));
-      }
-      if (mode === 'ev') {
-        var diff = (parseFloat(b.getAttribute('data-best-ev') || '0'))
-          - (parseFloat(a.getAttribute('data-best-ev') || '0'));
-        if (Math.abs(diff) > 1e-6) return diff;
-      }
-      return (parseInt(a.getAttribute('data-time-order') || '0', 10))
-        - (parseInt(b.getAttribute('data-time-order') || '0', 10));
-    });
-    items.forEach(function(el) { board.appendChild(el); });
-  });
-});
-
-// ===== INTERACTIVE SPORTTERY PARLAY SLIP =====
-var slipSelections = {};
-var slipLastSummary = '';
-
-function escHtml(s) {
-  return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-}
-
-function calProb(rawProb, isTop) {
-  var p = parseFloat(rawProb) || 0;
-  if (!p || !PARLAY_CAL || !PARLAY_CAL.table || !isTop) return p;
-  var tbl = PARLAY_CAL.table;
-  var keys = Object.keys(tbl);
-  for (var i = 0; i < keys.length; i++) {
-    var lo = parseFloat(keys[i]);
-    var hi = lo >= 0.70 ? 1.01 : lo + 0.05;
-    if (p >= lo - 1e-6 && p < hi) {
-      return Math.max(0.03, Math.min(0.96, parseFloat(tbl[keys[i]]) || p));
-    }
-  }
-  if (PARLAY_CAL.overall) {
-    return Math.min(p, Math.max(p * 0.92, parseFloat(PARLAY_CAL.overall)));
-  }
-  return p;
-}
-
-function syncOddCellClasses() {
-  document.querySelectorAll('.odd-cell').forEach(function(btn) {
-    var k = btn.getAttribute('data-mid') + '|' + btn.getAttribute('data-mkt') + '|' + btn.getAttribute('data-sel');
-    if (slipSelections[k]) btn.classList.add('selected');
-    else btn.classList.remove('selected');
-  });
-}
-
-function renderSlip() {
-  syncOddCellClasses();
-  var fab = document.getElementById('slip-fab');
-  var panel = document.getElementById('slip-panel');
-  var fabCnt = document.getElementById('slip-fab-cnt');
-  var body = document.getElementById('slip-body');
-  var metrics = document.getElementById('slip-metrics');
-  var multInp = document.getElementById('slip-mult');
-  if (!fab || !panel || !body || !metrics) return;
-
-  var grouped = {};
-  var matchOrder = [];
-  Object.keys(slipSelections).forEach(function(k) {
-    var s = slipSelections[k];
-    if (!grouped[s.mid]) {
-      grouped[s.mid] = [];
-      matchOrder.push(s.mid);
-    }
-    grouped[s.mid].push(s);
-  });
-
-  var mCount = matchOrder.length;
-  fabCnt.textContent = mCount + '场';
-  if (mCount === 0) {
-    fab.classList.remove('visible');
-    panel.classList.remove('open');
-    body.innerHTML = '';
-    metrics.innerHTML = '';
-    slipLastSummary = '';
-    return;
-  }
-  fab.classList.add('visible');
-
-  var mult = Math.max(1, parseInt(multInp.value || '1', 10) || 1);
-  var combos = 1;
-  var minOdds = 1;
-  var maxOdds = 1;
-  var expUnitSum = 1;
-  var ticketHitProb = 1;
-  var hasNonSingle = false;
-  var hasMixedMarket = false;
-  var bodyHtml = '';
-  var summaryParts = [];
-
-  matchOrder.forEach(function(mid) {
-    var items = grouped[mid];
-    combos *= items.length;
-    var mkts = {};
-    var mMin = Infinity;
-    var mMax = 0;
-    var mExp = 0;
-    var mHit = 0;
-    var chipsHtml = '';
-    var txtParts = [];
-    items.forEach(function(s) {
-      mkts[s.mkt] = true;
-      if (s.single !== '1') hasNonSingle = true;
-      if (s.odd < mMin) mMin = s.odd;
-      if (s.odd > mMax) mMax = s.odd;
-      var cp = calProb(s.prob, s.isTop === '1');
-      mExp += cp * s.odd;
-      mHit += cp;
-      var prefix = s.mkt === 'hhad' ? (s.mktLabel + '·') : '';
-      chipsHtml += '<button type="button" class="slip-chip" data-slip-key="' + escHtml(s.key) + '">'
-        + escHtml(prefix + s.selLabel + ' ' + s.odd.toFixed(2)) + ' ×</button>';
-      txtParts.push(prefix + s.selLabel + s.odd.toFixed(2));
-    });
-    if (Object.keys(mkts).length > 1) hasMixedMarket = true;
-    minOdds *= mMin;
-    maxOdds *= mMax;
-    expUnitSum *= mExp;
-    ticketHitProb *= Math.min(0.95, mHit);
-
-    var headText = (items[0].jc ? (items[0].jc + ' · ') : '') + items[0].match;
-    bodyHtml += '<div class="slip-match">'
-      + '<div class="slip-match-head"><span class="slip-match-name">' + escHtml(headText) + '</span></div>'
-      + '<div class="slip-chips">' + chipsHtml + '</div>'
-      + '</div>';
-    summaryParts.push((items[0].jc || items[0].match) + '[' + txtParts.join('/') + ']');
-  });
-
-  if (mCount === 1 && hasNonSingle) {
-    bodyHtml += '<div class="slip-warn">⚠ 所选包含非单关玩法，体彩至少需 2 场串关</div>';
-  }
-  if (hasMixedMarket) {
-    bodyHtml += '<div class="slip-warn">⚠ 同场同时选胜平负与让球不可混串，出票需拆单</div>';
-  }
-  if (mCount > 8) {
-    bodyHtml += '<div class="slip-warn">⚠ 已超体彩过关 8 场上限</div>';
-  }
-  body.innerHTML = bodyHtml;
-
-  body.querySelectorAll('.slip-chip').forEach(function(chip) {
-    chip.addEventListener('click', function() {
-      var key = this.getAttribute('data-slip-key');
-      delete slipSelections[key];
-      renderSlip();
-    });
-  });
-
-  var cost = 2 * combos * mult;
-  var minRet = 2 * mult * minOdds;
-  var maxRet = 2 * mult * maxOdds;
-  var expRet = 2 * mult * expUnitSum;
-  var calEv = cost > 0 ? (expRet / cost - 1) : 0;
-  var passLabel = mCount === 1 ? '单关' : (mCount + '串1');
-  var oddsText = Math.abs(maxOdds - minOdds) < 0.01 ? minOdds.toFixed(2) : (minOdds.toFixed(2) + '~' + maxOdds.toFixed(2));
-  var retText = Math.abs(maxRet - minRet) < 0.05 ? ('¥' + minRet.toFixed(2)) : ('¥' + minRet.toFixed(2) + '~' + maxRet.toFixed(2));
-  var evColor = calEv >= 0 ? 'var(--green)' : 'var(--red)';
-
-  metrics.innerHTML = ''
-    + '<div class="slip-metric"><div class="k">' + passLabel + ' · 组合与投入</div><div class="v">' + combos + '注 × ' + mult + '倍 = ¥' + cost + '</div></div>'
-    + '<div class="slip-metric"><div class="k">总赔率 / 预计奖金</div><div class="v">' + oddsText + ' · ' + retText + '</div></div>'
-    + '<div class="slip-metric"><div class="k">校准命中率参考</div><div class="v">' + (Math.min(0.99, ticketHitProb) * 100).toFixed(1) + '%</div></div>'
-    + '<div class="slip-metric"><div class="k">校准预期 EV</div><div class="v" style="color:' + evColor + '">' + (calEv >= 0 ? '+' : '') + (calEv * 100).toFixed(1) + '%</div></div>';
-
-  slipLastSummary = summaryParts.join(' × ') + ' | ' + passLabel + ' · ' + combos + '注×' + mult + '倍=¥' + cost + ' · 奖金' + retText;
-}
-
-document.querySelectorAll('.odd-cell').forEach(function(btn) {
-  btn.addEventListener('click', function(e) {
-    e.stopPropagation();
-    if (this.disabled) return;
-    var odd = parseFloat(this.getAttribute('data-odd') || '0');
-    if (!odd || odd <= 1.0) return;
-    var mid = this.getAttribute('data-mid') || '';
-    var mkt = this.getAttribute('data-mkt') || 'had';
-    var sel = this.getAttribute('data-sel') || '';
-    var key = mid + '|' + mkt + '|' + sel;
-    if (slipSelections[key]) {
-      delete slipSelections[key];
-    } else {
-      slipSelections[key] = {
-        key: key,
-        mid: mid,
-        jc: this.getAttribute('data-jc') || '',
-        match: this.getAttribute('data-match') || '',
-        mkt: mkt,
-        mktLabel: this.getAttribute('data-mkt-label') || '',
-        sel: sel,
-        selLabel: this.getAttribute('data-sel-label') || '',
-        odd: odd,
-        prob: parseFloat(this.getAttribute('data-prob') || '0'),
-        isTop: this.getAttribute('data-is-top') || '0',
-        single: this.getAttribute('data-single') || '0'
-      };
-      var panel = document.getElementById('slip-panel');
-      if (panel && Object.keys(slipSelections).length === 1) {
-        panel.classList.add('open');
-      }
-    }
-    renderSlip();
-  });
-});
-
-(function() {
-  var fab = document.getElementById('slip-fab');
-  var panel = document.getElementById('slip-panel');
-  var clearBtn = document.getElementById('slip-clear');
-  var closeBtn = document.getElementById('slip-close');
-  var multInp = document.getElementById('slip-mult');
-  var copyBtn = document.getElementById('slip-copy');
-  if (fab && panel) {
-    fab.addEventListener('click', function() { panel.classList.toggle('open'); });
-  }
-  if (closeBtn && panel) {
-    closeBtn.addEventListener('click', function() { panel.classList.remove('open'); });
-  }
-  if (clearBtn) {
-    clearBtn.addEventListener('click', function() { slipSelections = {}; renderSlip(); });
-  }
-  if (multInp) {
-    multInp.addEventListener('input', renderSlip);
-  }
-  if (copyBtn) {
-    copyBtn.addEventListener('click', function() {
-      if (!slipLastSummary) return;
-      var btnEl = this;
-      var done = function() {
-        var prev = btnEl.textContent;
-        btnEl.textContent = '已复制 ✓';
-        setTimeout(function() { btnEl.textContent = prev; }, 1400);
-      };
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(slipLastSummary).then(done, done);
-      } else {
-        done();
-      }
-    });
-  }
-})();
+window.ALL_DATES = ALL_DATES;
+window.PARLAY_CAL = PARLAY_CAL;
+window.PAGE_DATE = "2026-11-18";
+window.PAGE_RESULTS = {"2026-11-18_周三001": {"home_score": 0, "away_score": 1}, "2026-11-18_周三002": {"home_score": 2, "away_score": 1}, "2026-11-18_周三003": {"home_score": 4, "away_score": 0}, "2026-11-18_周三004": {"home_score": 0, "away_score": 0}};
 </script>
+<script defer src="assets/workbench.44e0a3ac41.js"></script>
 </body>
 </html>

@@ -2,8 +2,7 @@
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Track Record · 足球预测</title>
-<style>
-:root {
+<style>:root {
   --bg:#f8fafc; --surface:#ffffff; --card:var(--surface); --surface2:#f1f5f9; --surface3:#e2e8f0;
   --border:#e2e8f0; --border-light:#cbd5e1;
   --text:#0f172a; --text-secondary:#475569; --dim:#94a3b8;
@@ -14,126 +13,23 @@
   --purple-dim:rgba(109,40,217,.08);
   --radius:12px; --radius-sm:8px;
   --shadow:0 1px 2px rgba(15,23,42,.04);
-  --shadow-lift:0 4px 12px rgba(15,23,42,.06);
+  --shadow-lift:0 6px 20px rgba(15,23,42,.10);
   --transition:all .15s ease;
 }
-* { margin:0; padding:0; box-sizing:border-box; }
-body {
-  background:var(--bg); color:var(--text);
-  font-family:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
-  line-height:1.55; -webkit-font-smoothing:antialiased;
-}
-.tabular, table, .kpi .value { font-variant-numeric:tabular-nums; }
-a { color:var(--blue); text-decoration:none; }
-a:hover { text-decoration:underline; }
-.page { max-width:1040px; margin:0 auto; padding:0 16px 56px; }
-.topbar {
-  position:sticky; top:0; z-index:50;
-  display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;
-  padding:12px 0; margin-bottom:18px;
-  background:rgba(248,250,252,.92); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
-  border-bottom:1px solid var(--border);
-}
-.brand { display:flex; align-items:baseline; gap:10px; }
-.brand h1 { font-size:1.05rem; font-weight:800; letter-spacing:-0.02em; }
-.brand .sub { color:var(--dim); font-size:0.74rem; font-variant-numeric:tabular-nums; }
-.seg-tabs {
-  display:inline-flex; gap:2px; padding:3px;
-  background:var(--surface2); border:1px solid var(--border); border-radius:10px;
-}
-.page-tab-btn {
-  padding:6px 14px; border:none; border-radius:7px; background:transparent;
-  color:var(--text-secondary); font-size:0.8rem; font-weight:600; cursor:pointer;
-  transition:var(--transition); font-family:inherit;
-}
-.page-tab-btn:hover { color:var(--text); }
-.page-tab-btn.active { background:var(--surface); color:var(--text); font-weight:700; box-shadow:var(--shadow); }
-.page-tab-panel { display:none; }
-.page-tab-panel.active { display:block; }
-.nav-link {
-  color:var(--text-secondary); font-size:0.76rem; font-weight:600;
-  padding:6px 12px; border:1px solid var(--border); border-radius:8px; background:var(--surface);
-  transition:var(--transition); white-space:nowrap;
-}
-.nav-link:hover { color:var(--blue); border-color:var(--blue); text-decoration:none; }
-
-.summary-strip {
-  display:grid; grid-template-columns:repeat(5, minmax(0, 1fr));
-  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
-  overflow:hidden; margin-bottom:22px; box-shadow:var(--shadow);
-}
-.sum-cell { padding:14px 16px; border-right:1px solid var(--border); min-width:0; }
-.sum-cell:last-child { border-right:none; }
-.sum-label { color:var(--dim); font-size:0.68rem; font-weight:600; letter-spacing:0.03em; }
-.sum-val { font-size:1.3rem; font-weight:800; margin-top:4px; letter-spacing:-0.02em; font-variant-numeric:tabular-nums; }
-.sum-sub { font-size:0.68rem; color:var(--text-secondary); margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.green { color:var(--green); } .amber { color:var(--amber); } .red { color:var(--red); } .blue { color:var(--blue); }
-
-.section-title {
-  font-size:0.88rem; font-weight:700; margin:24px 0 10px; color:var(--text);
-  display:flex; align-items:baseline; justify-content:space-between; gap:8px; flex-wrap:wrap;
-}
-.section-title .st-note { font-size:0.72rem; color:var(--dim); font-weight:500; }
-.card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:14px 16px; margin-bottom:12px; box-shadow:var(--shadow); }
-.two-col { display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:12px; align-items:start; }
-.stat { background:var(--surface2); border:1px solid var(--border); border-radius:var(--radius-sm); padding:10px 14px; min-width:115px; }
-.stat .label { font-size:0.68rem; color:var(--dim); }
-.stat .value { font-size:1.2rem; font-weight:800; margin-top:2px; }
-
-table { width:100%; border-collapse:collapse; font-size:0.78rem; }
-th { text-align:left; color:var(--dim); font-weight:600; padding:8px 10px; border-bottom:1px solid var(--border); background:var(--surface2); font-size:0.72rem; }
-th:first-child { border-radius:6px 0 0 6px; }
-th:last-child { border-radius:0 6px 6px 0; }
-td { padding:8px 10px; border-bottom:1px solid var(--border); color:var(--text-secondary); }
-tr:last-child td { border-bottom:none; }
-.edge-table, .data-table { width:100%; border-collapse:collapse; font-size:0.78rem; }
-.ev-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; }
-.ev-grid > div { min-width:0; }
-.ev-table-wrap { overflow-x:auto; }
-.note { color:var(--text-secondary); font-size:0.72rem; margin-top:8px; }
-
-.evo-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:10px; }
-.evo-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm); padding:13px 14px; box-shadow:var(--shadow); }
-.evo-title { font-size:0.7rem; color:var(--dim); margin-bottom:4px; font-weight:600; }
-.evo-verdict { font-size:1rem; font-weight:800; }
-.evo-detail { font-size:0.7rem; color:var(--text-secondary); margin-top:5px; line-height:1.5; }
-.evo-chip { display:inline-block; background:var(--surface2); border-radius:4px; padding:1px 6px; margin:2px 4px 2px 0; font-size:0.66rem; }
-.evo-chip i { color:var(--dim); font-style:normal; font-size:0.62rem; }
-
-.deep-fold { border:1px solid var(--border); border-radius:var(--radius); background:var(--surface); margin:12px 0; overflow:hidden; box-shadow:var(--shadow); }
-.deep-fold > summary { list-style:none; cursor:pointer; user-select:none; display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:12px 16px; }
-.deep-fold > summary::-webkit-details-marker { display:none; }
-.deep-fold > summary::before { content:'▸'; color:var(--dim); font-size:0.8rem; transition:transform .15s; }
-.deep-fold[open] > summary::before { transform:rotate(90deg); }
-.deep-fold-title { font-weight:700; font-size:0.86rem; color:var(--text); }
-.deep-fold-meta { font-size:0.72rem; color:var(--dim); }
-.deep-fold-hint { margin-left:auto; font-size:0.68rem; color:var(--blue); font-weight:600; }
-.deep-fold[open] .deep-fold-hint { display:none; }
-.deep-fold-body { padding:6px 16px 14px; border-top:1px solid var(--border); }
-
-.lm-wrap { overflow-x:auto; }
-.lm-table th, .lm-table td { padding:6px 8px; text-align:center; font-size:0.74rem; }
-.lm-table th:nth-child(2), .lm-table td:nth-child(2) { text-align:left; font-weight:600; color:var(--text); }
-.lm-cat { display:inline-block; padding:1px 7px; border-radius:10px; font-size:0.62rem; font-weight:700; }
-.lm-cat-tier1 { background:var(--green-dim); color:var(--green); }
-.lm-cat-tier2 { background:var(--amber-dim); color:var(--amber); }
-.lm-cat-world { background:var(--blue-dim); color:var(--blue); }
-.lm-cat-other { background:var(--surface2); color:var(--dim); }
-.lm-cat-cup { background:var(--purple-dim); color:var(--purple); }
-.stale-warn { display:inline-flex; align-items:center; gap:6px; background:var(--amber-dim); color:var(--amber); border:1px solid rgba(180,83,9,.25); border-radius:6px; padding:4px 10px; font-size:0.72rem; font-weight:600; margin:6px 0; }
-.footer { margin-top:36px; padding-top:16px; border-top:1px solid var(--border); color:var(--dim); font-size:0.72rem; }
-
-@media (max-width:860px) {
-  .summary-strip { grid-template-columns:repeat(3, minmax(0, 1fr)); }
-  .sum-cell { border-bottom:1px solid var(--border); }
-}
-@media (max-width:560px) {
-  .summary-strip { grid-template-columns:repeat(2, minmax(0, 1fr)); }
-  .topbar { gap:8px; }
-  .page-tab-btn { padding:5px 10px; font-size:0.75rem; }
-  .ev-grid { grid-template-columns:1fr; }
-}
-</style></head><body>
+[data-theme="dark"] {
+  --bg:#0b1120; --surface:#111827; --card:var(--surface); --surface2:#1e293b; --surface3:#334155;
+  --border:#1f2937; --border-light:#374151;
+  --text:#f1f5f9; --text-secondary:#cbd5e1; --dim:#94a3b8;
+  --blue:#60a5fa; --red:#fb7185; --green:#4ade80; --amber:#fbbf24; --cyan:#22d3ee;
+  --purple:#c084fc; --teal:#2dd4bf;
+  --blue-dim:rgba(96,165,250,.14); --red-dim:rgba(251,113,133,.14);
+  --green-dim:rgba(74,222,128,.14); --amber-dim:rgba(251,191,36,.14);
+  --purple-dim:rgba(192,132,252,.14);
+  --shadow:0 1px 3px rgba(0,0,0,.35);
+  --shadow-lift:0 8px 24px rgba(0,0,0,.55);
+}</style>
+<link rel="stylesheet" href="assets/track.10e48a8701.css">
+</head><body>
 <div class="page">
   <div class="topbar">
     <div class="brand">
@@ -145,7 +41,10 @@ tr:last-child td { border-bottom:none; }
       <button class="page-tab-btn" data-panel="tr-betting">联赛与投注</button>
       <button class="page-tab-btn" data-panel="tr-diagnostics">模型诊断</button>
     </div>
-    <a href="index.html" class="nav-link">← 今日预测</a>
+    <div class="topbar-right">
+      <button type="button" id="theme-toggle" class="icon-btn" title="切换亮色/暗黑终端主题">☾ 暗黑</button>
+      <a href="index.html" class="nav-link">← 今日预测</a>
+    </div>
   </div>
 
   <div class="summary-strip">
@@ -160,6 +59,12 @@ tr:last-child td { border-bottom:none; }
 
   <div class="section-title">🧬 进化仪表盘<span class="st-note">系统自进化四状态 · 每次结算自动更新 · 判定口径见 docs/UPGRADE2_20260829.md</span></div>
   <div class="evo-grid"><div class="evo-card"><div class="evo-title">升级效果（Q1·vs 旧链，不代表有 edge）</div><div class="evo-verdict" style="color:var(--green)">修复生效</div><div class="evo-detail">洁净组 n=1247 · Brier 0.5575 / 命中 56.7% · 基线 0.5576<br><span style='color:var(--amber)'>vs 市场 与市场持平</span>（Δ-0.0005 · t=-0.60 · n=1169）<br><span style='color:var(--dim)'>DJYY 覆盖 31.9% · 命中时 5/75/20 · 缺失时 6.2/93.8</span></div></div><div class="evo-card"><div class="evo-title">EV 校准体检（价值幻觉监控）</div><div class="evo-detail">实际ROI代理 vs 声称edge: <span class="evo-chip">[0.00,0.02): <b style="color:var(--green)">+9%</b><i>(n=6)</i></span><span class="evo-chip">[0.02,0.05): <b style="color:var(--red)">-45%</b><i>(n=15)</i></span><span class="evo-chip">[0.05,0.10): <b style="color:var(--red)">-3%</b><i>(n=19)</i></span><span class="evo-chip">[0.10,10.00): <b style="color:var(--red)">-18%</b><i>(n=76)</i></span></div></div><div class="evo-card"><div class="evo-title">校准层自进化</div><div class="evo-verdict" style="color:var(--dim)">待样本</div><div class="evo-detail">洁净样本 1246 · 验证段无显著改善 (Δ=-0.0006, t=-0.43) → 维持关闭</div></div><div class="evo-card"><div class="evo-title">LGBM 影子</div><div class="evo-verdict" style="color:var(--dim)">已训练·未达标</div><div class="evo-detail">可用 1661 条 · holdout n=499 · Δvs融合 -0.0391 · 影子验证未双基线显著 → 保持关闭: vs融合v2 Δ=-0.0391(n=499) | vs市场 Δ=-0.0409(</div></div></div>
+
+    <div class="section-title">量化表现与校准曲线<span class="st-note">纯静态内联 SVG · 实时同步洁净账本</span></div>
+    <div class="two-col">
+      <div><div class="card chart-card"><div class="chart-head"><span>v2 累计配对 ΔBrier（Final − Market，0 线下方为优于市场）</span><span class="chart-sub" style="color:var(--amber)">当前 +0.0016 · 略逊于市场 (n=1189)</span></div><svg class="tr-svg" viewBox="0 0 540 155" width="100%" height="155" role="img" aria-label="累计配对Brier差值曲线"><line x1="46" y1="77.5" x2="494" y2="77.5" stroke="var(--border-light)" stroke-dasharray="4,3" stroke-width="1.2"/><text x="4" y="24" fill="var(--red)" font-size="9.5">+0.040</text><text x="12" y="80.5" fill="var(--dim)" font-size="9.5">0.000</text><text x="4" y="137" fill="var(--green)" font-size="9.5">-0.040</text><polyline fill="none" stroke="var(--amber)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" points="46.0,34.7 50.9,94.0 55.7,79.6 60.6,80.2 65.5,71.9 70.3,74.8 75.2,74.2 80.1,67.9 85.0,69.8 89.8,68.6 94.7,66.7 99.6,68.2 104.4,72.5 109.3,73.0 114.2,72.8 119.0,74.1 123.9,77.2 128.8,75.9 133.7,75.0 138.5,75.8 143.4,73.8 148.3,73.9 153.1,72.9 158.0,73.6 162.9,73.3 167.7,73.5 172.6,72.2 177.5,72.3 182.3,71.1 187.2,71.7 192.1,71.6 197.0,71.8 201.8,72.1 206.7,72.2 211.6,72.5 216.4,72.4 221.3,74.2 226.2,72.7 231.0,72.7 235.9,72.5 240.8,71.7 245.7,71.9 250.5,71.9 255.4,72.0 260.3,72.2 265.1,72.5 270.0,72.4 274.9,72.7 279.7,73.1 284.6,73.0 289.5,72.9 294.3,73.1 299.2,73.3 304.1,73.5 309.0,73.8 313.8,73.8 318.7,73.9 323.6,73.8 328.4,74.0 333.3,73.9 338.2,74.1 343.0,74.0 347.9,74.0 352.8,74.1 357.7,74.3 362.5,74.2 367.4,74.0 372.3,74.0 377.1,74.0 382.0,74.2 386.9,74.1 391.7,74.2 396.6,74.3 401.5,74.5 406.3,74.3 411.2,74.3 416.1,74.4 421.0,74.4 425.8,74.4 430.7,74.4 435.6,74.3 440.4,74.6 445.3,74.6 450.2,74.7 455.0,74.7 459.9,74.7 464.8,74.9 469.7,75.0 474.5,75.1 479.4,75.3 484.3,75.2 489.1,75.4 494.0,75.4"/><text x="46" y="151" fill="var(--dim)" font-size="9.5">2026-08-29</text><text x="436" y="151" fill="var(--dim)" font-size="9.5">2026-11-30</text></svg></div></div>
+      <div><div class="card chart-card"><div class="chart-head"><span>校准可靠性曲线（越贴近虚线 y=x 越准）</span><span class="chart-sub"><span style="color:var(--blue);font-weight:700">● home</span> · <span style="color:var(--amber);font-weight:700">● draw</span> · <span style="color:var(--red);font-weight:700">● away</span></span></div><svg class="tr-svg" viewBox="0 0 340 210" width="100%" height="210" role="img" aria-label="概率可靠性校准曲线"><rect x="36" y="18" width="268" height="174" fill="none" stroke="var(--border)" stroke-width="1"/><line x1="36.0" y1="192.0" x2="304.0" y2="18.0" stroke="var(--dim)" stroke-dasharray="4,3" stroke-width="1.2"/><text x="4" y="23" fill="var(--dim)" font-size="9">100%</text><text x="10" y="108.0" fill="var(--dim)" font-size="9">50%</text><text x="16" y="192" fill="var(--dim)" font-size="9">0%</text><text x="36" y="207" fill="var(--dim)" font-size="9">预测 0%</text><text x="158.0" y="207" fill="var(--dim)" font-size="9">50%</text><text x="280" y="207" fill="var(--dim)" font-size="9">100%</text><polyline fill="none" stroke="var(--blue)" stroke-width="1.8" points="36.0,192.0 36.0,192.0 36.0,192.0 36.0,192.0 36.0,192.0 36.0,192.0 36.0,192.0 36.0,192.0 36.0,192.0"/><circle cx="36.0" cy="192.0" r="2.6" fill="var(--blue)" fill-opacity="0.78"><title>home: 预测 0% vs 实际 0% (n=34)</title></circle><circle cx="36.0" cy="192.0" r="5.5" fill="var(--blue)" fill-opacity="0.78"><title>home: 预测 0% vs 实际 0% (n=150)</title></circle><circle cx="36.0" cy="192.0" r="6.5" fill="var(--blue)" fill-opacity="0.78"><title>home: 预测 0% vs 实际 0% (n=262)</title></circle><circle cx="36.0" cy="192.0" r="6.5" fill="var(--blue)" fill-opacity="0.78"><title>home: 预测 0% vs 实际 0% (n=299)</title></circle><circle cx="36.0" cy="192.0" r="6.5" fill="var(--blue)" fill-opacity="0.78"><title>home: 预测 0% vs 实际 0% (n=360)</title></circle><circle cx="36.0" cy="192.0" r="6.5" fill="var(--blue)" fill-opacity="0.78"><title>home: 预测 0% vs 实际 0% (n=254)</title></circle><circle cx="36.0" cy="192.0" r="6.2" fill="var(--blue)" fill-opacity="0.78"><title>home: 预测 0% vs 实际 0% (n=192)</title></circle><circle cx="36.0" cy="192.0" r="5.0" fill="var(--blue)" fill-opacity="0.78"><title>home: 预测 0% vs 实际 0% (n=122)</title></circle><circle cx="36.0" cy="192.0" r="2.5" fill="var(--blue)" fill-opacity="0.78"><title>home: 预测 0% vs 实际 0% (n=20)</title></circle><polyline fill="none" stroke="var(--amber)" stroke-width="1.8" points="36.0,192.0 36.0,192.0 36.0,192.0 36.0,192.0"/><circle cx="36.0" cy="192.0" r="6.5" fill="var(--amber)" fill-opacity="0.78"><title>draw: 预测 0% vs 实际 0% (n=379)</title></circle><circle cx="36.0" cy="192.0" r="6.5" fill="var(--amber)" fill-opacity="0.78"><title>draw: 预测 0% vs 实际 0% (n=1057)</title></circle><circle cx="36.0" cy="192.0" r="6.5" fill="var(--amber)" fill-opacity="0.78"><title>draw: 预测 0% vs 实际 0% (n=229)</title></circle><circle cx="36.0" cy="192.0" r="2.5" fill="var(--amber)" fill-opacity="0.78"><title>draw: 预测 0% vs 实际 0% (n=28)</title></circle><polyline fill="none" stroke="var(--red)" stroke-width="1.8" points="36.0,192.0 36.0,192.0 36.0,192.0 36.0,192.0 36.0,192.0 36.0,192.0 36.0,192.0 36.0,192.0"/><circle cx="36.0" cy="192.0" r="4.0" fill="var(--red)" fill-opacity="0.78"><title>away: 预测 0% vs 实际 0% (n=81)</title></circle><circle cx="36.0" cy="192.0" r="6.5" fill="var(--red)" fill-opacity="0.78"><title>away: 预测 0% vs 实际 0% (n=383)</title></circle><circle cx="36.0" cy="192.0" r="6.5" fill="var(--red)" fill-opacity="0.78"><title>away: 预测 0% vs 实际 0% (n=427)</title></circle><circle cx="36.0" cy="192.0" r="6.5" fill="var(--red)" fill-opacity="0.78"><title>away: 预测 0% vs 实际 0% (n=298)</title></circle><circle cx="36.0" cy="192.0" r="6.5" fill="var(--red)" fill-opacity="0.78"><title>away: 预测 0% vs 实际 0% (n=206)</title></circle><circle cx="36.0" cy="192.0" r="5.3" fill="var(--red)" fill-opacity="0.78"><title>away: 预测 0% vs 实际 0% (n=139)</title></circle><circle cx="36.0" cy="192.0" r="4.3" fill="var(--red)" fill-opacity="0.78"><title>away: 预测 0% vs 实际 0% (n=92)</title></circle><circle cx="36.0" cy="192.0" r="3.7" fill="var(--red)" fill-opacity="0.78"><title>away: 预测 0% vs 实际 0% (n=67)</title></circle></svg></div></div>
+    </div>
     <div class="two-col" style="margin-top:14px">
       <div>
         <div class="section-title">概率质量（Brier 越低越好）<span class="st-note">看同样本配对</span></div>
@@ -193,6 +98,9 @@ tr:last-child td { border-bottom:none; }
   </div>
 
   <div class="page-tab-panel" id="tr-betting">
+    <div class="tr-filter-row">
+      <input type="search" id="tr-league-search" class="tr-search" placeholder="筛选联赛 / 赔率层关键词...">
+    </div>
 
   <div class="section-title">串关 / 波胆真实复盘（历史累计 · 非回测）</div>
   <div style="padding:6px 2px 10px;font-size:0.68rem;color:var(--dim)">历史真实出票（非回测）：胜平负串 133张/已结算133 · ROI +20%；比分串 269张/已结算269 · ROI -100%。2026-08-13 起比分串改为仅官方赔率正 EV 出票。</div>
@@ -271,6 +179,7 @@ tr:last-child td { border-bottom:none; }
   </div>
 
   <div class="page-tab-panel" id="tr-diagnostics">
+    <details class="deep-fold" open><summary><span class="deep-fold-title">🧪 预注册实验看板（同步自 docs/EXPERIMENTS.md）</span><span class="deep-fold-meta">判据冻结 · 失败保留 · BH-FDR 多重比较护栏</span><span class="deep-fold-hint">点击折叠 ▾</span></summary><div class="deep-fold-body"><div class="exp-grid"><div class="exp-card"><div class="exp-top"><span class="exp-id">E0</span><span class="exp-badge exp-fail">否 / 未通过</span></div><div class="exp-hyp">纯球队实力模型（Dixon-Coles）能优于去水收盘价</div><div class="exp-meta">指标: paired Brier vs 市场 · 样本: 71,774 场 / 21 联赛 · 判定: 2026-10-11</div><div class="exp-res">否。Δ=+0.02018，t=+34.74，21/21 联赛 FDR 显著更差</div></div><div class="exp-card"><div class="exp-top"><span class="exp-id">E1</span><span class="exp-badge exp-fail">否 / 未通过</span></div><div class="exp-hyp">市场自身的修正（盘口移动/跨公司分歧）含未吸收信息</div><div class="exp-meta">指标: paired logloss vs `p_close` · 样本: 31,058 场 · 判定: 2026-10-11</div><div class="exp-res">否。Δ=−0.00006，t=−0.80，不显著</div></div><div class="exp-card"><div class="exp-top"><span class="exp-id">E2</span><span class="exp-badge exp-fail">否 / 未通过</span></div><div class="exp-hyp">跨盘口一致性（1X2/亚盘/大小球同场方向一致）可提取信号</div><div class="exp-meta">指标: 去均值回归斜率 t + 十分位单调性 · 样本: 33,058 场 / 66,116 注 · 判定: 2026-10-11</div><div class="exp-res">否。亚盘斜率 t=+2.97 但十分位非单调（Spearman 0.491）、最高十分位 ROI −1.79%；大小球最高十分位 ROI −9.48%（t=−6.96），方向相反</div></div><div class="exp-card"><div class="exp-top"><span class="exp-id">E3</span><span class="exp-badge exp-fail">否 / 未通过</span></div><div class="exp-hyp">决策层闸门（edge/EV 阈值）能否靠调参救回来</div><div class="exp-meta">指标: EV 闸门所需权重 vs 配置权重 · 样本: 33,058 场 / 873 账本行 · 判定: 2026-10-12</div><div class="exp-res">否。不是阈值调小了：完美模型下所需权重中位 0.064（配置 0.10，够得着，可达 72.3%），但实测模型下飙到 0.577，仅 4.8% 的场次够得着。锁死闸门的是模型质量，不是阈值</div></div><div class="exp-card"><div class="exp-top"><span class="exp-id">E4</span><span class="exp-badge exp-fail">否 / 未通过</span></div><div class="exp-hyp">换个博彩公司下注能否把负 EV 翻正</div><div class="exp-meta">指标: 同选边规则下的实际 ROI · 样本: 28,049 场 / 3 家盘口 · 判定: 2026-10-12</div><div class="exp-res">部分收益，翻不了正。平博抽水 3.02% vs Avg 6.66%，换过去每千注多赚 21.7 元；但最锐利的平博本身仍是 −1.32%（t=−2.20）</div></div><div class="exp-card"><div class="exp-top"><span class="exp-id">E5</span><span class="exp-badge exp-fail">否 / 未通过</span></div><div class="exp-hyp">联赛级参数（`base_goals` / `home_adv_weight` / `market_blend_weight`）接线能改善 DC 模型层</div><div class="exp-meta">指标: paired Brier（`model_raw` 层 + `fina · 样本: 557 场 v2 / 其中 48 场有评级快照 · 判定: 2026-10-14</div><div class="exp-res">否——不可检出（非&quot;无效&quot;，见下）。实测 Δ=+0.000191（t=+0.44，n=48），检出需 n≈952 ≈ 3.2 年。效应比 n=557 的检测下限低 20–50 倍</div></div><div class="exp-card"><div class="exp-top"><span class="exp-id">E6</span><span class="exp-badge exp-fail">否 / 未通过</span></div><div class="exp-hyp">挑战门槛应否给 edge 加上限（只投 1.5~3pp，剔除 &gt;3pp 的&quot;过度自信&quot;档）</div><div class="exp-meta">指标: 配对兑现差（实际命中率 − 市场隐含） · 样本: 账本 1018 条可配对 / B档n=156 / C · 判定: 2026-10-21</div><div class="exp-res">否 —— 不显著，且时间上不稳定。整体看 B(1.5~3pp) 兑现 +2.32pp vs C(≥3pp) −4.23pp，差 +6.55pp 似有利；但 Welch t=+1.13、Bootstrap 95%CI [−…</div></div><div class="exp-card"><div class="exp-top"><span class="exp-id">E7</span><span class="exp-badge exp-fail">否 / 未通过</span></div><div class="exp-hyp">rho 自进化（每轮 RhoFitter 写回 config）能否改善预测；CI 未提交该写回是否为缺陷</div><div class="exp-meta">指标: 配对 ΔBrier（用账本 home_xg/away_xg 重算） · 样本: 1135 条可重算样本 · 判定: 2026-10-21</div><div class="exp-res">无实质收益：维持现状，且「CI 不提交」是有意的好状态。明细：① 现值 −0.0748 vs 当日拟合 −0.0734，ΔBrier=−0.000011，配对 t=−0.93（不显著）；② 网格扫 rho∈[−0.12,…</div></div><div class="exp-card"><div class="exp-top"><span class="exp-id">E8</span><span class="exp-badge exp-pass">已通过</span></div><div class="exp-hyp">挑战闸门的量纲绑错了：`edge`（P−market_fair，与赔率无关）实测不可达，换成 **`ev_site`（P×站点结算价−1 ≥ 2%）**…</div><div class="exp-meta">指标: 站点价口径的实际 ROI：命中率 vs 打平所需命中率 Σ(1/o_ · 样本: 计划 n≥60 注（周配额 28，约 3–4 周） · 判定: 2026-11-22 或满 60 注</div><div class="exp-res">进行中（2026-10-22 开启）。前置实测：7 场未开赛对照 edge 全负（中位 −0.99pp，最大 −0.23pp），同一批站点价 EV 有 5/7 ≥0、2 场 ≥+2%（最高 +6.9%）；站点/体彩首选方…</div></div><div class="exp-card"><div class="exp-top"><span class="exp-id">E9</span><span class="exp-badge exp-blocked">阻塞</span></div><div class="exp-hyp">NJStats **侧挂**特征（开盘去水 + 主客主场/客场 ppg）能否改善模型层，而不仅是&quot;接上了&quot;</div><div class="exp-meta">指标: LGBM shadow holdout 上的配对 ΔBrier（含侧 · 样本: 可评门槛：我方预测场次中侧挂覆盖 ≥30%，且可配对 · 判定: 2026-12-31 或达标（先到为</div><div class="exp-res">阻塞（2026-10-22 标记）：接线已完成（`engine/sources/njstats_side.py` + LGBM side 列），但采集在 2026-10-14 后停止（njstats_features 试…</div></div><div class="exp-card"><div class="exp-top"><span class="exp-id">E10</span><span class="exp-badge exp-pass">已通过</span></div><div class="exp-hyp">旧筛「体彩价 ≥1.60」在 `ev_site` 口径下会系统性偏掉抽样（站点价对体彩价中位溢价 11.6%，低价热门换到站点价正好落进正 EV 区）—…</div><div class="exp-meta">指标: 低赔档（体彩&lt;1.60）实际 ROI：命中率 vs 打平所需命中率  · 样本: 计划 n≥60 注 · 判定: 2026-11-22 或满 60 注</div><div class="exp-res">终判失败（2026-11-16 按「先到为准」满 60 注到期；2026-10-22 开启）。用户口头称 E9，但登记表 E9 已被 NJStats 侧挂实验占用，按「实验 ID 不重用」登记为 E10。前置实测：10-…</div></div><div class="exp-card"><div class="exp-top"><span class="exp-id">E11</span><span class="exp-badge exp-active">进行中</span></div><div class="exp-hyp">把 `fusion.model_weight` 从 0.05 归零能否改善融合 Brier（单变量、生产后处理开关）</div><div class="exp-meta">指标: val 段配对 ΔBrier（w0 − w5） · 样本: 已跑 810 场 v2 洁净；确认性判定需 n≥8, · 判定: 2027-06-30 或 n≥8,3</div><div class="exp-res">观察中，暂不归零。810 场上 Δ=−0.0003（95%CI [−0.0013,+0.0006]，t=0.73），val Δ=−0.0004（t=0.43），但 argmax 命中率 57.0%→56.7%（val 5…</div></div><div class="exp-card"><div class="exp-top"><span class="exp-id">E12</span><span class="exp-badge exp-pass">已通过</span></div><div class="exp-hyp">跨联赛/洲际杯赛等级 Elo 偏移（`cross_league_elo_adjustment` + `infer_domestic_leagues` 冷…</div><div class="exp-meta">指标: 跨联赛/杯赛子集与全量 `model_raw` 配对 ΔBrier（ · 样本: 回放 n=1,682（跨联赛 n=77）；前瞻确认  · 判定: 2027-03-31 或满 100 </div><div class="exp-res">回放显著通过，已上线并进入前瞻验证（2026-12-01 开启）。回放实证（实盘 `team_ratings.json` + 465 队推断国内联赛，保守下界）：全量 n=1,682 Brier `0.54819 → 0…</div></div><div class="exp-card"><div class="exp-top"><span class="exp-id">E13</span><span class="exp-badge exp-fail">否 / 未通过</span></div><div class="exp-hyp">显式 Pinnacle（`companyId=9`）T-120m 临场收盘采集 + Shin (1993) 去水能否提供优于体彩 `market_fai…</div><div class="exp-meta">指标: 配对 ΔBrier（Pinnacle 临场 Shin 去水 vs 体 · 样本: n≥200 场含显式 Pinnacle 临场收盘（T · 判定: 2027-03-31 或满 200 </div><div class="exp-res">采集中（`sharp_prior.enabled=false` 保持关闭，2026-12-01 预登记）。前置实证（`scripts/eval_e12_cross_league.py`，旧 `odds_series` 高…</div></div></div></div></details>
 
   <div class="section-title">数据覆盖率（全量预测）</div>
   <div class="card"><table>
@@ -372,17 +281,5 @@ tr:last-child td { border-bottom:none; }
     <a href="https://github.com/wlrwx/football-engine">源代码</a>
   </div>
 </div>
-<script>
-document.querySelectorAll('.page-tab-btn').forEach(function(btn) {
-  btn.addEventListener('click', function() {
-    var id = this.getAttribute('data-panel');
-    document.querySelectorAll('.page-tab-btn').forEach(function(b) { b.classList.remove('active'); });
-    this.classList.add('active');
-    document.querySelectorAll('.page-tab-panel').forEach(function(p) { p.classList.remove('active'); });
-    var el = document.getElementById(id);
-    if (el) el.classList.add('active');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  });
-});
-</script>
+<script defer src="assets/track.cd4dd17540.js"></script>
 </body></html>
