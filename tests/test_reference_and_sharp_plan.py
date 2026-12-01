@@ -1,9 +1,6 @@
 """Tests for two-track betting/parlay plan (Sharp Pinnacle EV + low-drag reference plan) and footer build stamp."""
 from __future__ import annotations
 
-import json
-from pathlib import Path
-
 from engine.build_site import _parlay_section, _site_build_stamp, _ticket_section
 from engine.strategy.reference_plan import (
     build_reference_plan,
