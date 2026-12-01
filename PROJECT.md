@@ -19,7 +19,7 @@
 >        (t=-2.17)，跨联赛子集 `0.57318→0.56146`（**Δ=-0.01172, t=-2.22**）；`use_soft_xg_cap` 无增益（t=+0.05）维持关闭。
 >      - 启用 `config/prediction.json["prediction"]["use_cross_league_offset"]=true`，并在 `docs/EXPERIMENTS.md`
 >        预登记 E12（前瞻 100 场验证）与 E13（Pinnacle 临场收盘满 200 场达标后再开 `sharp_prior.enabled`）。
-> 下一步: 等 GitHub Actions `daily-forecast` / `closing-odds-capture` 自动构建上线 Workbench 2.0 并积累显式 Pinnacle 临场收盘样本，定期跑 `scripts/eval_e12_cross_league.py` 跟踪 E12/E13 前瞻进度。
+> 下一步: 同步修补 `build_site.py:2030` 焦点雷达白话文案（展开全玩法具体选项/赔率/概率与准确的单关规则标注）并触发云端构建上线。
 >   下一步：合入 PR #142；待显式 Pinnacle 临场快照与 `domestic_league` 积累后，在 `docs/EXPERIMENTS.md`
 >      预登记 E12（跨联赛偏移+平滑 xG 饱和）与 E13（Pinnacle Shin 尖锐先验）。
 > 状态: doing　更新: 2026-11-28（站点品牌统一为“足球预测”）

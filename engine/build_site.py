@@ -2027,6 +2027,30 @@ def _brief_handicap(p):
     return f'<span class="hcap-label">让{sign}{hcap:g} {label}{prob:.0%}</span>'
 
 
+def _format_play_outcome(play, sel):
+    """将全玩法选项转成一眼能看懂的中文标签（如 0球 / 1-0 / 胜胜）。"""
+    if sel is None:
+        return ""
+    if play == "ttg":
+        try:
+            g = int(sel)
+            return "7+球" if g >= 7 else f"{g}球"
+        except (TypeError, ValueError):
+            return str(sel)
+    if play == "crs":
+        if isinstance(sel, (tuple, list)) and len(sel) >= 2:
+            return f"{sel[0]}-{sel[1]}"
+        return str(sel)
+    if play == "hafu":
+        _hafu_cn = {
+            "HH": "胜胜", "HD": "胜平", "HA": "胜负",
+            "DH": "平胜", "DD": "平平", "DA": "平负",
+            "AH": "负胜", "AD": "负平", "AA": "负负",
+        }
+        return _hafu_cn.get(str(sel).upper(), str(sel))
+    return str(sel)
+
+
 def _best_match_ev(p):
     """提取单场跨玩法（胜平负 / 让球 / 全玩法）最佳正EV信息: (edge, label, odd_str)"""
     candidates = []
@@ -2058,11 +2082,37 @@ def _best_match_ev(p):
                 candidates.append((float(ev), f"让{sign}{hcap:g}·{lbl}", f"@{odd:.2f}" if odd and odd > 1.0 else ""))
 
     _pev = p.get("play_ev") or {}
-    if isinstance(_pev, dict):
+    if isinstance(_pev, dict) and _pev:
         _pnames = {"ttg": "总进球", "crs": "比分", "hafu": "半全场"}
+        _play_detail = {}
+        try:
+            from engine.strategy.multi_play_ev import evaluate_all_plays
+            for _pr in evaluate_all_plays(p):
+                if _pr.best_sel is not None:
+                    _sel_txt = _format_play_outcome(_pr.play, _pr.best_sel)
+                    _sel_odd = (_pr.odds or {}).get(_pr.best_sel)
+                    _sel_prob = (_pr.probs or {}).get(_pr.best_sel)
+                    _play_detail[_pr.play] = (_sel_txt, _sel_odd, _sel_prob)
+        except Exception:
+            _play_detail = {}
         for k, ev in _pev.items():
             if isinstance(ev, (int, float)) and 0.01 < ev <= 0.35:
-                candidates.append((float(ev), _pnames.get(k, str(k)), "全玩法"))
+                pname = _pnames.get(k, str(k))
+                det = _play_detail.get(k)
+                if det and det[0]:
+                    _sel_txt, _sel_odd, _sel_prob = det
+                    _lbl_full = f"{pname}·{_sel_txt}"
+                    _parts = []
+                    if _sel_odd and _sel_odd > 1.0:
+                        _parts.append(f"@{float(_sel_odd):.2f}")
+                    if _sel_prob and _sel_prob > 0:
+                        _p_tag = f"概率{float(_sel_prob):.1%}" if float(_sel_prob) < 0.1 else f"概率{float(_sel_prob):.0%}"
+                        if float(_sel_prob) < 0.15:
+                            _p_tag += "·博冷高赔"
+                        _parts.append(f"({_p_tag})")
+                    candidates.append((float(ev), _lbl_full, " ".join(_parts)))
+                else:
+                    candidates.append((float(ev), pname, ""))
 
     if not candidates:
         return (0.0, "", "")
@@ -2096,10 +2146,10 @@ def _sporttery_focus_bar(predictions, results_map=None):
             tags.append("平局预警")
         if p.get("prob_band_60_risk"):
             score += 2
-            tags.append("60%+反向风险")
+            tags.append("热门易爆冷(60%+段)")
         if p.get("prob_band_5060"):
             score += 1
-            tags.append("50-60%盲点")
+            tags.append("胜负胶着(50-60%段)")
         if (p.get("freshness") or {}).get("risk") in ("watch", "alert"):
             score += 1
             tags.append("新鲜度告警")
@@ -2148,9 +2198,16 @@ def _sporttery_focus_bar(predictions, results_map=None):
         best_ev_mid = _ep.get("match_id")
         _ejc = _esc(_jc_no(best_ev_mid or ""))
         _etm = _esc(f"{_ep.get('home_team', '')} vs {_ep.get('away_team', '')}")
-        _ev_single = "单关" if (_ep.get("had_single") or _ep.get("hhad_single")) else "串关"
+        # 体彩规则：总进球/比分/半全场天然支持单关；胜平负看 had_single，让球看 hhad_single
+        if _lbl.startswith(("总进球", "比分", "半全场")):
+            _ev_single = "可单关"
+        elif _lbl.startswith("让"):
+            _ev_single = "可单关" if _ep.get("hhad_single") else "需2场起串"
+        else:
+            _ev_single = "可单关" if _ep.get("had_single") else "需2场起串"
+        _os_part = f" {_esc(_os)}" if _os else ""
         ev_main = f"{_ejc} · {_etm}"
-        ev_sub = f"{_esc(_lbl)} {_os} · EV {_ev:+.0%} · {_ev_single}"
+        ev_sub = f"{_esc(_lbl)}{_os_part} · 期望收益 {_ev:+.0%} · {_ev_single}"
     else:
         ev_main = "今日暂无显著正 EV"
         ev_sub = "不强行凑单 · 可仅观察低损稳胆或休战"
@@ -2179,7 +2236,7 @@ def _sporttery_focus_bar(predictions, results_map=None):
         _sjc = _esc(_jc_no(steady_mid or ""))
         _stm = _esc(f"{_sp.get('home_team', '')} vs {_sp.get('away_team', '')}")
         _sodd = f" @{_stop[3]:.2f}" if _stop[3] and _stop[3] > 1.0 else ""
-        _ssingle = "单关" if _sp.get("had_single") else "串关胆材"
+        _ssingle = "可单关" if _sp.get("had_single") else "适合做稳胆（需配1场）"
         st_main = f"{_sjc} · {_stm}"
         st_sub = f"{_stop[1]} {_stop[2]:.0%}{_sodd} · {_ssingle}"
     else:
