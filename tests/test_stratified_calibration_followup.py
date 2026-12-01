@@ -235,10 +235,27 @@ class TestMarketBreakdown:
         assert mb["overall_excess"]["n"] == 4
         v = mb["layers"]["联赛:意甲"]
         assert set(v) == {"own", "excess", "market"}
+        # 三列必须同一分母，否则「我方/市场/差」不是同一批比赛
+        assert v["own"]["n"] == v["excess"]["n"] == v["market"]["n"]
         # 我方高估 0.6 vs 命中 1.0 => -0.4；市场同选向 0.4 => -0.6；差 = +0.2 = excess
         assert abs(v["own"]["calib_gap"] - (-0.4)) < 1e-12
         assert abs(v["market"]["calib_gap_market"] - (-0.6)) < 1e-12
         assert abs(v["excess"]["mean"] - 0.2) < 1e-12
+
+
+    def test_rows_missing_final_prob_excluded_from_all_three(self):
+        rows = [_row(mid=f"a{i}", league="意甲", final=(0.60, 0.2, 0.2), best=0,
+                     actual=0, hit=True, market=(0.40, 0.2, 0.4)) for i in range(3)]
+        broken = _row(mid="nofinal", league="意甲", best=0, actual=0, hit=True,
+                      market=(0.40, 0.2, 0.4))
+        broken["final_prob"] = None
+        rows.append(broken)
+        A = {"by_tier": sc.stratify(rows, lambda r: r.get("tier")),
+             "by_side": sc.stratify(rows, lambda r: r.get("side")),
+             "by_league": sc.stratify(rows, lambda r: r.get("league") or None)}
+        v = fu.market_breakdown(rows, A)["layers"]["联赛:意甲"]
+        # 缺 final_prob 的行必须同时从三列里剔掉，分母保持相等
+        assert v["own"]["n"] == v["excess"]["n"] == v["market"]["n"] == 3
 
 
 class TestSignReplication:

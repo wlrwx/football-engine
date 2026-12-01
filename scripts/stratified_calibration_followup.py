@@ -289,13 +289,14 @@ def market_breakdown(rows: list[dict], A: dict) -> dict:
                    if (r.get("tier") if key == "by_tier" else
                        r.get("side") if key == "by_side" else
                        (r.get("league") or None)) == k]
-            # 三列必须同一分母：只取有 market_fair 的行，否则「我方/市场/差」不可比
-            comp = [r for r in sub if r.get("market_fair")
+            # 三列必须同一分母：只取同时有 market_fair 与 final_prob 的行，
+            # 否则「我方 / 市场 / 差」不是同一批比赛的对比。
+            comp = [r for r in sub if r.get("market_fair") and r.get("final_prob")
                     and r.get("best_selection") in (0, 1, 2)]
             layers[f"{name}:{k}"] = {
                 "own": sc.stratum_metrics(comp),
-                "excess": market_excess(sub),
-                "market": market_calib(sub),
+                "excess": market_excess(comp),
+                "market": market_calib(comp),
             }
     return {"overall_excess": market_excess(rows),
             "overall_market": market_calib(rows),
