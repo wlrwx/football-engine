@@ -496,9 +496,24 @@ def run_daily_pipeline(target_date: date, predict_only: bool = False):
             if _po_vals and all(o > 1.0 for o in _po_vals):
                 market_odds = _po_vals
 
+        # 跨联赛/洲际杯赛等级偏移（默认开关关闭，待 E12 消融裁决后启用）
+        _pred_home = home_rating
+        _pred_away = away_rating
+        if pred_cfg.get("prediction", {}).get("use_cross_league_offset", False):
+            from dataclasses import replace as _dc_replace
+            from engine.prediction.league_strength import cross_league_elo_adjustment
+            _cl_adj = cross_league_elo_adjustment(
+                home_rating.domestic_league,
+                away_rating.domestic_league,
+                _canon_league(fixture.competition),
+            )
+            if abs(_cl_adj) > 1e-6:
+                _pred_home = _dc_replace(home_rating, elo=home_rating.elo + 0.5 * _cl_adj)
+                _pred_away = _dc_replace(away_rating, elo=away_rating.elo - 0.5 * _cl_adj)
+
         pred = model.predict(
-            home=home_rating,
-            away=away_rating,
+            home=_pred_home,
+            away=_pred_away,
             market_odds=market_odds,
             handicap=fixture.handicap,
         )
@@ -593,7 +608,12 @@ def run_daily_pipeline(target_date: date, predict_only: bool = False):
         # （训练用落盘的模型 xG，服务用 DJYY fixture xG）。这里只取一次、
         # 随预测落盘，训练侧原样回放，保证两端逐位同参。
         _lg_goals, _lg_home_win = league_stats(fixture.competition)
-        from engine.prediction.cross_market import _parse_pinnacle_1x2, extract_cross_market_features
+        from engine.prediction.cross_market import (
+            _parse_pinnacle_1x2,
+            extract_cross_market_features,
+            sina_to_cross_market_inputs,
+        )
+        from engine.odds_series import load_series as _load_odds_series
         _djyy_ctx = djyy_data.get("context") or {}
         _pin_ref = djyy_data.get("pinnacle_odds")
         if _parse_pinnacle_1x2(_pin_ref) is None and _djyy_ssr.get("home_odds_djyy"):
@@ -602,13 +622,28 @@ def run_daily_pipeline(target_date: date, predict_only: bool = False):
                 _djyy_ssr.get("draw_odds_djyy"),
                 _djyy_ssr.get("away_odds_djyy"),
             )
+        _open_mov = _djyy_ctx.get("opening_movement")
+        # 参考盘覆盖扩源（Phase 3）：DJYY 缺失时，用新浪参考盘（Pinnacle/Bet365 + 亚盘 + 大小球 + 时序轨迹）补齐
+        if not _open_mov or _parse_pinnacle_1x2(_pin_ref) is None:
+            _sina_om, _sina_ref_1x2 = sina_to_cross_market_inputs(
+                _sina_match,
+                _load_odds_series(fixture.match_id),
+            )
+            if not _open_mov and _sina_om:
+                _open_mov = _sina_om
+            elif isinstance(_open_mov, dict) and _sina_om:
+                _merged_om = dict(_sina_om)
+                _merged_om.update({k: v for k, v in _open_mov.items() if v})
+                _open_mov = _merged_om
+            if _parse_pinnacle_1x2(_pin_ref) is None and _sina_ref_1x2 is not None:
+                _pin_ref = _sina_ref_1x2
         _lineup_ref = {
             "home_starting_attackers": _djyy_ctx.get("home_starting_attackers"),
             "away_starting_attackers": _djyy_ctx.get("away_starting_attackers"),
             "injuries": djyy_data.get("injuries"),
         }
         _cross_market = extract_cross_market_features(
-            opening_movement=_djyy_ctx.get("opening_movement"),
+            opening_movement=_open_mov,
             pinnacle_odds=_pin_ref,
             lineup_info=_lineup_ref,
             rho=dc_cfg.rho,

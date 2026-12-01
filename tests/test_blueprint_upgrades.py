@@ -245,3 +245,62 @@ def test_site_v2_svg_visuals_workbench_and_incremental_build(tmp_path, monkeypat
     st = json.loads((web_dir / "report-status.json").read_text(encoding="utf-8"))
     assert st["rebuilt_pages"] == 1
     assert st["skipped_pages"] == 2
+
+
+def test_phase3_sina_reference_cross_market_and_pinnacle_snapshot():
+    from engine.prediction.cross_market import (
+        extract_cross_market_features,
+        parse_handicap_line_str,
+        sina_to_cross_market_inputs,
+    )
+    from scripts.fetch_sina_odds import extract_odds_snapshot
+
+    assert parse_handicap_line_str("+0/0.5") == pytest.approx(0.25)
+    assert parse_handicap_line_str("-0.5/1") == pytest.approx(-0.75)
+    assert parse_handicap_line_str("2.5/3") == pytest.approx(2.75)
+    assert parse_handicap_line_str("0") == pytest.approx(0.0)
+
+    snap = extract_odds_snapshot(
+        match={"matchId": "999", "matchNo": "周二001", "team1": "A", "team2": "B", "league": "英超"},
+        euro=[
+            {"companyId": "7", "companyName": "Bet365", "o1Ini": "2.10", "o2Ini": "3.40", "o3Ini": "3.40", "o1New": "2.00", "o2New": "3.50", "o3New": "3.60"},
+            {"companyId": "9", "companyName": "平博", "o1Ini": "2.15", "o2Ini": "3.45", "o3Ini": "3.55", "o1New": "1.95", "o2New": "3.60", "o3New": "3.90"},
+        ],
+        asia=[{"companyName": "Bet365", "o1Ini": "1.92", "o3IniStr": "-0.5", "o2Ini": "1.94", "o1New": "1.86", "o3NewStr": "-0.5", "o2New": "2.00"}],
+        totals=[{"companyName": "Bet365", "o1Ini": "1.90", "o3IniStr": "2.5/3", "o2Ini": "1.96", "o1New": "1.82", "o3NewStr": "2.5/3", "o2New": "2.04"}],
+        changes=[],
+    )
+    assert snap["pinnacle"]["current"]["home"] == pytest.approx(1.95)
+
+    om, ref = sina_to_cross_market_inputs(snap)
+    assert ref == pytest.approx((1.95, 3.60, 3.90))
+    cm = extract_cross_market_features(opening_movement=om, pinnacle_odds=ref)
+    assert cm["cross_market_missing"] == 0.0
+    assert cm["pin_implied_home"] > 0.45
+    assert cm["pin_move_home"] > 0.03
+    assert cm["pin_total_xg"] > 2.0
+
+    # 回退：仅用 odds_series 快照列表也能恢复完整参考特征
+    series_rows = [
+        {"euro": {"home": 2.43, "draw": 3.73, "away": 2.23}, "asia": {"home": 1.67, "handicap": "+0/0.5", "away": 2.0}, "totals": {"over": 2.3, "line": "3.5", "under": 1.57}},
+        {"euro": {"home": 3.17, "draw": 3.75, "away": 1.85}, "asia": {"home": 1.85, "handicap": "+0.5", "away": 1.85}, "totals": {"over": 2.2, "line": "3.5", "under": 1.62}},
+    ]
+    om_s, ref_s = sina_to_cross_market_inputs(None, series_rows)
+    cm_s = extract_cross_market_features(opening_movement=om_s, pinnacle_odds=ref_s)
+    assert cm_s["cross_market_missing"] == 0.0
+    assert cm_s["pin_move_away"] > 0.05
+    assert cm_s["pin_total_xg"] > 2.5
+
+
+def test_elo_updater_records_domestic_league_only_for_domestic_comps(tmp_path):
+    from engine.learning.elo_updater import EloUpdater
+
+    eu = EloUpdater(tmp_path / "ratings.json")
+    eu.update("上海海港", "山东泰山", 2, 0, competition="中超")
+    assert eu.get_rating("上海海港").domestic_league == "中超"
+    # 踢亚冠不会把 domestic_league 覆盖成杯赛名
+    eu.update("浦项制铁", "上海海港", 1, 1, competition="亚冠精英")
+    assert eu.get_rating("上海海港").domestic_league == "中超"
+    eu.save()
+    eu2 = EloUpdater(tmp_path / "ratings.json")
+    assert eu2.get_rating("上海海港").domestic_league == "中超"

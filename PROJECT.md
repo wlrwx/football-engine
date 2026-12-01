@@ -17,9 +17,24 @@
 >      被后声明样式覆盖 Bug + 暗黑模式 + 串关计算器 2.0 含 `M串N`/Dutching/本地票夹自动判奖）与
 >      `engine/site/svg_charts.py`（融合归因瀑布图/赔率 SVG 走势微图/5×5 可点选热力图/Track Record 累计
 >      ΔBrier 与校准曲线/预注册实验看板）；`engine/build_site.py:82` 改为近 7 天增量构建（`--full` 可全量重刷）。
->   下一步：若拟正式启用 `use_soft_xg_cap` / 跨联赛偏移 / `sharp_prior`，须先按规则在 `docs/EXPERIMENTS.md`
->      预登记 E12/E13 并经 `ablation_replay.py` 配对裁决；合并前注意 `pr_guard.py` 对 `engine/strategy/` 的
->      「拔除影响评估」要求。
+>   ④ Phase 3 采集纠偏、参考盘扩源与实证回放（同分支 PR #142 追加）：
+>      - 修复 `scripts/fetch_sina_odds.py:257-360` 三处暗伤：① `_now_ts` 在 GitHub Actions(UTC) 误写 UTC 致与
+>        北京时间 `match_time` 差 8h（`closing_coverage` 被误压至 3.76%），统一改用 `beijing_now()`；② 多日循环
+>        `all_odds`/`output_dir` 串写；③ 显式保存 Pinnacle(`companyId=9`) 并新增 `--closing-window-min` 临场
+>        靶向模式与 `.github/workflows/closing-odds-capture.yml`。
+>      - `engine/prediction/cross_market.py:216` 新增 `sina_to_cross_market_inputs()` 接入 `engine/main.py:608`，
+>        近 14 天 168 场 `cross_market` 覆盖率 **28.6% → 100.0%**（含亚盘+大小球反推 xG 97.6%）。
+>      - `TeamRating`/`EloUpdater` 新增 `domestic_league` 持久化，`engine/main.py:501` 接线跨联赛偏移开关
+>        `use_cross_league_offset=False`。
+>      - **近 60 天配对回放实证**：① 统一后验 `11×11` 让球矩阵（n=813）Brier **0.7173 → 0.6443**
+>        （**Δ=-0.0730, t=-5.99** 极显著）；② 历史 `odds_series`（仅含高水 Bet365 + 比例去水，n=777）Brier
+>        0.5640 vs 竞彩 0.5605（t=+1.09），直接跨盘 EV（n=362, 均赔 4.81）ROI -12.06% → **继续保持
+>        `sharp_prior.enabled=false`**，待新采显式 Pinnacle 临场收盘样本攒齐后再开实验裁决。
+>   ⑤ 本地自动化清理：已停删 Hermes 中 4 个旧版 `world-cup-predictor` 遗留定时任务（备份至
+>      `~/.hermes/cron/jobs.json.bak-20261201`）与 Qoder 中 2 个已暂停的旧任务，仅保留 `launchd com.football.duty`
+>      与 Qoder 每日只读 `竞彩运维分诊`。
+>   下一步：合入 PR #142；待显式 Pinnacle 临场快照与 `domestic_league` 积累后，在 `docs/EXPERIMENTS.md`
+>      预登记 E12（跨联赛偏移+平滑 xG 饱和）与 E13（Pinnacle Shin 尖锐先验）。
 > 状态: doing　更新: 2026-11-28（站点品牌统一为“足球预测”）
 > 本轮(11-28, 自动化 agent): 用户希望弱化“精彩分析”类宣传感，主品牌改为“足球预测”。已同步每日页
 >           title/H1、Track Record title、首页全量入口与返回链接；保留页脚“竞彩足球概率分析系统/仅供研究”

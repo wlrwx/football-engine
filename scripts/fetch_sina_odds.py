@@ -144,6 +144,27 @@ def extract_odds_snapshot(match: dict, euro: list, asia: list, totals: list, cha
                 "away": round(ini["away"] / cur["away"], 3) if cur["away"] > 0 else 1.0,
             }
 
+    # 显式保留尖锐参考庄家 Pinnacle (id=9 / 平博) 初盘与即时赔率，不再因 Bet365 存在而丢弃
+    if not pinnacle:
+        pinnacle = next(
+            (c for c in euro if "平博" in str(c.get("companyName", "")) or "pinnacle" in str(c.get("companyName", "")).lower()),
+            None,
+        )
+    if pinnacle:
+        result["pinnacle"] = {
+            "company": pinnacle.get("companyName", "Pinnacle"),
+            "initial": {
+                "home": float(pinnacle.get("o1Ini") or 0),
+                "draw": float(pinnacle.get("o2Ini") or 0),
+                "away": float(pinnacle.get("o3Ini") or 0),
+            },
+            "current": {
+                "home": float(pinnacle.get("o1New") or 0),
+                "draw": float(pinnacle.get("o2New") or 0),
+                "away": float(pinnacle.get("o3New") or 0),
+            },
+        }
+
     # 所有公司的赔率摘要
     result["all_euro"] = []
     for c in euro:
@@ -207,6 +228,10 @@ def main():
              "导致只有 8.1%% 的场次有开赛前 2 小时内的快照 —— "
              "我们记的『收盘价』大多不是收盘价。",
     )
+    parser.add_argument(
+        "--closing-window-min", type=int, default=0,
+        help="临场靶向模式：>0 时仅抓取距当前北京时间 [0, N] 分钟内即将开赛的场次，大幅提速收盘价采集",
+    )
     args = parser.parse_args()
 
     if args.date:
@@ -229,12 +254,21 @@ def main():
         if n > 1:
             print(f"[fetch_sina_odds] 抓取窗口扩到 {n} 天: {dates}")
 
-    output_dir = Path(args.output_dir) if args.output_dir else None
+    base_output_dir = Path(args.output_dir) if args.output_dir else None
+    closing_win = max(0, int(getattr(args, "closing_window_min", 0) or 0))
 
-    print(f"[fetch_sina_odds] Fetching odds for {len(dates)} date(s)...")
+    try:
+        sys.path.insert(0, str(ROOT))
+        from engine.beijing_time import beijing_now
+        _bj_now = beijing_now().replace(tzinfo=None)
+    except Exception:
+        _bj_now = datetime.utcnow() + timedelta(hours=8)
 
-    all_odds = []  # 2026-10-02 修复: 空日期(如国庆假期无在售场次)时此变量从未赋值, 尾部打印 UnboundLocalError
+    print(f"[fetch_sina_odds] Fetching odds for {len(dates)} date(s) (closing_win={closing_win}m)...")
+
+    total_saved = 0
     for date_str in dates:
+        day_odds = []
         print(f"  → fetching {date_str}...")
         matches = fetch_match_list(date_str)
         if not matches:
@@ -250,12 +284,21 @@ def main():
             "日职", "日乙", "K联赛", "K2联赛", "澳超",
             "美职联", "巴甲", "阿甲", "智利甲", "哥伦甲", "墨甲", "墨西甲",
             "瑞典超", "挪超", "芬超", "丹超", "冰岛超",
-            "欧冠", "欧联", "欧协联", "欧罗巴", "世预赛", "欧预赛",
+            "欧冠", "欧联", "欧协联", "欧罗巴", "世预赛", "欧预赛", "亚精英", "亚冠",
             "中超", "韩K", "瑞典", "挪威", "芬兰", "丹麦",
         }
         filtered = []
         for m in matches:
             league = m.get("league", "")
+            if closing_win > 0:
+                mt_raw = str(m.get("matchTimeFormat") or "").strip()
+                try:
+                    mt_dt = datetime.strptime(mt_raw[:16], "%Y-%m-%d %H:%M")
+                    diff_min = (mt_dt - _bj_now).total_seconds() / 60.0
+                    if not (-5.0 <= diff_min <= float(closing_win)):
+                        continue
+                except Exception:
+                    continue
             # 竞彩联赛或有大赔率的比赛
             if any(lg in league for lg in competitive_leagues):
                 filtered.append(m)
@@ -265,6 +308,8 @@ def main():
 
         print(f"    {len(filtered)} matches after filtering")
         matches = filtered
+        if not matches:
+            continue
 
         import concurrent.futures
 
@@ -292,31 +337,34 @@ def main():
             for i, future in enumerate(concurrent.futures.as_completed(futures)):
                 result = future.result()
                 if result:
-                    all_odds.append(result)
+                    day_odds.append(result)
                 if (i + 1) % 20 == 0:
                     print(f"    ... {i+1}/{len(matches)}")
 
-        # 保存
-        if output_dir is None:
-            output_dir = ROOT / "data" / "daily" / date_str
-        output_dir.mkdir(parents=True, exist_ok=True)
+        # 保存当日 odds_sina.json（仅全量模式覆写，临场靶向模式不覆盖完整日表）
+        day_out_dir = base_output_dir if base_output_dir is not None else (ROOT / "data" / "daily" / date_str)
+        if closing_win == 0:
+            day_out_dir.mkdir(parents=True, exist_ok=True)
+            output_file = day_out_dir / "odds_sina.json"
+            output_file.write_text(json.dumps(day_odds, ensure_ascii=False, indent=2), encoding="utf-8")
+            print(f"  ✓ {date_str}: {len(day_odds)} matches with odds → {output_file}")
 
-        output_file = output_dir / "odds_sina.json"
-        output_file.write_text(json.dumps(all_odds, ensure_ascii=False, indent=2), encoding="utf-8")
-        print(f"  ✓ {date_str}: {len(all_odds)} matches with odds → {output_file}")
-
-        # 时间序列累积（2026-08-05 盘口系统修复）：每次抓取把当前快照追加到
-        # data/state/odds_series/<match_id>.jsonl，形成系统自己的水位时间序列。
-        # 此前 odds_history 只靠接口自带快照，系统没有累积 → realtime 监控是死代码。
-        # 30 分钟粒度 × 多次 run 累积后，可算"赛前资金流斜率"而非单次 initial→current。
+        # 时间序列累积：统一使用北京时间（2026-12-01 修复 UTC runner 与 match_time 差 8 小时
+        # 导致 odds_series_coverage 误判 closing_coverage 仅 3.76% 的时区错位 Bug）。
         _series_dir = ROOT / "data" / "state" / "odds_series"
         _series_dir.mkdir(parents=True, exist_ok=True)
-        _now_ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        for snap in all_odds:
+        try:
+            from engine.beijing_time import beijing_now as _bjn
+            _now_ts = _bjn().strftime("%Y-%m-%d %H:%M:%S")
+        except Exception:
+            _now_ts = (datetime.utcnow() + timedelta(hours=8)).strftime("%Y-%m-%d %H:%M:%S")
+
+        for snap in day_odds:
             _mid = snap.get("match_id", "")
             _cur = snap.get("euro", {}).get("current", {})
             if not _mid or not _cur.get("home"):
                 continue
+            _pin_cur = (snap.get("pinnacle") or {}).get("current")
             _rec = {
                 "ts": _now_ts,
                 "match_no": snap.get("match_no", ""),
@@ -325,11 +373,10 @@ def main():
                 "league": snap.get("league", ""),
                 "match_time": snap.get("match_time", ""),
                 "euro": {"home": _cur["home"], "draw": _cur.get("draw"), "away": _cur.get("away")},
+                "pinnacle": _pin_cur if (_pin_cur and _pin_cur.get("home")) else None,
                 "asia": snap.get("asia", {}).get("current"),
                 "totals": snap.get("totals", {}).get("current"),
             }
-            # 2026-08-30: 文件名带销售日期前缀, 结构性杜绝跨周同编号场次复用同一文件
-            # （此前 <sina_id>.jsonl 虽然唯一, 但读取端按"周日002"兜底时会命中上周文件）
             _path = _series_dir / f"{date_str}_{_mid}.jsonl"
             _lines = _path.read_text(encoding="utf-8").splitlines() if _path.exists() else []
             if _lines:
@@ -337,8 +384,8 @@ def main():
                     _last = json.loads(_lines[-1])
                     if (_last.get("euro", {}).get("home") == _rec["euro"]["home"]
                             and _last.get("euro", {}).get("draw") == _rec["euro"]["draw"]
-                            and _last.get("euro", {}).get("away") == _rec["euro"]["away"]):
-                        # 水位未变：更新时间戳表示仍在监控，不重复追加
+                            and _last.get("euro", {}).get("away") == _rec["euro"]["away"]
+                            and _last.get("pinnacle") == _rec["pinnacle"]):
                         _lines[-1] = json.dumps(_rec, ensure_ascii=False)
                         _path.write_text("\n".join(_lines) + "\n", encoding="utf-8")
                         continue
@@ -346,9 +393,10 @@ def main():
                     pass
             with open(_path, "a", encoding="utf-8") as _f:
                 _f.write(json.dumps(_rec, ensure_ascii=False) + "\n")
-        print(f"  ✓ 水位时间序列累积: {len(all_odds)} 场已追加 → {_series_dir}")
+        total_saved += len(day_odds)
+        print(f"  ✓ 水位时间序列累积: {len(day_odds)} 场已追加 → {_series_dir}")
 
-    print(f"\n  ✓ Total: {len(all_odds)} matches saved")
+    print(f"\n  ✓ Total: {total_saved} matches saved")
 
 
 if __name__ == "__main__":

@@ -32,6 +32,7 @@ class TeamRating:
     injury: float = 0.0
     rest_days: int = 3
     last_match_date: str | None = None
+    domestic_league: str | None = None
 
 
 @dataclass
