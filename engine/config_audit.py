@@ -51,6 +51,15 @@ KNOWN_UNWIRED = {
         "strict_mode.max_stake":
             "严格模式整块未接线。",
     },
+    "strategy_v3.2.json": {
+        "edge_gates.strict_min_probability_edge": "v3.2 独立看板未实现严格模式。",
+        "edge_gates.strict_min_ev": "v3.2 独立看板未实现严格模式。",
+        "strict_mode.until_samples": "v3.2 独立看板未实现严格模式。",
+        "strict_mode.max_stake": "v3.2 独立看板未实现严格模式。",
+        "league_tier_multipliers.soft_positive_leagues": "软盘口列表仅用于展示，不参与生产选注。",
+        "league_tier_multipliers.soft_multiplier": "软盘口系数仅用于展示，不参与生产选注。",
+        "league_tier_multipliers.blacklist_multiplier": "黑名单系数仅用于展示，生产拦截由 alpha 管线执行。",
+    },
 }
 
 
