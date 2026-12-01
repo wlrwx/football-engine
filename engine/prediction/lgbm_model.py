@@ -202,6 +202,25 @@ class LGBMModel:
         else:
             self._model.save_model(str(self.model_path))
 
+    def _mask_features(self, features: np.ndarray) -> np.ndarray:
+        """按配置屏蔽禁用特征列（按列名定位，防止 DJYY 缺失率泄露）。"""
+        arr = np.asarray(features, dtype=float).copy()
+        n_cols = arr.shape[1] if arr.ndim == 2 else 0
+        if n_cols == 0:
+            return arr
+        use_odds_features = bool(self.config.use_odds_features)
+        if not use_odds_features:
+            for col in ("odds_home_impl", "odds_draw_impl", "odds_away_impl", "odds_overround"):
+                idx = FEATURE_NAMES.index(col)
+                if idx < n_cols:
+                    arr[:, idx] = np.nan
+        if not self.config.use_djyy_features:
+            for col in ("djyy_p_home", "djyy_p_draw", "djyy_p_away", "djyy_missing"):
+                idx = FEATURE_NAMES.index(col)
+                if idx < n_cols:
+                    arr[:, idx] = np.nan
+        return arr
+
     def train(self, features: np.ndarray, labels: np.ndarray,
               eval_features: Optional[np.ndarray] = None,
               eval_labels: Optional[np.ndarray] = None,
@@ -227,6 +246,13 @@ class LGBMModel:
             return
 
         cfg = self.config
+        if cfg.residual_mode and base_probs is None:
+            raise ValueError("residual_mode=True requires base_probs during training.")
+        if cfg.residual_mode and eval_features is not None and eval_base_probs is None:
+            raise ValueError("residual_mode=True requires eval_base_probs when eval_features is provided.")
+
+        X_tr = self._mask_features(features)
+        X_va = self._mask_features(eval_features) if eval_features is not None else None
         n_trees = (
             int(n_estimators_override)
             if n_estimators_override and int(n_estimators_override) > 0
@@ -250,19 +276,19 @@ class LGBMModel:
         }
 
         callbacks = [lgb.log_evaluation(period=0)]  # 静默
-        if eval_features is not None and eval_labels is not None:
+        if X_va is not None and eval_labels is not None:
             callbacks.append(lgb.early_stopping(stopping_rounds=30, verbose=False))
 
         self._model = lgb.LGBMClassifier(**params)
         fit_kwargs: dict = {"callbacks": callbacks}
-        if eval_features is not None:
-            fit_kwargs["eval_set"] = [(eval_features, eval_labels)]
+        if X_va is not None:
+            fit_kwargs["eval_set"] = [(X_va, eval_labels)]
         if cfg.residual_mode and base_probs is not None:
             fit_kwargs["init_score"] = probs_to_init_score(base_probs)
-            if eval_features is not None and eval_base_probs is not None:
+            if X_va is not None and eval_base_probs is not None:
                 fit_kwargs["eval_init_score"] = [probs_to_init_score(eval_base_probs)]
 
-        self._model.fit(features, labels, **fit_kwargs)
+        self._model.fit(X_tr, labels, **fit_kwargs)
         best_it = getattr(self._model, "best_iteration_", None)
         self.best_iteration_ = (
             int(best_it) if isinstance(best_it, (int, np.integer)) and int(best_it) > 0 else None
@@ -281,7 +307,7 @@ class LGBMModel:
 
         Args:
             features: 特征矩阵 (n_samples, n_features)
-            base_probs: 残差模式下的参考先验概率 (n_samples, 3)，缺省均匀先验
+            base_probs: 残差模式下的参考先验概率 (n_samples, 3)，缺失时直接抛出 ValueError
 
         Returns:
             概率矩阵 (n_samples, 3) [主胜, 平局, 客胜]，或 None（模型未训练）
@@ -292,21 +318,25 @@ class LGBMModel:
         if not HAS_LGBM:
             return None
 
-        try:
-            if self.config.residual_mode:
-                raw = self._model.predict(features, raw_score=True)
-                raw = np.asarray(raw, dtype=float).reshape(-1, 3)
-                if base_probs is None:
-                    base = np.full((len(raw), 3), 1.0 / 3.0, dtype=float)
-                else:
-                    base = np.asarray(base_probs, dtype=float).reshape(-1, 3)
-                return _softmax_rows(probs_to_init_score(base) + raw)
+        X = self._mask_features(features)
+        if self.config.residual_mode:
+            if base_probs is None:
+                raise ValueError(
+                    "residual_mode=True requires base_probs for predict_proba; "
+                    "refusing to silently degrade to uniform prior."
+                )
+            base = np.asarray(base_probs, dtype=float).reshape(-1, 3)
+            if len(base) != len(X) or not np.all(np.isfinite(base)):
+                raise ValueError(f"Invalid base_probs shape {base.shape} for {len(X)} rows.")
+            raw = self._model.predict(X, raw_score=True)
+            raw = np.asarray(raw, dtype=float).reshape(-1, 3)
+            return _softmax_rows(probs_to_init_score(base) + raw)
 
+        try:
             if hasattr(self._model, "predict_proba"):
-                return self._model.predict_proba(features)
+                return self._model.predict_proba(X)
             else:
-                # Booster 对象用 predict
-                raw = self._model.predict(features)
+                raw = self._model.predict(X)
                 if raw.ndim == 2:
                     return raw
                 return raw.reshape(-1, 3)

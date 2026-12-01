@@ -98,13 +98,25 @@ def evaluate_handicap_ev(
     if handicap is None or not any(o is not None and o > 1.0 for o in odds.values()):
         return None
 
-    # 模型让球概率（2026-08-14：优先从"校准后"的比分矩阵推导——比分矩阵是
-    # 让球概率的源，先做贝叶斯收缩（score_calibration, shrink=0.4，修正低比分
-    # 系统性偏差）才算"修复"而非"压制"；handicap_home_prob 等是预测时从原始
-    # 矩阵算的，未校准，仅作 top_scores 缺失时的回退）。
-    raw_scores = pred.get("top_scores")
+    # 模型让球概率优先级：
+    # 1) 融合后统一 11×11 后验矩阵导出的精确让球概率（无 Top-8 尾部截断、与 1X2 边际自洽）；
+    # 2) 回退到校准后的 top_scores 推导；
+    # 3) 最终回退到预测落盘的 handicap_*_prob。
     model_probs = None
-    if raw_scores:
+    _post_hdp = pred.get("posterior_handicap_probs")
+    if isinstance(_post_hdp, dict) and all(k in _post_hdp for k in ("home", "draw", "away")):
+        try:
+            _ph = float(_post_hdp["home"])
+            _pd = float(_post_hdp["draw"])
+            _pa = float(_post_hdp["away"])
+            if 0.9 < (_ph + _pd + _pa) <= 1.05:
+                _s = _ph + _pd + _pa
+                model_probs = {"home": _ph / _s, "draw": _pd / _s, "away": _pa / _s}
+        except (TypeError, ValueError):
+            model_probs = None
+
+    raw_scores = pred.get("top_scores")
+    if not model_probs and raw_scores:
         try:
             from engine.learning.score_calibration import calibrate_score_probs
             raw_scores = calibrate_score_probs(raw_scores, _score_prior())

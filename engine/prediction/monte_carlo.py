@@ -151,11 +151,13 @@ class MonteCarloModel(PredictionModel):
             hdp_a = float(np.sum(adjusted < -0.25)) / n
             hdp_d = 1.0 - hdp_h - hdp_a
 
-            # 让球平滑：向正常概率收缩
-            w = self.cfg.handicap_smoothing
-            hdp_h = (1 - w) * hdp_h + w * home_win_prob
-            hdp_d = (1 - w) * hdp_d + w * draw_prob
-            hdp_a = (1 - w) * hdp_a + w * away_win_prob
+            # 让球平滑：仅在平手盘 (handicap == 0) 与 1X2 对齐；
+            # 非零让球线（如 ±1/±2）禁止把不让球 1X2 胜率掺入让球概率（2026-12-01 修复）。
+            if abs(float(handicap)) < 1e-6:
+                w = self.cfg.handicap_smoothing
+                hdp_h = (1 - w) * hdp_h + w * home_win_prob
+                hdp_d = (1 - w) * hdp_d + w * draw_prob
+                hdp_a = (1 - w) * hdp_a + w * away_win_prob
 
         # 比分分布 & 总进球分布
         scores = top_score_predictions(home_goals, away_goals, top_n=8)

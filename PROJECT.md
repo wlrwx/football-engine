@@ -1,6 +1,25 @@
 # PROJECT.md — football-engine（竞彩足球概率引擎）
 
 > [!IMPORTANT] 交接卡（收工必更新；冷启动只读这块）
+> 状态: doing　更新: 2026-12-01（预测数学自洽修复 + 市场隔离清理 + Sporttery Pro Workbench 2.0）
+> 本轮(12-01, feat/prediction-alpha-upgrade):
+>   ① 市场隔离与门禁止血：修复 WIP 分支 `engine/prediction/lgbm_model.py:211` 闸门变量致 `leak_audit_check`
+>      高危告警；移除 `engine/learning/lgbm_shadow.py:194` 与 `engine/main.py:657` 残差基线对目标竞彩
+>      `market_fair` 的泄漏回退（统一改为 Pinnacle→NJStats 开盘→独立 `model_raw`）；恢复 `FusionInput`
+>      服务通道契约（`engine/main.py:725`）；修复 `engine/main.py:780` 算完分布后原地覆写 `pred.home_xg`
+>      的污染（外源 DJYY xG 改落独立字段 `djyy_ssr_xg`）。
+>   ② 多玩法后验自洽与跨联赛地基：新建 `engine/prediction/posterior_matrix.py`（融合后 L-BFGS 反解 11×11
+>      完整 Dixon-Coles 矩阵，解析导出精确让球/总进球/5×5 热力图/双半场卷积半全场）并接入 `engine/main.py:775`
+>      与 `engine/strategy/handicap_ev.py:105`；修复 `engine/prediction/monte_carlo.py:157` 非零让球线把 1X2
+>      直胜掺入让球（`handicap_smoothing=0.274`）的错位；新建 `engine/prediction/league_strength.py`（跨联赛
+>      等级偏移与平滑 tanh xG 饱和，挂 `DixonColesConfig.use_soft_xg_cap=False` 待 E12 消融裁决）。
+>   ③ 站点架构与 Workbench 2.0：抽离 `engine/site/assets.py`（外置内容哈希 CSS/JS + 修复手机端 `@media`
+>      被后声明样式覆盖 Bug + 暗黑模式 + 串关计算器 2.0 含 `M串N`/Dutching/本地票夹自动判奖）与
+>      `engine/site/svg_charts.py`（融合归因瀑布图/赔率 SVG 走势微图/5×5 可点选热力图/Track Record 累计
+>      ΔBrier 与校准曲线/预注册实验看板）；`engine/build_site.py:82` 改为近 7 天增量构建（`--full` 可全量重刷）。
+>   下一步：若拟正式启用 `use_soft_xg_cap` / 跨联赛偏移 / `sharp_prior`，须先按规则在 `docs/EXPERIMENTS.md`
+>      预登记 E12/E13 并经 `ablation_replay.py` 配对裁决；合并前注意 `pr_guard.py` 对 `engine/strategy/` 的
+>      「拔除影响评估」要求。
 > 状态: doing　更新: 2026-11-28（站点品牌统一为“足球预测”）
 > 本轮(11-28, 自动化 agent): 用户希望弱化“精彩分析”类宣传感，主品牌改为“足球预测”。已同步每日页
 >           title/H1、Track Record title、首页全量入口与返回链接；保留页脚“竞彩足球概率分析系统/仅供研究”
