@@ -13,7 +13,11 @@
 """
 from __future__ import annotations
 
+import json
 import math
+import sqlite3
+from collections import Counter, defaultdict
+from pathlib import Path
 
 # 全球主流联赛基础实力等级先验（Elo 偏移点，以英超/欧洲顶级为基准锚）
 LEAGUE_STRENGTH_OFFSET: dict[str, float] = {
@@ -134,3 +138,74 @@ def soft_cap_xg_pair(
     h = max(min_xg, min(max_xg, mid + 0.5 * capped_gap))
     a = max(min_xg, min(max_xg, mid - 0.5 * capped_gap))
     return (round(h, 4), round(a, 4))
+
+
+def infer_domestic_leagues(
+    match_db_path: Path | str | None = None,
+    daily_dir: Path | str | None = None,
+) -> dict[str, str]:
+    """从历史比赛数据库与每日预测归档推断各球队所属主国内联赛（忽略洲际/国内杯赛）。
+
+    用于在 EloUpdater.domestic_league 尚未全量积累完毕前提供冷启动回退，
+    确保跨联赛/杯赛偏移（E12）首日即可覆盖 460+ 支历史常驻球队。
+    """
+    team_counts: dict[str, Counter[str]] = defaultdict(Counter)
+
+    def _record(team: str | None, comp: str | None, weight: int = 1) -> None:
+        t = str(team or "").strip()
+        c = str(comp or "").strip()
+        if not t or not c:
+            return
+        if is_cross_league_competition(c) or league_offset(c) is None:
+            return
+        team_counts[t][c] += max(1, int(weight))
+
+    if match_db_path is not None:
+        db_p = Path(match_db_path)
+        if db_p.exists():
+            con: sqlite3.Connection | None = None
+            try:
+                con = sqlite3.connect(str(db_p))
+                tables = {
+                    r[0]
+                    for r in con.execute(
+                        "SELECT name FROM sqlite_master WHERE type='table'"
+                    ).fetchall()
+                }
+                if "match_history" in tables:
+                    for ht, at, lg in con.execute(
+                        "SELECT home_team, away_team, league FROM match_history"
+                    ):
+                        _record(ht, lg, 1)
+                        _record(at, lg, 1)
+                if "team_season_stats" in tables:
+                    for tn, lg, mp in con.execute(
+                        "SELECT team_name, league, matches_played FROM team_season_stats"
+                    ):
+                        _record(tn, lg, int(mp or 1))
+            except Exception:
+                pass
+            finally:
+                if con is not None:
+                    try:
+                        con.close()
+                    except Exception:
+                        pass
+
+    if daily_dir is not None:
+        d_root = Path(daily_dir)
+        if d_root.exists():
+            for p in sorted(d_root.glob("*/predictions.json")):
+                try:
+                    raw = json.loads(p.read_text(encoding="utf-8"))
+                except Exception:
+                    continue
+                preds = raw.get("predictions", []) if isinstance(raw, dict) else (raw if isinstance(raw, list) else [])
+                for m in preds:
+                    if not isinstance(m, dict):
+                        continue
+                    comp = m.get("competition") or m.get("league")
+                    _record(m.get("home_team"), comp, 1)
+                    _record(m.get("away_team"), comp, 1)
+
+    return {team: counts.most_common(1)[0][0] for team, counts in team_counts.items() if counts}

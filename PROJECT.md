@@ -1,38 +1,25 @@
 # PROJECT.md — football-engine（竞彩足球概率引擎）
 
 > [!IMPORTANT] 交接卡（收工必更新；冷启动只读这块）
-> 状态: doing　更新: 2026-12-01（预测数学自洽修复 + 市场隔离清理 + Sporttery Pro Workbench 2.0）
-> 本轮(12-01, feat/prediction-alpha-upgrade):
->   ① 市场隔离与门禁止血：修复 WIP 分支 `engine/prediction/lgbm_model.py:211` 闸门变量致 `leak_audit_check`
->      高危告警；移除 `engine/learning/lgbm_shadow.py:194` 与 `engine/main.py:657` 残差基线对目标竞彩
->      `market_fair` 的泄漏回退（统一改为 Pinnacle→NJStats 开盘→独立 `model_raw`）；恢复 `FusionInput`
->      服务通道契约（`engine/main.py:725`）；修复 `engine/main.py:780` 算完分布后原地覆写 `pred.home_xg`
->      的污染（外源 DJYY xG 改落独立字段 `djyy_ssr_xg`）。
->   ② 多玩法后验自洽与跨联赛地基：新建 `engine/prediction/posterior_matrix.py`（融合后 L-BFGS 反解 11×11
->      完整 Dixon-Coles 矩阵，解析导出精确让球/总进球/5×5 热力图/双半场卷积半全场）并接入 `engine/main.py:775`
->      与 `engine/strategy/handicap_ev.py:105`；修复 `engine/prediction/monte_carlo.py:157` 非零让球线把 1X2
->      直胜掺入让球（`handicap_smoothing=0.274`）的错位；新建 `engine/prediction/league_strength.py`（跨联赛
->      等级偏移与平滑 tanh xG 饱和，挂 `DixonColesConfig.use_soft_xg_cap=False` 待 E12 消融裁决）。
->   ③ 站点架构与 Workbench 2.0：抽离 `engine/site/assets.py`（外置内容哈希 CSS/JS + 修复手机端 `@media`
->      被后声明样式覆盖 Bug + 暗黑模式 + 串关计算器 2.0 含 `M串N`/Dutching/本地票夹自动判奖）与
->      `engine/site/svg_charts.py`（融合归因瀑布图/赔率 SVG 走势微图/5×5 可点选热力图/Track Record 累计
->      ΔBrier 与校准曲线/预注册实验看板）；`engine/build_site.py:82` 改为近 7 天增量构建（`--full` 可全量重刷）。
->   ④ Phase 3 采集纠偏、参考盘扩源与实证回放（同分支 PR #142 追加）：
->      - 修复 `scripts/fetch_sina_odds.py:257-360` 三处暗伤：① `_now_ts` 在 GitHub Actions(UTC) 误写 UTC 致与
->        北京时间 `match_time` 差 8h（`closing_coverage` 被误压至 3.76%），统一改用 `beijing_now()`；② 多日循环
->        `all_odds`/`output_dir` 串写；③ 显式保存 Pinnacle(`companyId=9`) 并新增 `--closing-window-min` 临场
->        靶向模式与 `.github/workflows/closing-odds-capture.yml`。
->      - `engine/prediction/cross_market.py:216` 新增 `sina_to_cross_market_inputs()` 接入 `engine/main.py:608`，
->        近 14 天 168 场 `cross_market` 覆盖率 **28.6% → 100.0%**（含亚盘+大小球反推 xG 97.6%）。
->      - `TeamRating`/`EloUpdater` 新增 `domestic_league` 持久化，`engine/main.py:501` 接线跨联赛偏移开关
->        `use_cross_league_offset=False`。
->      - **近 60 天配对回放实证**：① 统一后验 `11×11` 让球矩阵（n=813）Brier **0.7173 → 0.6443**
->        （**Δ=-0.0730, t=-5.99** 极显著）；② 历史 `odds_series`（仅含高水 Bet365 + 比例去水，n=777）Brier
->        0.5640 vs 竞彩 0.5605（t=+1.09），直接跨盘 EV（n=362, 均赔 4.81）ROI -12.06% → **继续保持
->        `sharp_prior.enabled=false`**，待新采显式 Pinnacle 临场收盘样本攒齐后再开实验裁决。
->   ⑤ 本地自动化清理：已停删 Hermes 中 4 个旧版 `world-cup-predictor` 遗留定时任务（备份至
->      `~/.hermes/cron/jobs.json.bak-20261201`）与 Qoder 中 2 个已暂停的旧任务，仅保留 `launchd com.football.duty`
->      与 Qoder 每日只读 `竞彩运维分诊`。
+> 状态: doing　更新: 2026-12-01（PR #142 已合入；PR #143 上线 Shin 参考盘去水 + E12 跨联赛偏移 + E12/E13 预登记）
+> 本轮(12-01, PR #142 `ba57954e3` 已合入 + PR #143 `feat/phase3-e12-cross-league-and-shin-ref`):
+>   ① PR #142 已全绿合入 main：市场隔离与门禁止血（`lgbm_model.py`/`lgbm_shadow.py`/`main.py`）、统一后验
+>      `11×11` Dixon-Coles 矩阵（60 天 n=813 让球 Brier `0.7173→0.6443`, Δ=-0.0730, t=-5.99）、Sporttery
+>      Pro Workbench 2.0（外置 `web/assets/`、手机端 `@media` 修复、暗黑模式、串关 2.0、SVG 图表与 7 天增量构建）、
+>      新浪时区/Pinnacle(`companyId=9`)/T-120m 临场采集工作流（`closing-odds-capture.yml`）与 14 天 `cross_market`
+>      100% 覆盖、本地 Hermes/Qoder 废弃自动化清理。
+>   ② PR #143 Shin (1993) 参考盘去水（`engine/prediction/cross_market.py:43`）：
+>      - 新增自包含 `devig_three_way_shin()` 并设为 `devig_three_way()` 默认去水方式（保留 `method="proportional"`）。
+>      - 历史 `odds_series` 配对实证（n=1,351，均抽水 11.91%）：高赔冷门（odds≥4.0, n=1,061）偏差从 `+2.26pp`
+>        压低 65% 至 `+0.78pp`，Brier `0.56190→0.56082`（Δ=-0.00108, t=-1.47），LogLoss `0.94987→0.94824`。
+>   ③ PR #143 E12 跨联赛偏移上线与 E12/E13 预登记（`league_strength.py:124`、`main.py:410`、`config/prediction.json:48`）：
+>      - 新增 `infer_domestic_leagues()` 从 `match_history.db` + `daily/*/predictions.json` 自动推断 465 支球队
+>        主国内联赛（忽略杯赛），首日即为 `EloUpdater.domestic_league` 提供冷启动回退。
+>      - 实盘评级配对回放（`scripts/eval_e12_cross_league.py`，n=1,682 / 跨联赛 n=77）：全量 ΔBrier=-0.00054
+>        (t=-2.17)，跨联赛子集 `0.57318→0.56146`（**Δ=-0.01172, t=-2.22**）；`use_soft_xg_cap` 无增益（t=+0.05）维持关闭。
+>      - 启用 `config/prediction.json["prediction"]["use_cross_league_offset"]=true`，并在 `docs/EXPERIMENTS.md`
+>        预登记 E12（前瞻 100 场验证）与 E13（Pinnacle 临场收盘满 200 场达标后再开 `sharp_prior.enabled`）。
+> 下一步: 等 GitHub Actions `daily-forecast` / `closing-odds-capture` 自动构建上线 Workbench 2.0 并积累显式 Pinnacle 临场收盘样本，定期跑 `scripts/eval_e12_cross_league.py` 跟踪 E12/E13 前瞻进度。
 >   下一步：合入 PR #142；待显式 Pinnacle 临场快照与 `domestic_league` 积累后，在 `docs/EXPERIMENTS.md`
 >      预登记 E12（跨联赛偏移+平滑 xG 饱和）与 E13（Pinnacle Shin 尖锐先验）。
 > 状态: doing　更新: 2026-11-28（站点品牌统一为“足球预测”）

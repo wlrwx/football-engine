@@ -40,8 +40,62 @@ def devig_two_way(odds_a: float, odds_b: float) -> tuple[float, float] | None:
     return (ia / tot, ib / tot)
 
 
-def devig_three_way(odds_h: float, odds_d: float, odds_a: float) -> tuple[float, float, float] | None:
-    """三项参考盘口去水，返回 (p_h, p_d, p_a) 或 None。"""
+def devig_three_way_shin(odds_h: float, odds_d: float, odds_a: float) -> tuple[float, float, float] | None:
+    """三项参考盘口 Shin (1993) 去水，修正高赔冷门偏高（favorite-longshot bias）。
+
+    实证（n=1,351 新浪参考盘，均值抽水 11.91%）：
+      - 比例去水对 odds>=4.0 冷门系统性高估 +2.26pp（实际 13.95% vs 16.21%）
+      - Shin 去水将冷门偏差压低 65% 至 +0.78pp（14.73%），同时改善 Brier (-0.00108) 与 LogLoss (-0.00163)
+    """
+    try:
+        oh, od, oa = float(odds_h), float(odds_d), float(odds_a)
+    except (TypeError, ValueError):
+        return None
+    if not (math.isfinite(oh) and math.isfinite(od) and math.isfinite(oa)):
+        return None
+    if min(oh, od, oa) <= 1.0:
+        return None
+    q = (1.0 / oh, 1.0 / od, 1.0 / oa)
+    s = q[0] + q[1] + q[2]
+    if s <= 0.0:
+        return None
+    if s <= 1.0001:
+        return (q[0] / s, q[1] / s, q[2] / s)
+
+    # 求解 Shin 内幕交易比例 z ∈ (0, 0.45)，使 Σ p_i(z) = 1
+    lo, hi = 0.0, 0.45
+    for _ in range(50):
+        z = 0.5 * (lo + hi)
+        denom = 2.0 * (1.0 - z)
+        p_sum = 0.0
+        for qi in q:
+            p_sum += (math.sqrt(z * z + 4.0 * (1.0 - z) * (qi * qi) / s) - z) / denom
+        if p_sum > 1.0:
+            lo = z
+        else:
+            hi = z
+    z = 0.5 * (lo + hi)
+    denom = 2.0 * (1.0 - z)
+    ps = [
+        max(1e-9, (math.sqrt(z * z + 4.0 * (1.0 - z) * (qi * qi) / s) - z) / denom)
+        for qi in q
+    ]
+    tot = sum(ps)
+    if tot <= 0.0:
+        return (q[0] / s, q[1] / s, q[2] / s)
+    return (ps[0] / tot, ps[1] / tot, ps[2] / tot)
+
+
+def devig_three_way(
+    odds_h: float,
+    odds_d: float,
+    odds_a: float,
+    *,
+    method: str = "shin",
+) -> tuple[float, float, float] | None:
+    """三项参考盘口去水，默认采用 Shin 去水（可选 proportional），返回 (p_h, p_d, p_a) 或 None。"""
+    if method == "shin":
+        return devig_three_way_shin(odds_h, odds_d, odds_a)
     try:
         oh, od, oa = float(odds_h), float(odds_d), float(odds_a)
     except (TypeError, ValueError):
