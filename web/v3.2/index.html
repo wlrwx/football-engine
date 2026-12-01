@@ -1,0 +1,1312 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sporttery Engine v3.2 · Alpha 与独立决策看板</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<style>
+  :root {
+    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  body {
+    font-family: var(--font-sans);
+    background-color: #F8FAFC;
+    color: #0F172A;
+    -webkit-font-smoothing: antialiased;
+  }
+  .tabular { font-variant-numeric: tabular-nums; font-family: var(--font-mono); }
+  .drawer-backdrop { transition: opacity 0.2s ease; }
+  .drawer-panel { transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1); }
+</style>
+</head>
+<body class="min-h-screen pb-24">
+
+  <!-- SOLID STICKY HEADER -->
+  <header class="sticky top-0 z-30 bg-white border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-7 h-7 rounded-md bg-slate-900 text-white flex items-center justify-center font-bold text-xs shrink-0">SE</div>
+        <div class="flex items-center gap-2 min-w-0">
+          <h1 class="text-sm sm:text-base font-bold text-slate-900 truncate">Sporttery Engine</h1>
+          <span class="text-[11px] font-medium px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 shrink-0">v3.2</span>
+        </div>
+      </div>
+
+      <nav class="flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200" aria-label="主视图切换">
+        <button type="button" data-view="today" class="view-tab px-3 py-1.5 text-xs sm:text-sm font-medium rounded-md transition-colors bg-white text-slate-900 shadow-sm">今日决策</button>
+        <button type="button" data-view="review" class="view-tab px-3 py-1.5 text-xs sm:text-sm font-medium rounded-md transition-colors text-slate-600 hover:text-slate-900">当日复盘</button>
+        <button type="button" data-view="track" class="view-tab px-3 py-1.5 text-xs sm:text-sm font-medium rounded-md transition-colors text-slate-600 hover:text-slate-900">全量战绩</button>
+      </nav>
+
+      <div class="hidden md:flex items-center gap-2 text-xs text-slate-600 shrink-0">
+        <span id="header-status-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-medium">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>加载中...
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- DATA SOURCE BANNER (Shown only when falling back offline) -->
+  <div id="fallback-banner" class="hidden bg-amber-50 border-b border-amber-200 text-amber-900 text-xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2">
+      <span>当前未检测到在线 <code>./data/latest.json</code>，已自动加载同 Schema 离线演示数据；部署到 GitHub Pages 或启动本地 HTTP 服务后将自动拉取实时导出 JSON。</span>
+          <span class="font-mono text-[11px] text-amber-800">schema v3.2</span>
+    </div>
+  </div>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 pt-6 space-y-6">
+
+    <!-- VIEW 1: TODAY DECISIONS -->
+    <section id="view-today" class="space-y-6">
+      <div class="grid grid-cols-2 lg:grid-cols-5 gap-3" id="kpi-strip"></div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3" id="radar-grid"></div>
+
+      <!-- SINGLE-ROW UNIFIED FILTER BAR -->
+      <div class="bg-white border border-slate-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <label for="league-select" class="sr-only">按联赛筛选</label>
+          <select id="league-select" class="text-xs sm:text-sm font-medium bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"></select>
+
+          <div class="flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 overflow-x-auto" id="tag-filters">
+            <button type="button" data-tag="ALL" class="tag-btn px-2.5 py-1 text-xs font-medium rounded-md bg-slate-900 text-white">全部</button>
+            <button type="button" data-tag="EV" class="tag-btn px-2.5 py-1 text-xs font-medium rounded-md text-slate-600 hover:text-slate-900">正 EV</button>
+            <button type="button" data-tag="SAFE" class="tag-btn px-2.5 py-1 text-xs font-medium rounded-md text-slate-600 hover:text-slate-900">低损稳胆</button>
+            <button type="button" data-tag="RISK" class="tag-btn px-2.5 py-1 text-xs font-medium rounded-md text-slate-600 hover:text-slate-900">防冷避坑</button>
+            <button type="button" data-tag="FINISHED" class="tag-btn px-2.5 py-1 text-xs font-medium rounded-md text-slate-600 hover:text-slate-900">已完赛</button>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <span class="text-xs text-slate-500 hidden sm:inline">点赔率格加串关 · 点右侧按钮看归因</span>
+          <label for="sort-select" class="sr-only">排序方式</label>
+          <select id="sort-select" class="text-xs font-medium bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-900">
+            <option value="time">按开赛时间</option>
+            <option value="ev">按最高 EV</option>
+            <option value="conf">按模型置信度</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- DESKTOP TABLE -->
+      <div class="hidden md:block bg-white border border-slate-200 rounded-xl overflow-hidden">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600">
+              <th class="py-3 pl-4 pr-3 w-36">编号 / 联赛</th>
+              <th class="py-3 px-3">对阵与状态（终场 / 预期 xG）</th>
+              <th class="py-3 px-3 w-72">胜平负赔率与概率（点击选号）</th>
+              <th class="py-3 px-3 w-52">主推结论与唯一风控标</th>
+              <th class="py-3 pl-3 pr-4 w-24 text-right">归因详情</th>
+            </tr>
+          </thead>
+          <tbody id="match-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+        </table>
+      </div>
+
+      <!-- MOBILE CARD LIST -->
+      <div id="match-mobile-list" class="md:hidden space-y-3"></div>
+    </section>
+
+    <!-- VIEW 2: DAILY REVIEW -->
+    <section id="view-review" class="hidden space-y-6">
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3" id="review-kpi-strip"></div>
+      <div class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+          <h2 class="text-sm font-bold text-slate-900">已完赛场次复盘明细</h2>
+          <span class="text-xs text-slate-500">按终场赛果自动核对</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600">
+                <th class="py-2.5 px-4">赛事</th>
+                <th class="py-2.5 px-3">终场比分</th>
+                <th class="py-2.5 px-3">最终预测 (主/平/客)</th>
+                <th class="py-2.5 px-3">主推方向</th>
+                <th class="py-2.5 px-4 text-right">单场 Brier / 赛果</th>
+              </tr>
+            </thead>
+            <tbody id="review-table-body" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: TRACK RECORD -->
+    <section id="view-track" class="hidden space-y-6"></section>
+
+  </main>
+
+  <!-- FLOATING PARLAY BET SLIP -->
+  <div id="slip-bar" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-2rem)] max-w-2xl bg-slate-900 text-white rounded-xl shadow-xl border border-slate-700 px-4 py-3 hidden">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="min-w-0">
+        <div class="flex items-center gap-2 text-xs text-slate-300">
+          <span class="font-semibold text-white" id="slip-count">已选 0 场</span>
+          <span>·</span>
+          <span>组合赔率 <strong class="text-emerald-400 tabular" id="slip-odds">1.00</strong></span>
+          <span>·</span>
+          <span>组合胜率 <strong class="text-white tabular" id="slip-prob">0%</strong></span>
+        </div>
+        <div class="text-xs text-slate-300 mt-0.5 truncate" id="slip-legs-text"></div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <div class="text-right mr-1">
+          <div class="text-[11px] text-slate-400" id="slip-kelly-label">Kelly 建议</div>
+          <div class="text-sm font-bold text-emerald-400 tabular" id="slip-stake">¥0</div>
+        </div>
+        <button type="button" id="slip-clear-btn" class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600">清空</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE-OVER ATTRIBUTION DRAWER -->
+  <div id="drawer-root" class="fixed inset-0 z-50 hidden" aria-hidden="true">
+    <div id="drawer-backdrop" class="drawer-backdrop fixed inset-0 bg-slate-900/40 opacity-0"></div>
+    <aside id="drawer-panel" class="drawer-panel fixed top-0 right-0 h-full w-full max-w-md bg-white shadow-2xl border-l border-slate-200 translate-x-full flex flex-col">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+        <div class="min-w-0">
+          <div class="text-xs text-slate-500" id="drawer-meta"></div>
+          <h2 class="text-base font-bold text-slate-900 truncate" id="drawer-title"></h2>
+        </div>
+        <button type="button" id="drawer-close-btn" class="w-8 h-8 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 flex items-center justify-center text-sm font-bold" aria-label="关闭详情">✕</button>
+      </div>
+      <div id="drawer-body" class="flex-1 overflow-y-auto p-5 space-y-5 text-sm"></div>
+    </aside>
+  </div>
+
+<script>
+// Offline demo matching the canonical v3.2 schema produced by engine/export_site_data.py.
+// Used ONLY as offline fallback when ./data/latest.json cannot be fetched.
+const FALLBACK_DEMO_DATA = {
+  "schema_version": "3.2",
+  "meta": {
+    "date": "2026-11-30",
+    "generated_at": "2026-12-01T02:51:23.295389+00:00",
+    "system_status": "正常",
+    "bankroll": 5000.0,
+    "v32_alpha_enabled": false,
+    "mode": "production_baseline",
+    "circuit_breaker": "T0 正常 · 系数 x1.00",
+    "kelly_fraction": 0.2,
+    "max_single_stake": 150,
+    "max_parlay_stake": 30,
+    "max_daily_stake": 400,
+    "max_parlay_legs": 2,
+    "favorite_odds_below": 1.85,
+    "exact_score_enabled": false,
+    "fusion_weights": {
+      "model": 0.05,
+      "market": 0.75,
+      "djyy": 0.2,
+      "mode": "logit",
+      "calibrator": "temperature"
+    }
+  },
+  "summary": {
+    "total_matches": 6,
+    "upcoming_count": 4,
+    "finished_count": 2,
+    "suggested_picks": 2,
+    "suggested_exposure": 100
+  },
+  "radars": {
+    "best_ev_id": "MON001",
+    "safe_pick_id": "MON002",
+    "top_risk_id": "MON004"
+  },
+  "matches": [
+    {
+      "id": "MON001",
+      "code": "周一001",
+      "league": "意甲",
+      "kickoff": "01:30",
+      "finished": false,
+      "home": "佛罗伦萨",
+      "away": "博洛尼亚",
+      "xg": [
+        1.72,
+        1.05
+      ],
+      "score": null,
+      "odds": [
+        1.96,
+        3.25,
+        3.55
+      ],
+      "probs": [
+        0.545,
+        0.258,
+        0.197
+      ],
+      "market": [
+        0.492,
+        0.285,
+        0.223
+      ],
+      "model_raw": [
+        0.578,
+        0.242,
+        0.18
+      ],
+      "pick": "主胜",
+      "pick_idx": 0,
+      "best_ev": 0.068,
+      "confidence": 0.82,
+      "risk_tags": [],
+      "risk_tag": null,
+      "strategy_status": "BET",
+      "suggested_stake": 52,
+      "result_hit": null,
+      "brier": null,
+      "same_odds_matches": 18,
+      "same_odds_note": "历史 18 场同赔样本主胜偏高 +1.8%，已纳入微调",
+      "top_scores": [
+        [
+          "2-1",
+          0.124
+        ],
+        [
+          "1-0",
+          0.118
+        ],
+        [
+          "2-0",
+          0.102
+        ]
+      ],
+      "trace": [
+        {
+          "label": "三源融合（模型 + 市场 + DJYY）",
+          "probs": "主 53.1% · 平 26.4% · 客 20.5%"
+        },
+        {
+          "label": "历史同赔偏差修正",
+          "probs": "主 54.9% · 平 25.5% · 客 19.6%"
+        },
+        {
+          "label": "温度缩放概率校准",
+          "probs": "主 54.5% · 平 25.8% · 客 19.7%"
+        }
+      ]
+    },
+    {
+      "id": "MON002",
+      "code": "周一002",
+      "league": "荷乙",
+      "kickoff": "03:00",
+      "finished": false,
+      "home": "格拉夫夏普",
+      "away": "奥斯",
+      "xg": [
+        2.15,
+        0.88
+      ],
+      "score": null,
+      "odds": [
+        1.52,
+        4.1,
+        5.2
+      ],
+      "probs": [
+        0.682,
+        0.188,
+        0.13
+      ],
+      "market": [
+        0.625,
+        0.215,
+        0.16
+      ],
+      "model_raw": [
+        0.71,
+        0.172,
+        0.118
+      ],
+      "pick": "主胜",
+      "pick_idx": 0,
+      "best_ev": 0.036,
+      "confidence": 0.86,
+      "risk_tags": [],
+      "risk_tag": null,
+      "strategy_status": "BLOCKED_FAVORITE",
+      "suggested_stake": 0,
+      "result_hit": null,
+      "brier": null,
+      "same_odds_matches": 0,
+      "same_odds_note": "同赔样本不足（0 场），未启用同赔与组合加成",
+      "top_scores": [
+        [
+          "2-0",
+          0.141
+        ],
+        [
+          "2-1",
+          0.129
+        ],
+        [
+          "3-1",
+          0.098
+        ]
+      ],
+      "trace": [
+        {
+          "label": "双源融合（模型 + 市场去水）",
+          "probs": "主 68.5% · 平 18.6% · 客 12.9%"
+        },
+        {
+          "label": "温度缩放概率校准",
+          "probs": "主 68.2% · 平 18.8% · 客 13.0%"
+        }
+      ]
+    },
+    {
+      "id": "MON003",
+      "code": "周一003",
+      "league": "葡超",
+      "kickoff": "04:15",
+      "finished": false,
+      "home": "布拉加",
+      "away": "阿罗卡",
+      "xg": [
+        1.85,
+        0.92
+      ],
+      "score": null,
+      "odds": [
+        1.92,
+        3.4,
+        3.65
+      ],
+      "probs": [
+        0.552,
+        0.246,
+        0.202
+      ],
+      "market": [
+        0.505,
+        0.27,
+        0.225
+      ],
+      "model_raw": [
+        0.59,
+        0.228,
+        0.182
+      ],
+      "pick": "主胜",
+      "pick_idx": 0,
+      "best_ev": 0.059,
+      "confidence": 0.78,
+      "risk_tags": [],
+      "risk_tag": null,
+      "strategy_status": "BET",
+      "suggested_stake": 48,
+      "result_hit": null,
+      "brier": null,
+      "same_odds_matches": 12,
+      "same_odds_note": "已参考历史 12 场同赔样本进行有界微调",
+      "top_scores": [
+        [
+          "2-0",
+          0.132
+        ],
+        [
+          "2-1",
+          0.121
+        ],
+        [
+          "1-0",
+          0.109
+        ]
+      ],
+      "trace": [
+        {
+          "label": "三源融合（模型 + 市场 + DJYY）",
+          "probs": "主 54.6% · 平 25.0% · 客 20.4%"
+        },
+        {
+          "label": "历史同赔偏差修正",
+          "probs": "主 55.5% · 平 24.4% · 客 20.1%"
+        },
+        {
+          "label": "温度缩放概率校准",
+          "probs": "主 55.2% · 平 24.6% · 客 20.2%"
+        }
+      ]
+    },
+    {
+      "id": "MON004",
+      "code": "周一004",
+      "league": "西甲",
+      "kickoff": "04:00",
+      "finished": false,
+      "home": "西班牙人",
+      "away": "赫塔费",
+      "xg": [
+        1.34,
+        1.08
+      ],
+      "score": null,
+      "odds": [
+        2.25,
+        2.95,
+        3.15
+      ],
+      "probs": [
+        0.432,
+        0.308,
+        0.26
+      ],
+      "market": [
+        0.418,
+        0.315,
+        0.267
+      ],
+      "model_raw": [
+        0.475,
+        0.28,
+        0.245
+      ],
+      "pick": "主胜",
+      "pick_idx": 0,
+      "best_ev": -0.028,
+      "confidence": 0.48,
+      "risk_tags": [
+        "50-60%盲点 · 建议观望"
+      ],
+      "risk_tag": "50-60%盲点 · 建议观望",
+      "strategy_status": "RISK_HOLD",
+      "suggested_stake": 0,
+      "result_hit": null,
+      "brier": null,
+      "same_odds_matches": 0,
+      "same_odds_note": "同赔样本不足（0 场），未启用同赔与组合加成",
+      "top_scores": [
+        [
+          "1-1",
+          0.148
+        ],
+        [
+          "1-0",
+          0.136
+        ],
+        [
+          "0-0",
+          0.112
+        ]
+      ],
+      "trace": [
+        {
+          "label": "双源融合（模型 + 市场去水）",
+          "probs": "主 43.4% · 平 30.7% · 客 25.9%"
+        },
+        {
+          "label": "温度缩放概率校准",
+          "probs": "主 43.2% · 平 30.8% · 客 26.0%"
+        }
+      ]
+    },
+    {
+      "id": "MON005",
+      "code": "周一005",
+      "league": "意甲",
+      "kickoff": "已完赛",
+      "finished": true,
+      "home": "拉齐奥",
+      "away": "卡利亚里",
+      "xg": [
+        1.95,
+        0.71
+      ],
+      "score": [
+        1,
+        2
+      ],
+      "odds": [
+        1.58,
+        3.85,
+        5.1
+      ],
+      "probs": [
+        0.612,
+        0.228,
+        0.16
+      ],
+      "market": [
+        0.605,
+        0.232,
+        0.163
+      ],
+      "model_raw": [
+        0.64,
+        0.215,
+        0.145
+      ],
+      "pick": "主胜",
+      "pick_idx": 0,
+      "best_ev": -0.033,
+      "confidence": 0.74,
+      "risk_tags": [],
+      "risk_tag": null,
+      "strategy_status": "FINISHED",
+      "suggested_stake": 0,
+      "result_hit": false,
+      "brier": 0.892,
+      "same_odds_matches": 9,
+      "same_odds_note": "已完赛场次仅作复盘参考，选号已锁定",
+      "top_scores": [
+        [
+          "2-0",
+          0.138
+        ],
+        [
+          "2-1",
+          0.125
+        ],
+        [
+          "1-0",
+          0.119
+        ]
+      ],
+      "trace": [
+        {
+          "label": "双源融合（模型 + 市场去水）",
+          "probs": "主 61.2% · 平 22.8% · 客 16.0%"
+        }
+      ]
+    },
+    {
+      "id": "MON006",
+      "code": "周一006",
+      "league": "葡超",
+      "kickoff": "已完赛",
+      "finished": true,
+      "home": "波尔图",
+      "away": "法马利康",
+      "xg": [
+        2.24,
+        0.62
+      ],
+      "score": [
+        2,
+        0
+      ],
+      "odds": [
+        1.38,
+        4.45,
+        7.2
+      ],
+      "probs": [
+        0.715,
+        0.175,
+        0.11
+      ],
+      "market": [
+        0.702,
+        0.185,
+        0.113
+      ],
+      "model_raw": [
+        0.74,
+        0.16,
+        0.1
+      ],
+      "pick": "主胜",
+      "pick_idx": 0,
+      "best_ev": -0.013,
+      "confidence": 0.88,
+      "risk_tags": [],
+      "risk_tag": null,
+      "strategy_status": "FINISHED",
+      "suggested_stake": 0,
+      "result_hit": true,
+      "brier": 0.19,
+      "same_odds_matches": 14,
+      "same_odds_note": "已完赛场次仅作复盘参考，选号已锁定",
+      "top_scores": [
+        [
+          "2-0",
+          0.165
+        ],
+        [
+          "3-0",
+          0.128
+        ],
+        [
+          "2-1",
+          0.114
+        ]
+      ],
+      "trace": [
+        {
+          "label": "三源融合（模型 + 市场 + DJYY）",
+          "probs": "主 71.5% · 平 17.5% · 客 11.0%"
+        }
+      ]
+    }
+  ],
+  "daily_review": {
+    "hit_rate": 0.5,
+    "hit_count": 1,
+    "finished_count": 2,
+    "brier": 0.541,
+    "rps": 0.198,
+    "logloss": 0.702,
+    "net_pnl": 0.0,
+    "streak_label": "近 1 场未中"
+  },
+  "track_record": {
+    "date_range": "2026-07-19 至 2026-11-30",
+    "v2_clean_count": 1246,
+    "total_count": 1692,
+    "paired_n": 1168,
+    "v2_brier": 0.5657,
+    "market_brier": 0.5662,
+    "raw_model_brier": 0.6154,
+    "brier_delta": -0.0005,
+    "brier_t": -0.62,
+    "parlay_1x2_roi": 0.196,
+    "parlay_2leg_roi": 0.3,
+    "parlay_score_roi": -1.0,
+    "lgbm_holdout_n": 499,
+    "lgbm_shadow_note": "vs 融合 v2 Δ = -0.0391 · v3.1 已改残差浅树",
+    "calibration": [
+      {
+        "name": "主胜 (Home)",
+        "ece": 0.0292,
+        "mce": 0.1334,
+        "good_pct": 78
+      },
+      {
+        "name": "平局 (Draw)",
+        "ece": 0.0098,
+        "mce": 0.2349,
+        "good_pct": 75
+      },
+      {
+        "name": "客胜 (Away)",
+        "ece": 0.0274,
+        "mce": 0.1461,
+        "good_pct": 75
+      }
+    ],
+    "leagues": {
+      "positive": [
+        {
+          "name": "荷乙 (24场)",
+          "roi": "+14.7%"
+        },
+        {
+          "name": "沙职 (27场)",
+          "roi": "+13.9%"
+        },
+        {
+          "name": "英联赛杯 (20场)",
+          "roi": "+11.2%"
+        },
+        {
+          "name": "意甲 (127场)",
+          "roi": "+3.7%"
+        }
+      ],
+      "blacklist": [
+        {
+          "name": "意大利杯",
+          "roi": "-43.3%"
+        },
+        {
+          "name": "解放者杯",
+          "roi": "-37.5%"
+        },
+        {
+          "name": "英超 (108场)",
+          "roi": "-21.9%"
+        },
+        {
+          "name": "欧罗巴 (84场)",
+          "roi": "-21.5%"
+        }
+      ]
+    }
+  }
+};
+
+const OUTCOME_LABELS = ['主胜', '平局', '客胜'];
+
+const state = {
+  payload: null,
+  view: 'today',
+  league: 'ALL',
+  tag: 'ALL',
+  sort: 'time',
+  selections: {},
+  drawerMatchId: null
+};
+
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, ch => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[ch]));
+}
+
+async function loadData() {
+  try {
+    const resp = await fetch('./data/latest.json', { cache: 'no-store' });
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const json = await resp.json();
+    validatePayload(json);
+    state.payload = json;
+  } catch (_err) {
+    state.payload = FALLBACK_DEMO_DATA;
+    document.getElementById('fallback-banner').classList.remove('hidden');
+  }
+  renderAll();
+}
+
+function validatePayload(json) {
+  if (!json || !Array.isArray(json.matches) || !json.meta || !json.summary) {
+    throw new Error('Invalid schema');
+  }
+  const validProb = values => Array.isArray(values) && values.length === 3 &&
+    values.every(value => Number.isFinite(value) && value >= 0 && value <= 1) &&
+    Math.abs(values.reduce((sum, value) => sum + value, 0) - 1) < 1e-3;
+  const ids = new Set();
+  for (const match of json.matches) {
+    if (!match.id || ids.has(match.id) || !validProb(match.probs) || !validProb(match.market) || !validProb(match.model_raw)) {
+      throw new Error('Invalid match schema');
+    }
+    ids.add(match.id);
+    if (![0, 1, 2].includes(match.pick_idx) || !Array.isArray(match.odds) || match.odds.length !== 3 ||
+        !match.odds.every(value => Number.isFinite(value) && value > 1)) {
+      throw new Error('Invalid selection schema');
+    }
+  }
+  const radarIds = Object.values(json.radars || {}).filter(Boolean);
+  if (new Set(radarIds).size !== radarIds.length) throw new Error('Radar IDs must be unique');
+  return json;
+}
+
+function findMatch(id) {
+  return (state.payload?.matches || []).find(m => m.id === id) || null;
+}
+
+function renderHeaderAndKpis() {
+  const { meta, summary } = state.payload;
+  const fw = meta.fusion_weights;
+  document.getElementById('header-status-badge').innerHTML =
+    `<span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>系统${escapeHtml(meta.system_status)} · ${escapeHtml(meta.date)}`;
+
+  const wStr = `${Math.round(fw.model*100)} / ${Math.round(fw.market*100)} / ${Math.round(fw.djyy*100)}`;
+  document.getElementById('kpi-strip').innerHTML = `
+    <div class="bg-white border border-slate-200 rounded-xl p-4">
+      <div class="text-xs text-slate-500 mb-1">今日覆盖场次</div>
+      <div class="text-xl font-bold text-slate-900 tabular">${summary.total_matches} 场</div>
+      <div class="text-xs text-slate-500 mt-1">未开赛 ${summary.upcoming_count} · 已完赛 ${summary.finished_count}</div>
+    </div>
+    <div class="bg-white border border-slate-200 rounded-xl p-4">
+      <div class="text-xs text-slate-500 mb-1">系统建议动作</div>
+      <div class="text-xl font-bold text-emerald-700">${summary.suggested_picks > 0 ? `精选 ${summary.suggested_picks} 场` : '空仓观望'}</div>
+      <div class="text-xs text-slate-500 mt-1">${meta.exact_score_enabled ? '波胆串已启用' : '波胆串已下线止血'}</div>
+    </div>
+    <div class="bg-white border border-slate-200 rounded-xl p-4">
+      <div class="text-xs text-slate-500 mb-1">今日建议敞口</div>
+      <div class="text-xl font-bold text-slate-900 tabular">¥${summary.suggested_exposure}</div>
+    <div class="text-xs text-slate-500 mt-1">上限 ¥${escapeHtml(meta.max_daily_stake)} · ${escapeHtml(meta.kelly_fraction.toFixed(2))} Kelly</div>
+    </div>
+    <div class="bg-white border border-slate-200 rounded-xl p-4">
+      <div class="text-xs text-slate-500 mb-1">资金池 / 熔断</div>
+      <div class="text-xl font-bold text-slate-900 tabular">¥${Number(meta.bankroll).toLocaleString()}</div>
+    <div class="text-xs text-emerald-700 mt-1 font-medium">${escapeHtml(meta.circuit_breaker)}</div>
+    </div>
+    <div class="col-span-2 lg:col-span-1 bg-white border border-slate-200 rounded-xl p-4">
+      <div class="text-xs text-slate-500 mb-1">当前融合口径</div>
+      <div class="text-base font-bold text-slate-900 tabular mt-0.5">${wStr}</div>
+    <div class="text-xs text-slate-500 mt-1">${escapeHtml(fw.mode)} 融合 · ${escapeHtml(fw.calibrator)} 校准</div>
+    </div>
+  `;
+}
+
+function renderRadars() {
+  // Single source of truth: read strictly mutually exclusive IDs computed by export_site_data.py
+  const r = state.payload.radars || {};
+  const bestEv = findMatch(r.best_ev_id);
+  const safePick = findMatch(r.safe_pick_id);
+  const topRisk = findMatch(r.top_risk_id);
+
+  const cards = [
+    {
+      title: '最佳正 EV 机会',
+      badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+      borderClass: 'border-l-4 border-l-emerald-600',
+      match: bestEv,
+      metric: bestEv ? `EV +${(bestEv.best_ev * 100).toFixed(1)}% · ${bestEv.pick} @${bestEv.odds[bestEv.pick_idx].toFixed(2)}` : '今日暂无无风险正 EV',
+      note: '后端已严格排除所有风险场次，与稳胆/避坑三向互斥'
+    },
+    {
+      title: '低损稳胆参考',
+      badgeClass: 'bg-slate-100 text-slate-800 border-slate-200',
+      borderClass: 'border-l-4 border-l-slate-900',
+      match: safePick,
+      metric: safePick ? `${safePick.pick} ${(Math.max(...safePick.probs) * 100).toFixed(1)}% · 置信度 ${(safePick.confidence * 100).toFixed(0)}%` : '暂无无风险稳胆',
+      note: '后端已强制排除风险场次与最佳 EV 重复项'
+    },
+    {
+      title: '头号防冷避坑',
+      badgeClass: 'bg-red-50 text-red-800 border-red-200',
+      borderClass: 'border-l-4 border-l-red-600',
+      match: topRisk,
+      metric: topRisk ? (topRisk.risk_tag || '高风险警示') : '今日无高危盲点赛事',
+      note: '触发风险标的赛事绝不同时出现在稳胆或正 EV 雷达'
+    }
+  ];
+
+  document.getElementById('radar-grid').innerHTML = cards.map(c => `
+    <div class="bg-white border border-slate-200 ${c.borderClass} rounded-xl p-4 flex flex-col justify-between gap-2">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-xs font-semibold text-slate-600">${c.title}</span>
+        ${c.match ? `<button type="button" data-open-drawer="${c.match.id}" class="text-xs font-medium text-slate-600 hover:text-slate-900 underline">查看归因</button>` : ''}
+      </div>
+      <div>
+        <div class="text-sm font-bold text-slate-900">${c.match ? `${escapeHtml(c.match.code)} · ${escapeHtml(c.match.home)} vs ${escapeHtml(c.match.away)}` : '—'}</div>
+        <div class="text-xs font-semibold mt-1 tabular ${c.badgeClass} inline-block px-2 py-0.5 rounded border">${escapeHtml(c.metric)}</div>
+      </div>
+      <div class="text-[11px] text-slate-500">${c.note}</div>
+    </div>
+  `).join('');
+}
+
+function initLeagueSelect() {
+  const matches = state.payload.matches;
+  const counts = {};
+  matches.forEach(m => { counts[m.league] = (counts[m.league] || 0) + 1; });
+  const sel = document.getElementById('league-select');
+  sel.innerHTML = `<option value="ALL">全部联赛 (${matches.length})</option>` +
+    Object.entries(counts).map(([lg, c]) => `<option value="${lg}">${lg} (${c})</option>`).join('');
+}
+
+function getFilteredMatches() {
+  let list = state.payload.matches.slice();
+  if (state.league !== 'ALL') list = list.filter(m => m.league === state.league);
+  if (state.tag === 'EV') list = list.filter(m => !m.finished && m.best_ev > 0 && !m.risk_tag);
+  if (state.tag === 'SAFE') list = list.filter(m => !m.finished && !m.risk_tag && Math.max(...m.probs) >= 0.55);
+  if (state.tag === 'RISK') list = list.filter(m => Boolean(m.risk_tag));
+  if (state.tag === 'FINISHED') list = list.filter(m => m.finished);
+  if (state.sort === 'ev') list.sort((a, b) => b.best_ev - a.best_ev);
+  else if (state.sort === 'conf') list.sort((a, b) => b.confidence - a.confidence);
+  return list;
+}
+
+function oddsCellHtml(m, idx) {
+  const selected = state.selections[m.id]?.idx === idx;
+  const label = OUTCOME_LABELS[idx];
+  const prob = (m.probs[idx] * 100).toFixed(1) + '%';
+  const odd = m.odds[idx].toFixed(2);
+  if (m.finished) {
+    return `<button type="button" disabled class="flex-1 py-1.5 px-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-400 cursor-not-allowed text-center" title="已完赛场次不可选号">
+      <div class="text-[11px]">${label}</div>
+      <div class="text-xs font-semibold tabular">${odd} · ${prob}</div>
+    </button>`;
+  }
+  const activeCls = selected
+    ? 'bg-slate-900 text-white border-slate-900 shadow-sm'
+    : 'bg-white hover:bg-slate-50 text-slate-800 border-slate-200';
+  return `<button type="button" data-pick-match="${escapeHtml(m.id)}" data-pick-idx="${idx}" class="flex-1 py-1.5 px-2 rounded-lg border transition-colors text-center ${activeCls}">
+    <div class="text-[11px] ${selected ? 'text-slate-300' : 'text-slate-500'}">${label}</div>
+    <div class="text-xs font-bold tabular">${odd} <span class="font-normal ${selected ? 'text-emerald-300' : 'text-slate-500'}">${prob}</span></div>
+  </button>`;
+}
+
+function statusBadgeHtml(m) {
+  if (m.finished && Array.isArray(m.score)) {
+    return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-900 text-white text-xs font-bold tabular">终场 ${m.score[0]}–${m.score[1]}</span>`;
+  }
+  return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-xs font-medium tabular">预期 xG ${m.xg[0].toFixed(2)}–${m.xg[1].toFixed(2)}</span>`;
+}
+
+function conclusionHtml(m) {
+  const head = `<div class="font-semibold text-slate-900">${escapeHtml(m.pick)} ${(m.probs[m.pick_idx]*100).toFixed(1)}%</div>`;
+  if (m.strategy_status === 'RISK_HOLD' || m.risk_tag) {
+    return `${head}<span class="inline-block mt-1 px-2 py-0.5 rounded text-xs font-medium bg-red-50 text-red-800 border border-red-200">${escapeHtml(m.risk_tag || '风险观望')}</span>`;
+  }
+  if (m.strategy_status === 'BET') {
+    return `${head}<span class="inline-block mt-1 px-2 py-0.5 rounded text-xs font-semibold tabular bg-emerald-50 text-emerald-800 border border-emerald-200">正 EV +${(m.best_ev*100).toFixed(1)}% · 建议 ¥${m.suggested_stake}</span>`;
+  }
+  if (m.strategy_status === 'BLOCKED_FAVORITE') {
+    return `${head}<span class="inline-block mt-1 px-2 py-0.5 rounded text-xs font-medium tabular bg-slate-100 text-slate-600 border border-slate-200">低赔过滤 (EV +${(m.best_ev*100).toFixed(1)}%)</span>`;
+  }
+  if (m.strategy_status === 'BLOCKED_BLACKLIST') {
+    return `${head}<span class="inline-block mt-1 px-2 py-0.5 rounded text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200">高噪声联赛拦截</span>`;
+  }
+  return `${head}<span class="inline-block mt-1 text-xs text-slate-500">${m.finished ? (m.result_hit ? '复盘命中' : '复盘未中') : '中性观望'}</span>`;
+}
+
+function renderMatches() {
+  const list = getFilteredMatches();
+  const tbody = document.getElementById('match-table-body');
+  const mobile = document.getElementById('match-mobile-list');
+  if (!list.length) {
+    const empty = `<div class="p-8 text-center text-sm text-slate-500">当前筛选条件下暂无赛事</div>`;
+    tbody.innerHTML = `<tr><td colspan="5">${empty}</td></tr>`;
+    mobile.innerHTML = `<div class="bg-white border border-slate-200 rounded-xl">${empty}</div>`;
+    return;
+  }
+
+  tbody.innerHTML = list.map(m => `
+    <tr class="hover:bg-slate-50/70 transition-colors ${m.finished ? 'bg-slate-50/40' : ''}">
+      <td class="py-3.5 pl-4 pr-3 align-middle">
+        <div class="font-semibold text-slate-900 text-xs">${escapeHtml(m.code)}</div>
+        <div class="text-xs text-slate-500 mt-0.5">${escapeHtml(m.league)} · ${escapeHtml(m.kickoff)}</div>
+      </td>
+      <td class="py-3.5 px-3 align-middle">
+        <button type="button" data-open-drawer="${escapeHtml(m.id)}" class="text-left group">
+          <div class="font-bold text-slate-900 group-hover:text-emerald-800 transition-colors">${escapeHtml(m.home)} <span class="text-slate-400 font-normal mx-1">vs</span> ${escapeHtml(m.away)}</div>
+          <div class="mt-1">${statusBadgeHtml(m)}</div>
+        </button>
+      </td>
+      <td class="py-3.5 px-3 align-middle">
+        <div class="flex items-center gap-1.5">${[0,1,2].map(i => oddsCellHtml(m, i)).join('')}</div>
+      </td>
+      <td class="py-3.5 px-3 align-middle">${conclusionHtml(m)}</td>
+      <td class="py-3.5 pl-3 pr-4 align-middle text-right">
+        <button type="button" data-open-drawer="${escapeHtml(m.id)}" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-xs font-medium text-slate-700">详情 ⌄</button>
+      </td>
+    </tr>
+  `).join('');
+
+  mobile.innerHTML = list.map(m => `
+    <div class="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-xs font-medium text-slate-500">${escapeHtml(m.code)} · ${escapeHtml(m.league)} · ${escapeHtml(m.kickoff)}</span>
+        ${statusBadgeHtml(m)}
+      </div>
+      <div class="flex items-center justify-between gap-2">
+        <div class="font-bold text-slate-900">${escapeHtml(m.home)} vs ${escapeHtml(m.away)}</div>
+        <button type="button" data-open-drawer="${escapeHtml(m.id)}" class="text-xs font-medium text-slate-700 px-2.5 py-1 rounded-md border border-slate-200">归因 ⌄</button>
+      </div>
+      <div class="flex items-center gap-1.5">${[0,1,2].map(i => oddsCellHtml(m, i)).join('')}</div>
+      <div class="pt-1 border-t border-slate-100 flex items-center justify-between text-xs">${conclusionHtml(m)}</div>
+    </div>
+  `).join('');
+}
+
+function renderReview() {
+  const dr = state.payload.daily_review;
+  const pnlSign = dr.net_pnl > 0 ? '+' : '';
+  const fmtMetric = value => value == null ? '—' : value.toFixed(3);
+  document.getElementById('review-kpi-strip').innerHTML = `
+    <div class="bg-white border border-slate-200 rounded-xl p-4">
+      <div class="text-xs text-slate-500 mb-1">当日方向命中率</div>
+      <div class="text-2xl font-bold text-slate-900 tabular">${(dr.hit_rate*100).toFixed(1)}%</div>
+      <div class="text-xs text-slate-500 mt-1">已完赛 ${dr.finished_count} 场 · 命中 ${dr.hit_count} 场</div>
+    </div>
+    <div class="bg-white border border-slate-200 rounded-xl p-4">
+      <div class="text-xs text-slate-500 mb-1">当日 Brier / RPS</div>
+      <div class="text-2xl font-bold text-slate-900 tabular">${fmtMetric(dr.brier)} / ${fmtMetric(dr.rps)}</div>
+      <div class="text-xs text-emerald-700 mt-1 font-medium">同步追踪有序距离指标</div>
+    </div>
+    <div class="bg-white border border-slate-200 rounded-xl p-4">
+      <div class="text-xs text-slate-500 mb-1">当日 LogLoss</div>
+      <div class="text-2xl font-bold text-slate-900 tabular">${fmtMetric(dr.logloss)}</div>
+      <div class="text-xs text-slate-500 mt-1">已纳入全量历史序列</div>
+    </div>
+    <div class="bg-white border border-slate-200 rounded-xl p-4">
+      <div class="text-xs text-slate-500 mb-1">当日净盈亏</div>
+      <div class="text-2xl font-bold text-slate-900 tabular">${pnlSign}¥${dr.net_pnl.toFixed(2)}</div>
+      <div class="text-xs text-slate-500 mt-1">${escapeHtml(dr.streak_label)}</div>
+    </div>
+  `;
+
+  const finished = state.payload.matches.filter(m => m.finished);
+  document.getElementById('review-table-body').innerHTML = finished.map(m => `
+    <tr>
+      <td class="py-3 px-4 font-semibold text-slate-900">${escapeHtml(m.code)} · ${escapeHtml(m.home)} vs ${escapeHtml(m.away)}</td>
+      <td class="py-3 px-3 tabular font-bold">${m.score ? `${m.score[0]} – ${m.score[1]}` : '—'}</td>
+      <td class="py-3 px-3 tabular text-slate-700">${m.probs.map(v => (v*100).toFixed(1)+'%').join(' / ')}</td>
+      <td class="py-3 px-3">${escapeHtml(m.pick)}</td>
+      <td class="py-3 px-4 text-right tabular">
+        <span class="mr-2 text-slate-600">${m.brier != null ? m.brier.toFixed(3) : '—'}</span>
+        <span class="px-2 py-0.5 rounded text-xs font-semibold ${m.result_hit ? 'bg-emerald-50 text-emerald-800' : 'bg-red-50 text-red-800'}">${m.result_hit ? '命中' : '未中'}</span>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function renderTrackRecord() {
+  const tr = state.payload.track_record;
+  const fmtMetric = value => value == null ? '—' : value.toFixed(4);
+  document.getElementById('view-track').innerHTML = `
+    <div class="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">全量战绩与模型诊断（${tr.date_range}）</h2>
+          <p class="text-xs text-slate-500 mt-0.5">v2 洁净主口径 ${tr.v2_clean_count.toLocaleString()} 场 · 全量复盘 ${tr.total_count.toLocaleString()} 场</p>
+        </div>
+        <span class="text-xs font-medium px-2.5 py-1 rounded-md bg-slate-100 text-slate-700">配对检验 n = ${tr.paired_n.toLocaleString()}</span>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="border border-slate-200 rounded-lg p-3.5 min-w-0">
+          <div class="text-xs text-slate-500">v2 final vs 市场去水</div>
+        <div class="text-lg font-bold text-slate-900 tabular mt-1">${fmtMetric(tr.v2_brier)} vs ${fmtMetric(tr.market_brier)}</div>
+        <div class="text-xs text-slate-600 mt-1 break-words">Δ = ${fmtMetric(tr.brier_delta)} (t = ${tr.brier_t == null ? '—' : tr.brier_t.toFixed(2)})</div>
+        </div>
+        <div class="border border-slate-200 rounded-lg p-3.5 min-w-0">
+          <div class="text-xs text-slate-500">底层裸模型 Brier</div>
+        <div class="text-lg font-bold text-red-700 tabular mt-1">${fmtMetric(tr.raw_model_brier)}</div>
+        <div class="text-xs text-slate-600 mt-1 break-words">${tr.raw_model_brier == null || tr.market_brier == null ? '当前导出未包含历史基线' : `落后市场 +${(tr.raw_model_brier - tr.market_brier).toFixed(4)}`}</div>
+        </div>
+        <div class="border border-slate-200 rounded-lg p-3.5 min-w-0">
+          <div class="text-xs text-slate-500">胜平负串 vs 波胆串 ROI</div>
+        <div class="text-lg font-bold text-emerald-700 tabular mt-1">${tr.parlay_1x2_roi == null ? '—' : `+${(tr.parlay_1x2_roi*100).toFixed(1)}%`} / ${tr.parlay_score_roi == null ? '—' : `${(tr.parlay_score_roi*100).toFixed(0)}%`}</div>
+        <div class="text-xs text-slate-600 mt-1 break-words">${tr.parlay_2leg_roi == null ? '历史串关统计由原站提供' : `2串1 +${(tr.parlay_2leg_roi*100).toFixed(0)}%`}；波胆串已下线止损</div>
+        </div>
+        <div class="border border-slate-200 rounded-lg p-3.5 min-w-0">
+          <div class="text-xs text-slate-500">LGBM 影子模型</div>
+          <div class="text-lg font-bold text-slate-900 tabular mt-1">holdout n = ${tr.lgbm_holdout_n}</div>
+          <div class="text-xs text-slate-600 mt-1 break-words">${escapeHtml(tr.lgbm_shadow_note)}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div class="bg-white border border-slate-200 rounded-xl p-5">
+        <h3 class="text-sm font-bold text-slate-900 mb-3">三项概率校准质量（n = ${tr.total_count.toLocaleString()}）</h3>
+        <table class="w-full text-sm border-collapse">
+          <thead>
+            <tr class="border-b border-slate-200 text-xs text-slate-500">
+              <th class="py-2 text-left">结果项</th>
+              <th class="py-2 text-right">ECE</th>
+              <th class="py-2 text-right">MCE（尾部最大偏离）</th>
+              <th class="py-2 text-right">良好箱占比</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 tabular">
+            ${tr.calibration.map(c => `
+              <tr>
+                <td class="py-2.5 font-sans font-medium text-slate-900">${c.name}</td>
+                <td class="py-2.5 text-right">${c.ece.toFixed(4)}</td>
+                <td class="py-2.5 text-right text-red-700 font-semibold">${c.mce.toFixed(4)}</td>
+                <td class="py-2.5 text-right">${c.good_pct}%</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="bg-white border border-slate-200 rounded-xl p-5">
+        <h3 class="text-sm font-bold text-slate-900 mb-3">联赛分层 ROI（v3.1 软盘口聚焦 vs 黑名单回避）</h3>
+        <div class="grid grid-cols-2 gap-4 text-xs">
+          <div>
+            <div class="font-semibold text-emerald-800 mb-2">正向软盘口（保留/聚焦）</div>
+            <ul class="space-y-1.5 text-slate-700">
+              ${tr.leagues.positive.map(l => `<li class="flex justify-between"><span>${l.name}</span><span class="tabular font-semibold text-emerald-700">${l.roi}</span></li>`).join('')}
+            </ul>
+          </div>
+          <div>
+            <div class="font-semibold text-red-800 mb-2">高噪声/强效率（v3.1 拦截）</div>
+            <ul class="space-y-1.5 text-slate-700">
+              ${tr.leagues.blacklist.map(l => `<li class="flex justify-between"><span>${l.name}</span><span class="tabular font-semibold text-red-700">${l.roi}</span></li>`).join('')}
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderSlip() {
+  const bar = document.getElementById('slip-bar');
+  const entries = Object.entries(state.selections);
+  if (!entries.length) {
+    bar.classList.add('hidden');
+    return;
+  }
+  bar.classList.remove('hidden');
+  const { meta } = state.payload;
+  let combOdds = 1.0;
+  let combProb = 1.0;
+  const legs = [];
+  entries.forEach(([id, sel]) => {
+    const m = findMatch(id);
+    if (!m) return;
+    combOdds *= m.odds[sel.idx];
+    combProb *= m.probs[sel.idx];
+    legs.push(`${escapeHtml(m.home)}(${OUTCOME_LABELS[sel.idx]}@${m.odds[sel.idx].toFixed(2)})`);
+  });
+  const b = combOdds - 1;
+  const fullKelly = b > 0 ? Math.max(0, (combProb * combOdds - 1) / b) : 0;
+  const cap = entries.length > 1 ? meta.max_parlay_stake : meta.max_single_stake;
+  const stake = Math.min(cap, Math.round((meta.bankroll * fullKelly * meta.kelly_fraction) / 2) * 2);
+
+  document.getElementById('slip-kelly-label').textContent = `${meta.kelly_fraction.toFixed(2)} Kelly 建议`;
+  document.getElementById('slip-count').textContent = `已选 ${entries.length} 场（${entries.length === 1 ? '单关' : entries.length + '串1'}）`;
+  document.getElementById('slip-odds').textContent = combOdds.toFixed(2);
+  document.getElementById('slip-prob').textContent = (combProb * 100).toFixed(1) + '%';
+  document.getElementById('slip-legs-text').textContent = legs.join(' × ');
+  document.getElementById('slip-stake').textContent = stake > 0 ? `¥${stake}` : '¥0 (负EV观望)';
+}
+
+function openDrawer(matchId) {
+  const m = findMatch(matchId);
+  if (!m) return;
+  state.drawerMatchId = matchId;
+  document.getElementById('drawer-meta').textContent = `${m.code} · ${m.league} · ${m.kickoff}`;
+  document.getElementById('drawer-title').textContent = `${m.home} vs ${m.away}`;
+
+  document.getElementById('drawer-body').innerHTML = `
+    <div class="space-y-2">
+      <div class="text-xs font-semibold text-slate-500">三源概率拆解（主胜 / 平局 / 客胜）</div>
+      <div class="border border-slate-200 rounded-lg divide-y divide-slate-100 text-xs tabular">
+        <div class="flex justify-between px-3 py-2">
+          <span class="font-sans text-slate-600">${state.payload.meta.mode === 'alpha_shadow' ? 'Alpha 裸模型' : '底层裸模型'}</span>
+          <span>${m.model_raw.map(v => (v*100).toFixed(1)+'%').join(' · ')}</span>
+        </div>
+        <div class="flex justify-between px-3 py-2">
+          <span class="font-sans text-slate-600">市场去水基准</span>
+          <span>${m.market.map(v => (v*100).toFixed(1)+'%').join(' · ')}</span>
+        </div>
+        <div class="flex justify-between px-3 py-2 bg-slate-50 font-semibold text-slate-900">
+          <span class="font-sans">${state.payload.meta.mode === 'alpha_shadow' ? 'v3.2 Alpha 影子输出' : 'v3.2 生产基线输出'}</span>
+          <span>${m.probs.map(v => (v*100).toFixed(1)+'%').join(' · ')}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="space-y-2">
+      <div class="text-xs font-semibold text-slate-500">可读融合归因链</div>
+      <ol class="space-y-2 border-l-2 border-slate-200 pl-3.5">
+        ${m.trace.map(t => `
+          <li>
+            <div class="text-xs font-semibold text-slate-900">${escapeHtml(t.label)}</div>
+            <div class="text-xs text-slate-600 tabular mt-0.5">${t.probs}</div>
+          </li>
+        `).join('')}
+      </ol>
+    </div>
+
+    <div class="space-y-2">
+      <div class="text-xs font-semibold text-slate-500">历史同赔状态</div>
+      <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-700">${escapeHtml(m.same_odds_note)}</div>
+    </div>
+
+    <div class="space-y-2">
+      <div class="text-xs font-semibold text-slate-500">Top 3 比分参考（仅作参考，波胆串已关闭）</div>
+      <div class="grid grid-cols-3 gap-2">
+        ${m.top_scores.map(([sc, p]) => `
+          <div class="border border-slate-200 rounded-lg p-2.5 text-center">
+            <div class="text-sm font-bold text-slate-900 tabular">${sc}</div>
+            <div class="text-xs text-slate-500 tabular mt-0.5">${(p*100).toFixed(1)}%</div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
+
+  const root = document.getElementById('drawer-root');
+  root.classList.remove('hidden');
+  root.setAttribute('aria-hidden', 'false');
+  requestAnimationFrame(() => {
+    document.getElementById('drawer-backdrop').classList.remove('opacity-0');
+    document.getElementById('drawer-panel').classList.remove('translate-x-full');
+  });
+}
+
+function closeDrawer() {
+  state.drawerMatchId = null;
+  document.getElementById('drawer-backdrop').classList.add('opacity-0');
+  document.getElementById('drawer-panel').classList.add('translate-x-full');
+  setTimeout(() => {
+    const root = document.getElementById('drawer-root');
+    root.classList.add('hidden');
+    root.setAttribute('aria-hidden', 'true');
+  }, 220);
+}
+
+function switchView(view) {
+  state.view = view;
+  ['today', 'review', 'track'].forEach(v => {
+    document.getElementById(`view-${v}`).classList.toggle('hidden', v !== view);
+  });
+  document.querySelectorAll('.view-tab').forEach(btn => {
+    const active = btn.dataset.view === view;
+    btn.className = 'view-tab px-3 py-1.5 text-xs sm:text-sm font-medium rounded-md transition-colors ' +
+      (active ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900');
+  });
+}
+
+function renderAll() {
+  renderHeaderAndKpis();
+  renderRadars();
+  initLeagueSelect();
+  renderMatches();
+  renderReview();
+  renderTrackRecord();
+  renderSlip();
+}
+
+document.addEventListener('click', e => {
+  const viewBtn = e.target.closest('.view-tab');
+  if (viewBtn) { switchView(viewBtn.dataset.view); return; }
+
+  const tagBtn = e.target.closest('.tag-btn');
+  if (tagBtn) {
+    state.tag = tagBtn.dataset.tag;
+    document.querySelectorAll('.tag-btn').forEach(b => {
+      const act = b.dataset.tag === state.tag;
+      b.className = 'tag-btn px-2.5 py-1 text-xs font-medium rounded-md ' +
+        (act ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900');
+    });
+    renderMatches();
+    return;
+  }
+
+  const pickBtn = e.target.closest('[data-pick-match]');
+  if (pickBtn) {
+    const id = pickBtn.dataset.pickMatch;
+    const idx = Number(pickBtn.dataset.pickIdx);
+    const maxLegs = state.payload?.meta?.max_parlay_legs || 2;
+    if (state.selections[id]?.idx === idx) {
+      delete state.selections[id];
+    } else {
+      if (Object.keys(state.selections).length >= maxLegs && !state.selections[id]) {
+        delete state.selections[Object.keys(state.selections)[0]];
+      }
+      state.selections[id] = { idx };
+    }
+    renderMatches();
+    renderSlip();
+    return;
+  }
+
+  const drawerBtn = e.target.closest('[data-open-drawer]');
+  if (drawerBtn) { openDrawer(drawerBtn.dataset.openDrawer); return; }
+
+  if (e.target.id === 'drawer-backdrop' || e.target.closest('#drawer-close-btn')) {
+    closeDrawer();
+    return;
+  }
+  if (e.target.id === 'slip-clear-btn') {
+    state.selections = {};
+    renderMatches();
+    renderSlip();
+  }
+});
+
+document.getElementById('league-select').addEventListener('change', e => {
+  state.league = e.target.value;
+  renderMatches();
+});
+document.getElementById('sort-select').addEventListener('change', e => {
+  state.sort = e.target.value;
+  renderMatches();
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && state.drawerMatchId) closeDrawer();
+});
+
+loadData();
+</script>
+</body>
+</html>

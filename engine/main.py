@@ -1300,18 +1300,22 @@ def run_daily_pipeline(target_date: date, predict_only: bool = False):
     # 教训（84 张 0 中 ROI -100%）：DJYY top_scores 概率未校准（0-0 系统性高估
     # 2-3 倍），模拟赔率表算 EV 是自欺欺人。改造后只出"官方真实波胆赔率"且
     # 校准概率×赔率>1 的正 EV 组合；无官方赔率/全负 EV → 空仓并说明。
-    try:
-        from engine.strategy.score_parlay import ScoreParlayBuilder
-        score_plan = ScoreParlayBuilder().build(predictions)
-        if score_plan:
-            _sp_desc = "、".join(t.parlay_type for t in score_plan)
-            print(f"  ✓ 比分串方案（正EV）: {len(score_plan)} 张票: {_sp_desc}")
-        else:
-            print("  ⚠ 比分串方案: 无官方赔率或全负 EV（校准后），空仓——"
-                  "无真实赔率不出比分串（2026-08-13 纪律）")
-    except Exception as _e:
-        score_plan = []
-        print(f"  ⚠ 比分串方案生成跳过: {_e}")
+    score_plan = []
+    if not strat_cfg.get("exact_score_parlay", {}).get("enabled", False):
+        print("  ⚠ 比分串已按 strategy.exact_score_parlay 禁用，不生成波胆串")
+    else:
+        try:
+            from engine.strategy.score_parlay import ScoreParlayBuilder
+            score_plan = ScoreParlayBuilder().build(predictions)
+            if score_plan:
+                _sp_desc = "、".join(t.parlay_type for t in score_plan)
+                print(f"  ✓ 比分串方案（正EV）: {len(score_plan)} 张票: {_sp_desc}")
+            else:
+                print("  ⚠ 比分串方案: 无官方赔率或全负 EV（校准后），空仓——"
+                      "无真实赔率不出比分串（2026-08-13 纪律）")
+        except Exception as _e:
+            score_plan = []
+            print(f"  ⚠ 比分串方案生成跳过: {_e}")
 
     # 2026-10-11 修复：total_stake 只含 stable/value/lottery（Kelly 分配池），
     # parlay/score_parlay 的注额从未计入 → 真实暴露被系统性低估。

@@ -1,6 +1,11 @@
 # PROJECT.md — football-engine（竞彩足球概率引擎）
 
 > [!IMPORTANT] 交接卡（收工必更新；冷启动只读这块）
+> 状态: doing　更新: 2026-12-01（v3.2 Alpha 影子与独立看板）
+> 本轮: 新增默认关闭的 `v3_2_alpha` 管线、`web/v3.2/` 独立看板和 JSON 导出器；生产 fusion/LGBM 配置未改。
+> 下一步: 跑全量测试与 ruff；按 E11 做时间外影子回放，未证明前不得进入生产或账本。
+> 新坑: v3.2 包直接覆盖会改变老 booster 列语义并误关线上 linear/绝对模式；必须隔离集成。
+> 交付: 分支 `feat/v3.2-alpha-and-frontend`，PR 说明见 `docs/V32_ALPHA.md`。
 > 状态: doing　更新: 2026-11-28（站点品牌统一为“足球预测”）
 > 本轮(11-28, 自动化 agent): 用户希望弱化“精彩分析”类宣传感，主品牌改为“足球预测”。已同步每日页
 >           title/H1、Track Record title、首页全量入口与返回链接；保留页脚“竞彩足球概率分析系统/仅供研究”
