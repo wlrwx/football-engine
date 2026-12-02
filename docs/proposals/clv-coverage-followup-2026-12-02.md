@@ -2,7 +2,14 @@
 
 - 触发：`dykily/football-engine` Issue #37（每日探索 · scout，主题与 Issue #7 同）。
 - **本轮定位是增量对照，不重做 #87**。基线：`docs/proposals/clv-coverage-2026-11-08.md`（已合并为上游 #87）。
-  本文所有与「#87 当年怎么说」对照的地方都直接引该文件行号，不复述其全部结论。
+- 关键代码锚点（上游 main `3badf04d3`）：
+  - 生产三段兜底：`scripts/clv_pinnacle.py:205`（`_match_fdc_row`，pass1 同日原口径 →
+    pass2 同日重音转写 → pass3 ±1 天严格全等）、`:184`（`_lookup_pred` 补日期前缀）、
+    `:194`（`_is_strict_team_match`，就是它把 §4 的 24 注短名/全名挡在门外）。
+  - 联赛映射表：`scripts/clv_pinnacle.py:40`（`LEAGUE_MAP`）；假映射那一行在
+    `scripts/clv_pinnacle.py:49`：`"日职": ["new_JPN"], "日乙": ["new_JPN"], "日职乙": ["new_JPN"]`（§5）。
+  - 本 PR 的审计侧：`scripts/clv_coverage_audit.py`（顶层分类改为调用上面那几个生产函数），
+    回归锁：`tests/test_clv_coverage_audit.py::test_audit_stats_equals_production_on_same_input`。
 - 复核基线：上游 `wlrwx/football-engine` main `3badf04d3`（2026-12-01）。
 - 样本：账本 `data/state/review_ledger.jsonl` 中 `best_selection` 非空的下注 **1693 注**，
   日期 2026-07-19 ~ 2026-11-30（#87 是 1404 注 / 至 11-06）。
