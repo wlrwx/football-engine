@@ -10,7 +10,7 @@
     `scripts/clv_pinnacle.py:49`：`"日职": ["new_JPN"], "日乙": ["new_JPN"], "日职乙": ["new_JPN"]`（§5）。
   - 本 PR 的审计侧：`scripts/clv_coverage_audit.py`（顶层分类改为调用上面那几个生产函数），
     回归锁：`tests/test_clv_coverage_audit.py::test_audit_stats_equals_production_on_same_input`。
-- 复核基线：上游 `wlrwx/football-engine` main `3badf04d3`（2026-12-01）。
+- 复核基线：上游 `wlrwx/football-engine` main `3badf04d3`（2026-12-01，即上面锚点所在版本）。
 - 样本：账本 `data/state/review_ledger.jsonl` 中 `best_selection` 非空的下注 **1693 注**，
   日期 2026-07-19 ~ 2026-11-30（#87 是 1404 注 / 至 11-06）。
 - fdc 快照：本工单目录内重跑 `scripts/fetch_football_data.py`（2026-12-02），
@@ -111,10 +111,10 @@ python -m pytest tests/test_clv_coverage_audit.py -q
 | `dict_fixture_absent`：队名解不出且 fdc 无这场 | 20 | 已证实 | **补字典无用**（全是日乙，见 §5） |
 | 其余（同日无行且找不到任何回收路径） | 5 | — | 结构性 |
 
-- `alias_only` 33 注集中在三个别名：`Depor↔La Coruna`（西甲）、
-  `Sporting CP↔Sp Lisbon`（葡超）、`Cologne↔FC Koln`（德甲）——**与 #87 点名的完全一致，
-  四年没动过**，是本轮唯一「#87 已证实但 #131 没做」的回收项。
-- `date_shift_strict_reject` 24 注全部是美职/美职联，成对样本可直接核：
+- `alias_only` 33 注集中在三个别名：`Depor↔La Coruna`（西甲 10+，样本被截到 25 条）、
+  `Sporting CP↔Sp Lisbon`（葡超）、`Cologne↔FC Koln`（德甲）——**与 #87 点名的三个完全一致，
+  隔了 24 天仍没人做**，是本轮唯一「#87 已证实但 #131 没落地」的回收项。
+- `date_shift_strict_reject` 24 注全部是美职（17）/ 美职联（7），成对样本可直接核：
   `Salt Lake ↔ Real Salt Lake`、`LA Galaxy ↔ Los Angeles Galaxy`、
   `Portland ↔ Portland Timbers`、`Vancouver ↔ Vancouver Whitecaps`、
   `Colorado ↔ Colorado Rapids`。宽松打分全是 1.0（同日确实没这场、次日确实有），
@@ -185,8 +185,9 @@ python -m pytest tests/test_clv_coverage_audit.py -q
 按 fdc 的列分布，Pinnacle 收盘在**赛季制文件里最后一条非空是 2026-01-14**：
 
 ```
-2025-11: 188/188 (100%)   2026-01: 97/223 (43%)   2026-02 起: 0/187 (0%)
+2025-11: 188/188 (100%)   2026-01: 97/223 (43%)   2026-02: 0/193 (0%)   之后各月均为 0
 ```
+（上表按五大联赛 `2526_*` + `2627_*` 的月分布统计）
 
 所以「CLV vs 尖锐收盘」这句表述对 2026 年的所有注都不成立，实际是 vs B365 收盘。
 这是**源侧供给变化**，不是匹配 bug，也不是覆盖率问题；本轮不改判据，仅登记为
@@ -229,8 +230,9 @@ python -m pytest tests/test_clv_coverage_audit.py -q
 1. **已证实（工具缺陷，本 PR 已修）**：审计脚本自 #131 起与生产口径分歧，
    同输入差 64 注（919 vs 983），并把已回收项继续列为"可回收"；现改为复用生产函数，
    并有 CI 级回归测试防再次漂移。
-2. **已证实（回收账）**：#131 三段兜底买回 64 注，覆盖率 54.0% → 58.1%；
-   护栏实测零违例（868→930 期间 0 注值变化）。#87 的预估方向对，量偏大（78 → 实际 64）。
+2. **已证实（回收账）**：#131 三段兜底买回 64 注，同输入覆盖率 54.3% → 58.1%
+   （跨样本的面板读数 54.0% → 57.3%）；护栏实测零违例（868→930 期间 0 注值变化）。
+   #87 的预估方向对，量偏大（78 → 实际 64）。
 3. **已证实（残余上限）**：还能互斥地挖 84 注 → 63.0%，其中 33 注是 #87 就点名、
    至今没做的别名；24 注是严格校验的短名/全名缺口；27 注是字典缺口但 fdc 确有这场。
 4. **已证实（假映射）**：日乙 25 注挂在只含 J1 的 `new_JPN` 上，把结构性缺失伪装成
