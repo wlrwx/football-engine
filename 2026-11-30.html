@@ -1396,15 +1396,19 @@
     
   <div class="section-title">投注方案（三票制 60/30/10）<span class="st-note">单注投入 &yen;0 &middot; 资金池 &yen;3664 &middot; 熔断 x1.00</span></div>
   <div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 16px;font-size:0.78rem;color:var(--text-secondary)">
-    <span><b>今日单注空仓</b> — 当前无同时通过正 EV 与纪律门槛的推荐注单</span>
+    <span><b>今日单注空仓</b> — 当前无同时通过正 EV 与纪律门槛的实盘推荐注单</span>
     <span style="font-size:0.72rem;color:var(--dim)">稳胆 0 · 搏冷 0 · 彩票 0</span>
+  </div>
+  <div class="ticket-card" style="margin-top:8px;border-left:3px solid var(--blue);opacity:.94">
+    <h4 style="color:var(--blue)">📌 今日低损方向参考 <span style="font-size:.72rem;font-weight:500;color:var(--dim)">含水负EV · 建议注额 &yen;0 · 不计入实盘与熔断</span></h4>
+    <div class="ticket-item"><span class="ti-match"><span class="jc-no" style="font-size:.62rem;padding:1px 5px;margin-right:4px">周一003</span>卡利亚里 vs AC米兰 [客胜] <span class="tag-warn" style="background:var(--surface2);color:var(--text-secondary)">参考·¥0 · 需2场起串</span></span><span class="ti-odds">@1.50 · 模型60% · 去水-0.7pp · 校准EV -1.4%</span></div><div class="ticket-item"><span class="ti-match"><span class="jc-no" style="font-size:.62rem;padding:1px 5px;margin-right:4px">周一002</span>利勒斯特伦 vs 汉坎 [主胜] <span class="tag-warn" style="background:var(--surface2);color:var(--text-secondary)">参考·¥0 · 需2场起串</span></span><span class="ti-odds">@1.44 · 模型64% · 去水-0.2pp · 校准EV -5.3%</span></div>
   </div>
     
   <div class="section-title">串关方案（过关玩法）</div>
   <div class="ticket-card" style="border-left:3px solid var(--amber)">
-    <h4 class="lottery">🎯 今日无串关 <span class="pick-val draw" style="font-size:.75em">空仓</span></h4>
+    <h4 class="lottery">🎯 今日无实盘正 EV 串关 <span class="pick-val draw" style="font-size:.75em">实盘空仓</span></h4>
     <div style="font-size:.8rem;opacity:.8;padding:4px 0">
-      可串池为空：没有腿同时过赔率区间与价值门槛（校准命中率×赔率）—— 竞彩串关吃双重抽水，宁可不串，不送钱。
+      可串池为空：没有腿同时过赔率区间与价值门槛（校准命中率×赔率）—— 竞彩串关吃双重抽水，实盘宁可空仓，不硬凑单。
     </div>
     
   <details style="margin-top:8px;font-size:.75rem;color:var(--text-secondary)">
@@ -1418,6 +1422,10 @@
     （0.70+ 段实际仅 50% 命中）；市场腿实际命中率也低于赔率隐含 → 绝大多数串票期望为负，
     标 🎯 娱乐串的小注参与即可，⭐ 正EV串才值得重注。</div>
   </details>
+  </div>
+  <div class="ticket-card" style="margin-top:8px;border-left:3px solid var(--blue);opacity:.94">
+    <h4 style="color:var(--blue)">📌 今日低损 2 串 1 参考 <span style="font-size:.72rem;font-weight:500;color:var(--dim)">含水负EV · 2串1抽水会叠乘 · 建议注额 &yen;0 · 不计入实盘与熔断</span></h4>
+    <div class="ticket-item"><span class="ti-match"><b>2串1</b> · 周一003 卡利亚里vsAC米兰[客胜@1.50] + 周一002 利勒斯特伦vs汉坎[主胜@1.44] <span class="tag-warn" style="background:var(--surface2);color:var(--text-secondary)">参考·¥0</span></span><span class="ti-odds">合赔@2.16 · 校准命中43% · 校准EV -6.6%</span></div><div class="ticket-item"><span class="ti-match"><b>2串1</b> · 周一003 卡利亚里vsAC米兰[客胜@1.50] + 周一005 卡萨比亚vs布拉加[客胜@1.29] <span class="tag-warn" style="background:var(--surface2);color:var(--text-secondary)">参考·¥0</span></span><span class="ti-odds">合赔@1.94 · 校准命中45% · 校准EV -12.1%</span></div>
   </div>
     
   </div>
@@ -1569,7 +1577,7 @@
   <!-- FOOTER -->
   <div class="footer">
     <div class="chain">DC+MC &rarr; Shin去水 &rarr; 四源融合(模型5% / 市场75% / DJYY20%) &rarr; 后处理链(每步可开关)</div>
-    <p>数据源: 体彩 / 新浪 / 500万 / DJYY &middot; 零服务器 GitHub Actions &middot; <a href="https://github.com/wlrwx/football-engine">源代码</a></p>
+    <p>数据源: 体彩 / 新浪 / 500万 / DJYY &middot; 零服务器 GitHub Actions &middot; <a href="https://github.com/wlrwx/football-engine">源代码</a> &middot; 构建版本 v2026.12.02-0932 (f2b8bd3) (北京时间)</p>
     <p class="disclaimer">仅供研究学习，不构成任何投注建议。模型输出为概率估计，不保证准确性。</p>
   </div>
 
