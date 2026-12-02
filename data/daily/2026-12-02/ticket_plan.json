@@ -10,20 +10,91 @@
   "parlay_pool_n": 0,
   "score_parlay": [],
   "parlay_stake": 0,
+  "reference_singles": [
+    {
+      "match_id": "2026-12-02_周三001",
+      "home_team": "全北现代",
+      "away_team": "大阪钢巴",
+      "competition": "亚冠精英",
+      "selection": "home",
+      "odds": 2.05,
+      "prob": 0.4225,
+      "cal_prob": 0.4714,
+      "fair_edge": -0.016,
+      "raw_ev": -0.1339,
+      "cal_ev": -0.0336,
+      "had_single": false,
+      "risk_tags": [],
+      "stake": 0.0,
+      "is_reference": true
+    },
+    {
+      "match_id": "2026-12-02_周三002",
+      "home_team": "勒沃库森",
+      "away_team": "莱比锡红牛",
+      "competition": "德国杯",
+      "selection": "home",
+      "odds": 1.82,
+      "prob": 0.4951,
+      "cal_prob": 0.4887,
+      "fair_edge": -0.0025,
+      "raw_ev": -0.0989,
+      "cal_ev": -0.1106,
+      "had_single": false,
+      "risk_tags": [],
+      "stake": 0.0,
+      "is_reference": true
+    }
+  ],
+  "reference_parlays": [
+    {
+      "parlay_type": "2串1",
+      "legs": [
+        {
+          "match_id": "2026-12-02_周三001",
+          "home_team": "全北现代",
+          "away_team": "大阪钢巴",
+          "competition": "亚冠精英",
+          "selection": "home",
+          "odds": 2.05,
+          "prob": 0.4225,
+          "cal_prob": 0.4714
+        },
+        {
+          "match_id": "2026-12-02_周三002",
+          "home_team": "勒沃库森",
+          "away_team": "莱比锡红牛",
+          "competition": "德国杯",
+          "selection": "home",
+          "odds": 1.82,
+          "prob": 0.4951,
+          "cal_prob": 0.4887
+        }
+      ],
+      "combined_odds": 3.73,
+      "combined_prob": 0.2092,
+      "cal_prob": 0.2304,
+      "cal_roi": -0.1406,
+      "stake": 0.0,
+      "recommended": false,
+      "is_reference": true
+    }
+  ],
+  "reference_note": "低损参考方案（含水负EV，2串1抽水会叠乘，建议注额 ¥0，不计入实盘盈亏与熔断）",
   "total_exposure": 0.0,
   "_stake_note": "total_stake = Kelly 分配池（stable/value/lottery）；total_exposure = total_stake + parlay_stake，才是真实投注额",
   "parlay_calibration": {
-    "overall": 0.5486,
-    "n": 1697,
+    "overall": 0.5488,
+    "n": 1700,
     "table": {
       "0.35": 0.4279,
-      "0.4": 0.4696,
+      "0.4": 0.4714,
       "0.45": 0.4887,
-      "0.5": 0.4813,
+      "0.5": 0.4793,
       "0.55": 0.5257,
       "0.6": 0.6622,
       "0.65": 0.6812,
-      "0.7": 0.799
+      "0.7": 0.8
     },
     "note": "串关 EV 用账本校准命中率（模型概率高估，0.55-0.60 段仅 31.6% 命中）；推荐=校准EV>0"
   }
