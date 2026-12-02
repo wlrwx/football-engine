@@ -300,6 +300,8 @@ def sina_to_cross_market_inputs(
     om: dict[str, Any] = {}
     ref_init: tuple[float, float, float] | None = None
     ref_cur: tuple[float, float, float] | None = None
+    ref_bookmaker: str | None = None
+    ref_ts: str | None = None
 
     # 1) 优先从 sina_match 找显式 pinnacle 或 all_euro 中的平博，再回退 Bet365 euro
     if isinstance(sina_match, dict):
@@ -316,13 +318,16 @@ def sina_to_cross_market_inputs(
                             "current": {"home": cur_arr[0], "draw": cur_arr[1], "away": cur_arr[2]},
                         }
                         break
-        src_euro = pin if (isinstance(pin, dict) and isinstance(pin.get("current"), dict)) else (sina_match.get("euro") or {})
+        used_pinnacle = bool(isinstance(pin, dict) and isinstance(pin.get("current"), dict) and pin["current"].get("home"))
+        src_euro = pin if used_pinnacle else (sina_match.get("euro") or {})
         if isinstance(src_euro, dict):
             cur = src_euro.get("current") or {}
             ini = src_euro.get("initial") or {}
             ch, cd, ca = _safe_float(cur.get("home")), _safe_float(cur.get("draw")), _safe_float(cur.get("away"))
             if ch and cd and ca and min(ch, cd, ca) > 1.0:
                 ref_cur = (ch, cd, ca)
+                ref_bookmaker = "Pinnacle" if used_pinnacle else "Bet365"
+                ref_ts = str(sina_match.get("fetched_at") or sina_match.get("update_time") or "").strip() or None
             ih, id_, ia = _safe_float(ini.get("home")), _safe_float(ini.get("draw")), _safe_float(ini.get("away"))
             if ih and id_ and ia and min(ih, id_, ia) > 1.0:
                 ref_init = (ih, id_, ia)
@@ -369,10 +374,13 @@ def sina_to_cross_market_inputs(
     if isinstance(series_rows, list) and series_rows:
         first, last = series_rows[0], series_rows[-1]
         if ref_cur is None:
-            l_eu = (last.get("pinnacle") or last.get("euro") or {}) if isinstance(last, dict) else {}
+            l_pin = last.get("pinnacle") if isinstance(last, dict) else None
+            l_eu = l_pin if (isinstance(l_pin, dict) and l_pin.get("home")) else ((last.get("euro") or {}) if isinstance(last, dict) else {})
             ch, cd, ca = _safe_float(l_eu.get("home")), _safe_float(l_eu.get("draw")), _safe_float(l_eu.get("away"))
             if ch and cd and ca and min(ch, cd, ca) > 1.0:
                 ref_cur = (ch, cd, ca)
+                ref_bookmaker = "Pinnacle" if (isinstance(l_pin, dict) and l_pin.get("home")) else "Bet365"
+                ref_ts = str(last.get("ts") or "").strip() or None
         if ref_init is None and len(series_rows) >= 2:
             f_eu = (first.get("pinnacle") or first.get("euro") or {}) if isinstance(first, dict) else {}
             ih, id_, ia = _safe_float(f_eu.get("home")), _safe_float(f_eu.get("draw")), _safe_float(f_eu.get("away"))
@@ -395,6 +403,10 @@ def sina_to_cross_market_inputs(
         ft_block: dict[str, Any] = {
             "current": {"home": ref_cur[0], "draw": ref_cur[1], "away": ref_cur[2]},
         }
+        if ref_bookmaker:
+            ft_block["bookmaker"] = ref_bookmaker
+        if ref_ts:
+            ft_block["ts"] = ref_ts
         if ref_init is not None:
             p0 = devig_three_way(*ref_init)
             p1 = devig_three_way(*ref_cur)

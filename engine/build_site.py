@@ -79,6 +79,27 @@ def _evo_state():
     return out
 
 
+def _site_build_stamp() -> str:
+    """返回页脚构建日期版本号，如 'v2026.12.02-0820 (05b12cd)'。"""
+    now_str = beijing_now().strftime("%Y.%m.%d-%H%M")
+    sha = (os.environ.get("GITHUB_SHA") or "").strip()[:7]
+    if not sha:
+        try:
+            import subprocess
+            sha = subprocess.check_output(
+                ["git", "rev-parse", "--short=7", "HEAD"],
+                cwd=str(ROOT),
+                stderr=subprocess.DEVNULL,
+                text=True,
+                timeout=2,
+                encoding="utf-8",
+                errors="replace",
+            ).strip()[:7]
+        except Exception:
+            sha = ""
+    return f"v{now_str} ({sha})" if sha else f"v{now_str}"
+
+
 def build_site(recent_days: int | None = 7, force_all: bool = False):
     """生成静态 HTML 报告（多日期 · 支持外置哈希资产与近 N 天增量构建）"""
     web_dir = ROOT / "web"
@@ -942,6 +963,7 @@ def _render_track_record(state_dir: Path, web_dir: Path, asset_paths: dict[str, 
   <div class="footer">
     竞彩足球概率分析系统 · 数据源：体彩官方/新浪/500万/DJYY · 仅供研究，理性购彩 ·
     <a href="https://github.com/wlrwx/football-engine">源代码</a>
+    <div style="margin-top:4px;font-size:0.68rem;color:var(--dim);font-variant-numeric:tabular-nums;">构建版本 {_site_build_stamp()} (北京时间)</div>
   </div>
 </div>
 {_tr_script_tail}
@@ -1454,7 +1476,7 @@ def _render_html(today, predictions, bundle, ticket, breaker, health, results=No
   <!-- FOOTER -->
   <div class="footer">
     <div class="chain">{_pipeline_desc()}</div>
-    <p>数据源: 体彩 / 新浪 / 500万 / DJYY &middot; 零服务器 GitHub Actions &middot; <a href="https://github.com/wlrwx/football-engine">源代码</a></p>
+    <p>数据源: 体彩 / 新浪 / 500万 / DJYY &middot; 零服务器 GitHub Actions &middot; <a href="https://github.com/wlrwx/football-engine">源代码</a> &middot; 构建版本 {_site_build_stamp()} (北京时间)</p>
     <p class="disclaimer">仅供研究学习，不构成任何投注建议。模型输出为概率估计，不保证准确性。</p>
   </div>
 
@@ -3170,12 +3192,50 @@ def _ticket_section(ticket, predictions, st_index=None):
         return html
 
     if not stable and not value and not lottery:
+        ref_singles = ticket.get("reference_singles")
+        if ref_singles is None and predictions:
+            try:
+                from engine.strategy.reference_plan import build_reference_plan
+                ref_singles = build_reference_plan(
+                    predictions, calibration=ticket.get("parlay_calibration")
+                ).get("singles", [])
+            except Exception:
+                ref_singles = []
+        ref_html = ""
+        if ref_singles:
+            _sel_zh = {"home": "主胜", "draw": "平局", "away": "客胜"}
+            _pred_by_mid = {p.get("match_id"): p for p in (predictions or [])}
+            _rows = ""
+            for rs in ref_singles:
+                _mid = rs.get("match_id", "")
+                _tm = _esc(f"{rs.get('home_team', '')} vs {rs.get('away_team', '')}")
+                _sl = _sel_zh.get(rs.get("selection", ""), rs.get("selection", ""))
+                _od = float(rs.get("odds") or 0)
+                _pr = float(rs.get("prob") or 0)
+                _cev = float(rs.get("cal_ev") or 0)
+                _fe = float(rs.get("fair_edge") or 0)
+                _had_s = rs.get("had_single")
+                if _had_s is None and _mid in _pred_by_mid:
+                    _had_s = bool(_pred_by_mid[_mid].get("had_single", False))
+                _mode_lbl = "可单关" if _had_s else "需2场起串"
+                _rows += (
+                    f'<div class="ticket-item">'
+                    f'<span class="ti-match"><span class="jc-no" style="font-size:.62rem;padding:1px 5px;margin-right:4px">{_jc_no(_mid)}</span>'
+                    f'{_tm} [{_sl}] <span class="tag-warn" style="background:var(--surface2);color:var(--text-secondary)">参考·¥0 · {_mode_lbl}</span></span>'
+                    f'<span class="ti-odds">@{_od:.2f} · 模型{_pr*100:.0f}% · 去水{_fe*100:+.1f}pp · 校准EV {_cev*100:+.1f}%</span>'
+                    f'</div>'
+                )
+            ref_html = f"""
+  <div class="ticket-card" style="margin-top:8px;border-left:3px solid var(--blue);opacity:.94">
+    <h4 style="color:var(--blue)">📌 今日低损方向参考 <span style="font-size:.72rem;font-weight:500;color:var(--dim)">含水负EV · 建议注额 &yen;0 · 不计入实盘与熔断</span></h4>
+    {_rows}
+  </div>"""
         return f"""
   <div class="section-title">投注方案（三票制 60/30/10）<span class="st-note">单注投入 &yen;{total_stake:.0f} &middot; 资金池 &yen;{bankroll:.0f} &middot; 熔断 x{breaker_mult:.2f}</span></div>
   <div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 16px;font-size:0.78rem;color:var(--text-secondary)">
-    <span><b>今日单注空仓</b> — 当前无同时通过正 EV 与纪律门槛的推荐注单</span>
+    <span><b>今日单注空仓</b> — 当前无同时通过正 EV 与纪律门槛的实盘推荐注单</span>
     <span style="font-size:0.72rem;color:var(--dim)">稳胆 0 · 搏冷 0 · 彩票 0</span>
-  </div>"""
+  </div>{ref_html}"""
 
     return f"""
   <div class="section-title">投注方案（三票制 60/30/10）<span class="st-note">单注投入 &yen;{total_stake:.0f} &middot; 资金池 &yen;{bankroll:.0f} &middot; 熔断 x{breaker_mult:.2f}</span></div>
@@ -3288,7 +3348,7 @@ def _parlay_section(ticket, predictions, st_index=None):
         return ""
     parlay = ticket.get("parlay", [])
     cal = ticket.get("parlay_calibration", {})
-    if not parlay and not cal:
+    if not parlay and not cal and not ticket.get("reference_parlays"):
         return ""
 
     sel_map = {"home": "主胜", "draw": "平局", "away": "客胜"}
@@ -3417,15 +3477,48 @@ def _parlay_section(ticket, predictions, st_index=None):
             _why = "可串池为空：没有腿同时过赔率区间与价值门槛（校准命中率×赔率）"
         else:
             _why = "无可串腿：未过价值门槛或不足 2 条"
+        ref_parlays = ticket.get("reference_parlays")
+        if ref_parlays is None and predictions:
+            try:
+                from engine.strategy.reference_plan import build_reference_plan
+                ref_parlays = build_reference_plan(
+                    predictions, calibration=ticket.get("parlay_calibration")
+                ).get("parlays", [])
+            except Exception:
+                ref_parlays = []
+        ref_p_html = ""
+        if ref_parlays:
+            _sel_zh = {"home": "主胜", "draw": "平局", "away": "客胜"}
+            _prows = ""
+            for rp in ref_parlays:
+                _legs_txt = " + ".join(
+                    f"{_jc_no(lg.get('match_id', ''))} {_esc(lg.get('home_team', ''))}vs{_esc(lg.get('away_team', ''))}[{_sel_zh.get(lg.get('selection', ''), lg.get('selection', ''))}@{float(lg.get('odds') or 0):.2f}]"
+                    for lg in (rp.get("legs") or [])
+                )
+                _co = float(rp.get("combined_odds") or 0)
+                _cp = float(rp.get("cal_prob") or 0)
+                _cr = float(rp.get("cal_roi") or 0)
+                _prows += (
+                    f'<div class="ticket-item">'
+                    f'<span class="ti-match"><b>{_esc(rp.get("parlay_type", "2串1"))}</b> · {_legs_txt} '
+                    f'<span class="tag-warn" style="background:var(--surface2);color:var(--text-secondary)">参考·¥0</span></span>'
+                    f'<span class="ti-odds">合赔@{_co:.2f} · 校准命中{_cp*100:.0f}% · 校准EV {_cr*100:+.1f}%</span>'
+                    f'</div>'
+                )
+            ref_p_html = f"""
+  <div class="ticket-card" style="margin-top:8px;border-left:3px solid var(--blue);opacity:.94">
+    <h4 style="color:var(--blue)">📌 今日低损 2 串 1 参考 <span style="font-size:.72rem;font-weight:500;color:var(--dim)">含水负EV · 2串1抽水会叠乘 · 建议注额 &yen;0 · 不计入实盘与熔断</span></h4>
+    {_prows}
+  </div>"""
         return f"""
   <div class="section-title">串关方案（过关玩法）</div>
   <div class="ticket-card" style="border-left:3px solid var(--amber)">
-    <h4 class="lottery">🎯 今日无串关 <span class="pick-val draw" style="font-size:.75em">空仓</span></h4>
+    <h4 class="lottery">🎯 今日无实盘正 EV 串关 <span class="pick-val draw" style="font-size:.75em">实盘空仓</span></h4>
     <div style="font-size:.8rem;opacity:.8;padding:4px 0">
-      {_why}—— 竞彩串关吃双重抽水，宁可不串，不送钱。
+      {_why}—— 竞彩串关吃双重抽水，实盘宁可空仓，不硬凑单。
     </div>
     {cal_html}
-  </div>"""
+  </div>{ref_p_html}"""
 
     cards = "".join(_ticket_html(t) for t in parlay)
     states = [_ticket_state(t) for t in parlay]
