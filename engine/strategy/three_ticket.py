@@ -23,8 +23,8 @@ class ThreeTicketConfig:
     value_ratio: float = 0.30     # 搏冷票
     lottery_ratio: float = 0.10   # 彩票票
 
-    # 各档赔率范围
-    stable_odds_range: tuple[float, float] = (1.20, 1.80)
+    # 各档赔率范围（稳胆上限扩至 2.00，解除与 favorite_band<1.80 闸门的死锁）
+    stable_odds_range: tuple[float, float] = (1.20, 2.00)
     value_odds_range: tuple[float, float] = (1.80, 3.50)
     lottery_odds_range: tuple[float, float] = (3.50, 20.0)
 
@@ -114,18 +114,18 @@ class ThreeTicketAllocator:
                 kelly_fraction=c.get("kelly_fraction", 0.0),
             )
 
-            if self.cfg.stable_odds_range[0] <= odds <= self.cfg.stable_odds_range[1]:
-                if prob >= self.cfg.stable_min_prob:
-                    pick.ticket_type = "stable"
-                    stable.append(pick)
-            elif self.cfg.value_odds_range[0] <= odds <= self.cfg.value_odds_range[1]:
-                if prob >= self.cfg.value_min_prob:
-                    pick.ticket_type = "value"
-                    value.append(pick)
-            elif self.cfg.lottery_odds_range[0] <= odds <= self.cfg.lottery_odds_range[1]:
-                if prob >= self.cfg.lottery_min_prob:
-                    pick.ticket_type = "lottery"
-                    lottery.append(pick)
+            if (self.cfg.stable_odds_range[0] <= odds <= self.cfg.stable_odds_range[1]
+                    and prob >= self.cfg.stable_min_prob):
+                pick.ticket_type = "stable"
+                stable.append(pick)
+            elif (self.cfg.value_odds_range[0] <= odds <= self.cfg.value_odds_range[1]
+                    and prob >= self.cfg.value_min_prob):
+                pick.ticket_type = "value"
+                value.append(pick)
+            elif (self.cfg.lottery_odds_range[0] <= odds <= self.cfg.lottery_odds_range[1]
+                    and prob >= self.cfg.lottery_min_prob):
+                pick.ticket_type = "lottery"
+                lottery.append(pick)
 
             # 50-60% 概率段降档（2026-08-06）：MBS 8/3 自检 + 本账本 113 场互证
             # 此段命中率 37.1%（整体 43.4%），35 场实际平局 16 场（45.7%）模型 0 场判平

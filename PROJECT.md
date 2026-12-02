@@ -1,25 +1,21 @@
 # PROJECT.md — football-engine（竞彩足球概率引擎）
 
 > [!IMPORTANT] 交接卡（收工必更新；冷启动只读这块）
-> 状态: doing　更新: 2026-12-01（PR #142 已合入；PR #143 上线 Shin 参考盘去水 + E12 跨联赛偏移 + E12/E13 预登记）
-> 本轮(12-01, PR #142 `ba57954e3` 已合入 + PR #143 `feat/phase3-e12-cross-league-and-shin-ref`):
->   ① PR #142 已全绿合入 main：市场隔离与门禁止血（`lgbm_model.py`/`lgbm_shadow.py`/`main.py`）、统一后验
->      `11×11` Dixon-Coles 矩阵（60 天 n=813 让球 Brier `0.7173→0.6443`, Δ=-0.0730, t=-5.99）、Sporttery
->      Pro Workbench 2.0（外置 `web/assets/`、手机端 `@media` 修复、暗黑模式、串关 2.0、SVG 图表与 7 天增量构建）、
->      新浪时区/Pinnacle(`companyId=9`)/T-120m 临场采集工作流（`closing-odds-capture.yml`）与 14 天 `cross_market`
->      100% 覆盖、本地 Hermes/Qoder 废弃自动化清理。
->   ② PR #143 Shin (1993) 参考盘去水（`engine/prediction/cross_market.py:43`）：
->      - 新增自包含 `devig_three_way_shin()` 并设为 `devig_three_way()` 默认去水方式（保留 `method="proportional"`）。
->      - 历史 `odds_series` 配对实证（n=1,351，均抽水 11.91%）：高赔冷门（odds≥4.0, n=1,061）偏差从 `+2.26pp`
->        压低 65% 至 `+0.78pp`，Brier `0.56190→0.56082`（Δ=-0.00108, t=-1.47），LogLoss `0.94987→0.94824`。
->   ③ PR #143 E12 跨联赛偏移上线与 E12/E13 预登记（`league_strength.py:124`、`main.py:410`、`config/prediction.json:48`）：
->      - 新增 `infer_domestic_leagues()` 从 `match_history.db` + `daily/*/predictions.json` 自动推断 465 支球队
->        主国内联赛（忽略杯赛），首日即为 `EloUpdater.domestic_league` 提供冷启动回退。
->      - 实盘评级配对回放（`scripts/eval_e12_cross_league.py`，n=1,682 / 跨联赛 n=77）：全量 ΔBrier=-0.00054
->        (t=-2.17)，跨联赛子集 `0.57318→0.56146`（**Δ=-0.01172, t=-2.22**）；`use_soft_xg_cap` 无增益（t=+0.05）维持关闭。
->      - 启用 `config/prediction.json["prediction"]["use_cross_league_offset"]=true`，并在 `docs/EXPERIMENTS.md`
->        预登记 E12（前瞻 100 场验证）与 E13（Pinnacle 临场收盘满 200 场达标后再开 `sharp_prior.enabled`）。
-> 下一步: 同步修补 `build_site.py:2030` 焦点雷达白话文案（展开全玩法具体选项/赔率/概率与准确的单关规则标注）并触发云端构建上线。
+> 状态: doing　更新: 2026-12-02（硬化版双轨参考方案、真 Pinnacle 溯源/时间差守卫、三票死锁修复与页脚构建版本）
+> 本轮(12-02, feat/hardened-dual-track-and-build-stamp):
+>   ① 真 Pinnacle 溯源与 Sharp 通道硬化（`cross_market.py:300`、`sharp_prior.py:21`、`reference_plan.py`、`config/strategy.json`）：
+>      - `sina_to_cross_market_inputs()` 显式落盘 `bookmaker`（真 Pinnacle 标 `"Pinnacle"`，回退 Bet365 标 `"Bet365"`）
+>        与 `ts`；`select_sharp_market_prior()` 非 Pinnacle 机构一律标 `reference_blend/reference_only`，彻底堵死高水
+>        Bet365 冒充 Pinnacle 进入错价通道的漏洞。
+>      - `extract_sharp_pinnacle_candidate()` 补齐真 Pinnacle 校验、Stale Quote 时间差守卫（`max_quote_age_diff_min=15`）
+>        及禁投联赛/平局预警拦截；`config/strategy.json["sharp_ev_gate"]["enabled"]` 设为 **`false`**（遵守 E13，仅在
+>        `predictions.json` 记录 `sharp_pinnacle_shadow` 供前瞻检验，达标后再放行实盘）。
+>   ② `three_ticket.py` 稳胆死锁修复与低损参考方案（`three_ticket.py:26`、`reference_plan.py:124`、`build_site.py:82,3194,3478`）：
+>      - `stable_odds_range` 上限扩至 `2.00` 并合并 `prob` 判断，解除与 `favorite_band<1.80` 的死锁。
+>      - 实盘空仓时展示 `参考·¥0` 低损方向参考（按 `had_single` 准确标 `可单关`/`需2场起串`）与低损 2 串 1 参考（明示抽水叠乘）。
+>      - 新增页脚构建版本号 `_site_build_stamp()`（含 UTF-8 编码与真实 git 回退测试）及 `test_lint_gate_regression.py`。
+>   ③ 历史已合入：PR #142（统一后验 11×11 矩阵 + Workbench 2.0 + 临场采集）、PR #144（Shin 去水 + E12 跨联赛偏移 + E12/E13 预登记）、PR #145（焦点雷达白话修复）。
+> 下一步: 等 E13 显式 Pinnacle 临场收盘攒满 n≥200 并跑 `scripts/eval_e12_cross_league.py` 验真后，再决定是否开启 `sharp_prior.enabled` / `sharp_ev_gate.enabled`。
 >   下一步：合入 PR #142；待显式 Pinnacle 临场快照与 `domestic_league` 积累后，在 `docs/EXPERIMENTS.md`
 >      预登记 E12（跨联赛偏移+平滑 xG 饱和）与 E13（Pinnacle Shin 尖锐先验）。
 > 状态: doing　更新: 2026-11-28（站点品牌统一为“足球预测”）

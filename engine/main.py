@@ -629,12 +629,15 @@ def run_daily_pipeline(target_date: date, predict_only: bool = False):
         from engine.odds_series import load_series as _load_odds_series
         _djyy_ctx = djyy_data.get("context") or {}
         _pin_ref = djyy_data.get("pinnacle_odds")
+        _sharp_ref_bookmaker: str | None = "Pinnacle" if _parse_pinnacle_1x2(_pin_ref) is not None else None
+        _sharp_ref_ts: str | None = None
         if _parse_pinnacle_1x2(_pin_ref) is None and _djyy_ssr.get("home_odds_djyy"):
             _pin_ref = (
                 _djyy_ssr.get("home_odds_djyy"),
                 _djyy_ssr.get("draw_odds_djyy"),
                 _djyy_ssr.get("away_odds_djyy"),
             )
+            _sharp_ref_bookmaker = "DJYY_SSR"
         _open_mov = _djyy_ctx.get("opening_movement")
         # 参考盘覆盖扩源（Phase 3）：DJYY 缺失时，用新浪参考盘（Pinnacle/Bet365 + 亚盘 + 大小球 + 时序轨迹）补齐
         if not _open_mov or _parse_pinnacle_1x2(_pin_ref) is None:
@@ -650,6 +653,14 @@ def run_daily_pipeline(target_date: date, predict_only: bool = False):
                 _open_mov = _merged_om
             if _parse_pinnacle_1x2(_pin_ref) is None and _sina_ref_1x2 is not None:
                 _pin_ref = _sina_ref_1x2
+                _ft_meta = (_sina_om.get("1x2_fulltime") or {}) if isinstance(_sina_om, dict) else {}
+                _sharp_ref_bookmaker = _ft_meta.get("bookmaker") or "Bet365"
+                _sharp_ref_ts = _ft_meta.get("ts")
+        if _sharp_ref_bookmaker is None and isinstance(_open_mov, dict):
+            _ft_meta = _open_mov.get("1x2_fulltime") or {}
+            if isinstance(_ft_meta, dict) and _ft_meta.get("bookmaker"):
+                _sharp_ref_bookmaker = str(_ft_meta["bookmaker"])
+                _sharp_ref_ts = _sharp_ref_ts or _ft_meta.get("ts")
         _lineup_ref = {
             "home_starting_attackers": _djyy_ctx.get("home_starting_attackers"),
             "away_starting_attackers": _djyy_ctx.get("away_starting_attackers"),
@@ -677,7 +688,11 @@ def run_daily_pipeline(target_date: date, predict_only: bool = False):
         }
         from engine.prediction.sharp_prior import select_sharp_market_prior
         from engine.prediction.steam_features import compute_steam_lag_features
-        _sharp_prior, _sharp_prior_src = select_sharp_market_prior(_cross_market, calibrated_probs)
+        _sharp_prior, _sharp_prior_src = select_sharp_market_prior(
+            _cross_market,
+            calibrated_probs,
+            ref_bookmaker=_sharp_ref_bookmaker,
+        )
         _steam_lag = compute_steam_lag_features(_cross_market, calibrated_probs)
 
         lgbm_probs = None
@@ -953,6 +968,8 @@ def run_daily_pipeline(target_date: date, predict_only: bool = False):
             # 避免把裸模型概率误当市场公允概率混入 EV 计算与校准。
             "market_is_synthetic": bool(_odds_synthetic),
             "sharp_prior_source": _sharp_prior_src,
+            "sharp_ref_bookmaker": _sharp_ref_bookmaker,
+            "sharp_ref_ts": _sharp_ref_ts,
             "steam_lag_alert": _steam_lag.get("alert"),
             # 融合链 trace（2026-08-29）：每步对 [h,d,a] 的实际改动，结算后可归因
             "fusion_trace": fusion_trace,
@@ -1193,6 +1210,7 @@ def run_daily_pipeline(target_date: date, predict_only: bool = False):
     # 投注层闸门配置（2026-08-29）：水位信号一致性 + 热门区注量因子
     _staking_cfg = strat_cfg.get("market_signal_staking", {})
     _band_cfg = strat_cfg.get("favorite_band", {})
+    _sharp_ev_cfg = strat_cfg.get("sharp_ev_gate", {})
     _edge_cap = float(strat_cfg.get("edge_gates", {}).get("max_edge", 0.30))
     for p in predictions:
         # 市场分歧检测（2026-08-05）：独立于候选/置信度过滤，任何场次都记录
@@ -1331,6 +1349,29 @@ def run_daily_pipeline(target_date: date, predict_only: bool = False):
                         "signal_stake_factor": _sig_factor,
                         "band_stake_factor": _band_factor,
                     })
+
+        # Sharp Pinnacle 错价通道（E13 约束：默认 enabled=false 仅落盘 shadow 观测；
+        # 必须真 Pinnacle 溯源 + 时间差≤15m + 非禁投/非平局预警；达标开启后再进实盘候选）
+        try:
+            from engine.strategy.reference_plan import extract_sharp_pinnacle_candidate
+            _sharp_shadow = extract_sharp_pinnacle_candidate(p, _sharp_ev_cfg, ignore_enabled=True)
+            if _sharp_shadow:
+                p["sharp_pinnacle_shadow"] = {
+                    "selection": _sharp_shadow["selection"],
+                    "odds": _sharp_shadow["odds"],
+                    "prob": _sharp_shadow["prob"],
+                    "ev": _sharp_shadow["ev"],
+                }
+            _sharp_cand = extract_sharp_pinnacle_candidate(p, _sharp_ev_cfg)
+            if _sharp_cand:
+                _existing_m = [c for c in candidates if c["match_id"] == p["match_id"]]
+                _existing_ev = max((c["prob"] * c["odds"] - 1) for c in _existing_m) if _existing_m else -1.0
+                if _sharp_cand["ev"] > _existing_ev:
+                    candidates = [c for c in candidates if c["match_id"] != p["match_id"]]
+                    candidates.append(_sharp_cand)
+                    p["sharp_pinnacle_ev"] = _sharp_cand["ev"]
+        except Exception:
+            pass
 
         # 让球候选：同一场只留 EV 更高的方向（胜平负 vs 让球取最优）
         if _hcap_cand:
@@ -1543,11 +1584,25 @@ def run_daily_pipeline(target_date: date, predict_only: bool = False):
     (output_dir / "predictions.json").write_text(
         json.dumps(predictions, indent=2, ensure_ascii=False), encoding="utf-8"
     )
+    _ref_plan = {"singles": [], "parlays": [], "note": ""}
+    try:
+        from engine.strategy.reference_plan import build_reference_plan
+        _ref_plan = build_reference_plan(
+            predictions,
+            calibration=_cal if isinstance(_cal, dict) else None,
+            league_forbid=league_forbid,
+            cfg=strat_cfg.get("reference_plan"),
+        )
+    except Exception as _e:
+        print(f"  ⚠ 低损参考方案生成跳过: {_e}")
     _tp_summary = allocator.summary(ticket_plan)
     _tp_summary["parlay"] = [t.to_dict() for t in parlay_plan]
     _tp_summary["parlay_pool_n"] = parlay_pool_n
     _tp_summary["score_parlay"] = [t.to_dict() for t in score_plan]
     _tp_summary["parlay_stake"] = round(_parlay_stake, 2)
+    _tp_summary["reference_singles"] = _ref_plan.get("singles", [])
+    _tp_summary["reference_parlays"] = _ref_plan.get("parlays", [])
+    _tp_summary["reference_note"] = _ref_plan.get("note", "")
     _tp_summary["total_exposure"] = round(
         float(_tp_summary.get("total_stake") or 0.0) + _parlay_stake, 2)
     _tp_summary["_stake_note"] = (
