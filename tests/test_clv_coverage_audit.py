@@ -224,6 +224,18 @@ def test_legacy_translit_recovered_by_production(tmp_path):
     assert r["fallback_recovery"]["translit_same_day"] == 1
 
 
+def test_recovery_partitions_ok_exactly(tmp_path):
+    """回收账必须把每个 ok 都归到某一段，且不许出现 other_* 兜底键。
+
+    出现 other_* 说明生产的 `_match_fdc_row` 加了新的一段而审计没跟上——
+    正是本轮漂移的早期信号。
+    """
+    root = _root(tmp_path, [_bet()], {"2026-11-01": [_pred()]}, [_fdc()], ZH_EN)
+    r = ca.audit(root)
+    assert sum(r["fallback_recovery"].values()) == r["stats"]["ok"]
+    assert not [k for k in r["fallback_recovery"] if k.startswith("other_")]
+
+
 # ---------------------------------------------------------------------------
 # 3. 生产仍未做的部分：别名 / 严格校验挡掉的日期漂移
 # ---------------------------------------------------------------------------
