@@ -1,6 +1,31 @@
 # PROJECT.md — football-engine（竞彩足球概率引擎）
 
 > [!IMPORTANT] 交接卡（收工必更新；冷启动只读这块）
+> 状态: doing　更新: 2026-12-03（当天预测没落库：把「未生成 / 回仓被拦 / 看不见 / 时序空窗」分成四类）
+> 本轮(12-03, 自动化 agent): 自动派单 issue #38 说的症状是真的（12-03 当天预测确实到 08:07 才落库），
+>           但它给的**方向是假的**（不是 CI 回仓被拦）。三层一起看：
+>           ① **生成侧**：daily-forecast 的 cron `15,45 * * * *` 在公开仓被限流，12-02 23:35（北京）之后
+>              连续 8.5h 一次没跑，全靠 duty 看门狗补触发——而它整晚没补：`_last_run_info()` 读不到
+>              api.github.com 时静默 `return None`，旧策略「取不到状态就保守不动」（`tests/test_ci_watchdog.py`
+>              原来钉的就是这条）。
+>           ② **判定侧**：状态读不到 → `--forecast-last-date` 不传 → 旧 `coverage_state()` 把「未知」折成
+>              hole → 红线 `prediction_coverage_gap`，动作写死「CI 回仓被拦时会出现这个症状」，派单机照着建单。
+>           ③ **反向误报**：00:05/01:05/08:05 三轮状态读到了（上次触发=昨天 23:35），#101 的 not_due
+>              **没有尽头**，于是 08:05 正文还写着「这是时序空窗，不是回仓被拦」，红线 0 条。
+>           证据：`data/daily/2026-12-03/` 在 08:05 之前本地和上游都不存在；Daily Forecast #1868~#1874
+>           **全绿**，#1874（08:05:31 由看门狗 dispatch）2 分钟后就把 `predictions.json` 推上 main（b504a46c），
+>           回仓链路全程没坏；duty.log 里 12-03 00:35→07:35 的 15 轮有 14 轮报 `prediction_coverage_gap`（01:05 那轮读到了所以没报）、且**没有任何一行**说明为什么读不到。
+>           修法（不改门槛、不改投注判据、不碰评估层）：`_last_run_info` 失败重试一次 + 用 <26h 的触发时间
+>           缓存兜底 + 无论走哪条都在 duty.log 留一行写明原因（`scripts/njstats_duty.py:862-985`）；
+>           看门狗在「状态取不到 **且** 当天产物缺失」时照旧补触发（daily-forecast 幂等，多跑只多几分钟
+>           runner，少跑丢一整天样本），仍受 2h 冷却（`scripts/njstats_duty.py:1032`）；摘要把缺产物分成 not_due（宽限窗内）/
+>           `prediction_not_generated`（超窗）/ `prediction_status_unknown`（读不到）/ hole（跑过却没落库）
+>           四类（`scripts/ops_digest.py:274-324`），只有 hole 还留在可自动派单的 `prediction_coverage_gap`，
+>           另两类进 HUMAN_ONLY（`scripts/agent_dispatch.py:74`）。
+>           **故意没动**：Challenge 看门狗「读不到就不补」保留，且**连缓存都不吃**（`use_cache=False`，
+      `scripts/njstats_duty.py:969`）——那一轮是去下注的，不能拿旧时间戳算出「3h 没跑」就多投一轮，
+      尤其去重依赖的 msgId=11 近期一直返回 0 条；daily 的 2h 冷却
+>           与 `DAILY_STALE_H=4h` 也没调（跨天时 40s 的冷却边界会把补触发推迟一整轮，是已知毛刺，不在这轮改）。
 > 状态: doing　更新: 2026-12-02（硬化版双轨参考方案、真 Pinnacle 溯源/时间差守卫、三票死锁修复与页脚构建版本）
 > 本轮(12-02, feat/hardened-dual-track-and-build-stamp):
 >   ① 真 Pinnacle 溯源与 Sharp 通道硬化（`cross_market.py:300`、`sharp_prior.py:21`、`reference_plan.py`、`config/strategy.json`）：
@@ -426,6 +451,43 @@
 - [x] `evolution/` 产物（已 gitignore）
 
 ## 已修（现象 → 根因 → 修法）
+- 2026-12-03 **「当天预测没落库」的三种形状被混成一种，误报与漏报同时存在**（自动派单 issue #38 的根因）。
+      **现象**：12-03 北京 00:35→07:35 的 15 轮里 14 轮报 `prediction_coverage_gap`，自动派单让 agent 去查
+      「CI 回仓链路」；而当天预测确实到 08:07 才落库——**症状是真的，方向是假的**。
+      **证据（原文）**：`12-03 00:35:18 ⚠ 运维红线 prediction_coverage_gap: 匹配0：当天预测没落库
+      （没生成还是回仓被拦，见红线）`；同轮 `data/daily/2026-12-03/` 本地与上游都不存在（`gh api
+      repos/wlrwx/football-engine/contents/data/daily/2026-12-03` → `{"status":"404"}`），而
+      Daily Forecast #1868~#1874 **全部 conclusion=success**，#1874（08:05:31 由 duty 看门狗
+      workflow_dispatch）2 分钟后把 `predictions.json` 推上 main（`b504a46c daily: forecast 2026-12-03`）；
+      `~/.football-engine/ops_digest.json` 里 `daily.forecast_last_date` 在 00:35→07:35 恒为 `""`。
+      **根因三层**：① 生成侧——daily-forecast 的 cron `15,45 * * * *` 在公开仓被 GitHub 限流
+      （12-02 全天只落地 1 次 schedule），实际节拍全靠 duty 看门狗补触发；② 看门狗侧——
+      `_last_run_info()` 读不到 api.github.com 时 `return None` **一条日志都不写**——事后只能从
+      红线的出现/消失倒推失败了几次（00:05、01:05、08:05 读到过，其余 14 轮没读到），失败原因
+      则完全查不出来。本轮排查时同一个 12 次采样里仍复现到 **2 次 `SSLError: Max retries exceeded`
+      （5.0s 才放弃）、10 次 200（0.8~1.3s）**，即间歇性抖动；而旧策略是「取不到状态就保守不动」
+      → 看门狗 8.5h 一次都没补，**这就是当天预测真的缺失的原因**；
+      ③ 判定侧——缺 `--forecast-last-date` 时 `coverage_state()` 把「未知」折成 hole →
+      红线文案写死「CI 回仓被拦时会出现这个症状」→ 派单机按 code 建单；反过来状态读到
+      时 #101 的 `not_due` **没有尽头**，08:05 那轮正文还写着「这是时序空窗，不是回仓被拦」、
+      红线 0 条（同一类误报的镜像）。
+      **修法（不改门槛、不改投注判据、不碰评估层）**：`_last_run_info` 失败重试 1 次 +
+      退回 <26h 的触发时间缓存（`~/.football-engine/actions_last_run.json`，0600，年龄按真实
+      触发时刻算而不是按写盘时刻）+ 三条兜底路径全部留字（`scripts/njstats_duty.py:862-985`）；
+      `_dispatch_workflow` 被拒/异常也留一行（`:989`）；看门狗在「状态取不到 **且** 当天产物缺失」时
+      照旧补触发，仍受 2h 冷却（`:1021-1070`，daily-forecast 幂等，多一轮只多几分钟 runner）；
+      摘要按 `elapsed_today_h`/`forecast_age_h` 把缺产物分成 not_due（2.5h 宽限窗内）/
+      `prediction_not_generated`（超窗）/ `prediction_status_unknown`（读不到）/ hole（跑过却没落库）
+      （`scripts/ops_digest.py:274-324`），只有 hole 仍是可派单的 `prediction_coverage_gap`，
+      另两类进 `HUMAN_ONLY`（`scripts/agent_dispatch.py:74`）。
+      **测试**：`tests/test_ops_digest.py` +3 判定单测 +4 项真跑 `collect()` 的回放（拿今晚 00:35/01:05/08:05
+      三种输入逐一比对旧新结论）；`tests/test_ci_watchdog.py` +8（重试、缓存兜底、缓存过期不编造、
+      200 但不可解析、dispatch 被拒留字、看门狗 unknown×产物缺失/已在×冷却）；
+      `tests/test_duty_ops_digest.py` +2（age 传递与不编造）。变异验证：把 scripts/ 退回修复前，
+      这 14 条里 14 failed + 5 errors。
+      **仍然存在的口子（记一笔）**：本机到 api.github.com 的链路仍是单点，`timeout=25` 的重试只挡得住
+      抖一下，挡不住整小时 reset；若长期坏，缓存过 26h 后又会退回 unknown，届时只弹通知不派单——
+      人是被叫起来的那个，不是被漏掉的那个，但没有第二条独立通道（例如用 curl 复用派单器那条路）兜底。
 - 2026-11-23 **自助重登改默认有头（真机对比实锤）**：无头模式下点「登录」连登录 POST 都发不出去（疑似 bot 检测吞点击），两次 rc=1 皆源于此；有头同流程 3 个 POST 正常发出。self_login 默认 `headless=False`（触发频率 12h/6h 级，闪窗可接受；无 GUI 会话启动抛错→退 1 叫人工，安全兜底），`SELF_LOGIN_HEADLESS=1` 留调试通道。**冷却纪律同步立下**：当晚曾在 5 分钟内连打三四次重登，站点转回「密码错误/空白」——风控限流形状；今后只按 duty 节奏单发、失败退避，诊断性提交也算数（01:15 那次清残留首刷是真实自动登录成功，JWT 至今在效期）。
 - 2026-11-23 **图形码自动过码上线（用户裁决解禁自有账号）**：`njstats_self_login.py` 接入离线 ddddocr——`img[alt=验证码]` base64 截图→识别→填 `图形验证码` 框→重提交，错一次点图刷新再试。**护栏**：上限 2 次（计数在求解前 +1，失败也消耗；第 3 次疑似暴破会封号/封共用出口 IP）、图片与凭据不出本机不接打码 API、`SELF_LOGIN_NO_OCR=1` 可关、CI 无库自动降级叫人、滑块/点选类仍绝不尝试。**真机现状**：站点回「密码错误!」且未弹码——njstats_account 里的密码被拒（账号大概率邮箱码注册从未设密码），OCR 链路待命；已停止继续尝试防锁定。此前 #121 清残留守卫戳破了「自助登录已成功」的假象（读到的是手动登录旧 JWT）。
 - 2026-11-23 **运维自检 `scripts/ops_selfcheck.py`（只读）**：① 厂商端点固定探测清单（网关 msgId=1、私有真值 msgId=11、/api/user/current、/api/user/login）——这半月「谁活着」全靠碰运气发现（mint 502 时好时坏、私有端点 11-18 静默失效），现在一条命令给出四态；② **备份可恢复校验**：把最新 `fe-state-*.tar.gz` 解到临时目录验 3 项形状（JWT 以 eyJ 开头/健康文件可解析/摘要可解析），不打印任何凭据内容——#109 起的 5 天备份首次被真正「用过」。测试 5 项（好档/缺档/缺件/半截写入/必须校验最新档）。

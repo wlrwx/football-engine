@@ -102,6 +102,24 @@ def test_forecast_last_date_is_passed_to_the_digest(wired, monkeypatch):
     assert calls[0][calls[0].index("--forecast-last-date") + 1] == "2026-11-15", calls[0]
 
 
+def test_forecast_age_is_passed_too(wired, monkeypatch):
+    """只给日期不给「距今几小时」，摘要就没法给时序空窗划终点（2026-12-03 空窗 8.5h）。"""
+    logs, setup = wired
+    calls = setup(rc=0, ctx={"red_flags": []})
+    monkeypatch.setattr(duty, "_daily_last_run_info", lambda: (8.5, "2026-12-02"))
+    duty._maybe_ops_digest()
+    assert "--forecast-age-h" in calls[0], calls[0]
+    assert calls[0][calls[0].index("--forecast-age-h") + 1] == "8.50", calls[0]
+
+
+def test_unknown_forecast_age_is_not_fabricated(wired, monkeypatch):
+    logs, setup = wired
+    calls = setup(rc=0, ctx={"red_flags": []})
+    monkeypatch.setattr(duty, "_daily_last_run_info", lambda: None)
+    duty._maybe_ops_digest()
+    assert "--forecast-age-h" not in calls[0], calls[0]
+
+
 def test_unknown_forecast_date_is_not_fabricated(wired, monkeypatch):
     """API 取不到就别传参数：摘要那边要按「未知」保守喊洞，不能拿到一个假日期。"""
     logs, setup = wired
