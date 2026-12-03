@@ -82,11 +82,20 @@ def test_positive_ev_with_plus_sign_is_parsed():
 
 
 def test_zero_matches_is_a_data_hole():
+    """「数据洞」这一类现在必须有正面证据：今天这一轮 CI 确实跑过，而产物一个都没有。
+
+    2026-12-03 之后 daily 传不到状态时不再算洞（见
+    test_forecast_api_unreadable_is_not_reported_as_a_blocked_push），所以这里显式给
+    forecast_today=True——那正是 11-04 分支保护拦推那一天的形状。
+    """
     body = "1x2: challenge: 零合格（ev_site 门槛2.0%/池199/匹配0/候选0）——正常"
     a = ops.attribution(rows_of(loglines([body] * 48)))
     assert a["kind"] == "coverage_gap"
+    hole = {"predictions": False, "manifest": False,
+            "forecast_today": True, "forecast_last_date": "2026-11-03"}
     flags = ops.build_red_flags({"missing_count": 0, "missing_hours": []}, {}, a,
-                                {"missing_fields": 0}, 1.0, "账目: 仓库未记 0 条：无", True)
+                                {"missing_fields": 0}, 1.0, "账目: 仓库未记 0 条：无", True,
+                                daily=hole)
     assert any(f["code"] == "prediction_coverage_gap" for f in flags), flags
 
 
@@ -137,15 +146,18 @@ def test_cli_exit_codes_and_write(tmp_path, monkeypatch):
     assert ops.main(["--quiet"]) == 2
 
 
-def test_cli_forwards_forecast_last_date(monkeypatch):
-    """duty 传进来的日期必须落到 collect，否则那四种形状永远分不开。"""
+def test_cli_forwards_forecast_last_date_and_age(monkeypatch):
+    """duty 传进来的日期与「距今几小时」必须落到 collect，否则那六种形状永远分不开。"""
     seen = {}
     monkeypatch.setattr(ops, "collect",
                         lambda **kw: seen.update(kw) or {"red_flags": [], "report": []})
-    assert ops.main(["--quiet", "--forecast-last-date", "2026-11-15"]) == 0
-    assert seen == {"forecast_last_date": "2026-11-15"}, seen
+    assert ops.main(["--quiet", "--forecast-last-date", "2026-11-15", "--forecast-age-h", "8.50"]) == 0
+    assert seen == {"forecast_last_date": "2026-11-15", "forecast_age_h": 8.5}, seen
     assert ops.main(["--quiet"]) == 0
-    assert seen["forecast_last_date"] == "", seen
+    assert seen["forecast_last_date"] == "" and seen["forecast_age_h"] is None, seen
+    # 传进来的是命令行文本，坏值只能当「没有这个输入」，不能让摘要自身出错（退出码 2）
+    assert ops.main(["--quiet", "--forecast-age-h", "abc"]) == 0
+    assert seen["forecast_age_h"] is None, seen
 
 
 # ---------- 服务端真值空快照（2026-11-08） ----------
@@ -313,8 +325,10 @@ def test_daily_ran_but_no_predictions_is_pending_not_a_data_hole():
 
 
 def test_missing_manifest_still_is_the_real_data_hole():
-    """manifest 也不在 = 根本没跑/没回仓（11-04 分支保护那次就是这个形状）。"""
-    codes = {f["code"] for f in _zero_match_flags({"predictions": False, "manifest": False})}
+    """manifest 也不在 + 今天这一轮确实跑过 = 没产出/没回仓（11-04 分支保护那次就是这个形状）。"""
+    codes = {f["code"] for f in _zero_match_flags(
+        {"predictions": False, "manifest": False,
+         "forecast_today": True, "forecast_last_date": "2026-11-04"})}
     assert "prediction_coverage_gap" in codes and "prediction_pending" not in codes
 
 
@@ -336,19 +350,74 @@ def _hole_products(tmp_path, today_iso, forecast_last_date):
 
 def test_daily_products_reports_the_three_facts(tmp_path):
     d = _hole_products(tmp_path, "2026-11-16", "2026-11-15")
-    assert d == {"predictions": False, "manifest": False,
-                 "forecast_today": False, "forecast_last_date": "2026-11-15"}, d
+    assert d["predictions"] is False and d["manifest"] is False, d
+    assert d["forecast_today"] is False and d["forecast_last_date"] == "2026-11-15", d
     (tmp_path / "data" / "daily" / "2026-11-16" / "import_manifest.json").write_text("{}", encoding="utf-8")
     d2 = ops.daily_products(tmp_path / "data" / "daily" / "2026-11-16", "2026-11-16", "2026-11-16")
     assert d2["manifest"] is True and d2["forecast_today"] is True, d2
 
 
-def test_missing_forecast_date_keeps_the_conservative_verdict(tmp_path):
-    """duty 取不到 API（离线/限流）时宁可照旧喊洞，也不能把真故障判成时序空窗。"""
+def test_daily_products_knows_how_far_into_the_beijing_day_we_are(tmp_path):
+    """时序空窗必须有尽头，而尽头只能由「这个北京日已经过了多久」来定。"""
+    early = ops.daily_products(tmp_path, "2026-12-03", "2026-12-02",
+                               forecast_age_h=0.5, now=datetime(2026, 12, 3, 0, 35, tzinfo=ops.BJT))
+    late = ops.daily_products(tmp_path, "2026-12-03", "2026-12-02",
+                              forecast_age_h=8.5, now=datetime(2026, 12, 3, 8, 5, tzinfo=ops.BJT))
+    assert early["elapsed_today_h"] < 1 < late["elapsed_today_h"], (early, late)
+    assert early["forecast_age_h"] == 0.5 and late["forecast_age_h"] == 8.5
+
+
+def test_forecast_api_unreadable_is_not_reported_as_a_blocked_push(tmp_path):
+    """读不到 Actions 状态 ≠ 回仓被拦。
+
+    2026-12-03 实测：这台机器到 api.github.com 的链路从北京 00:35 起连续十几轮失败，
+    旧判据把「未知」折成 hole → 红线 prediction_coverage_gap → 自动派了 issue #38，
+    工单让 agent 去查一条全程没坏的 CI 回仓（当天 8 轮 daily-forecast 全绿、
+    b504a46c 正常由 github-actions[bot] 推上 main）。现在单独成类，且只报给人。
+    """
+    d = ops.daily_products(tmp_path, "2026-12-03", "", now=datetime(
+        2026, 12, 3, 8, 5, tzinfo=ops.BJT))
+    assert d["forecast_today"] is None and ops.coverage_state(d) == "unknown"
+    codes = {f["code"] for f in _zero_match_flags(d)}
+    assert "prediction_status_unknown" in codes
+    assert "prediction_coverage_gap" not in codes, "看不见的时候不许替 CI 断言回仓被拦"
+    hit = next(f for f in _zero_match_flags(d) if f["code"] == "prediction_status_unknown")
+    assert "gh run list" in hit["action"], hit["action"]
+
+
+def test_timing_gap_window_does_not_stay_open_forever():
+    """#101 的 not_due 只看「今天没跑过」，于是空窗 8.5h 也仍写「时序空窗、不是回仓被拦」。
+
+    2026-12-03 08:05 那轮的实录（当天产物直到 08:07 才由看门狗补出来）：
+    红线列表里没有 prediction_*，正文却断言「新北京日的首轮最早 00:15」。
+    宽限窗按首轮 cron（00:15）+ duty 最迟 :35 补跑来定，超过就该喊「未生成」。
+    """
+    early = {"predictions": False, "manifest": False, "forecast_today": False,
+             "forecast_last_date": "2026-12-02", "forecast_age_h": 1.0, "elapsed_today_h": 0.58}
+    late = dict(early, forecast_age_h=8.5, elapsed_today_h=8.08)
+    assert ops.coverage_state(early) == "not_due"
+    assert ops.coverage_state(late) == "not_generated"
+    assert _zero_match_flags(early) == [], "宽限窗内仍不喊红线"
+    codes = {f["code"] for f in _zero_match_flags(late)}
+    assert codes == {"prediction_not_generated"}, codes
+    hit = next(f for f in _zero_match_flags(late) if f["code"] == "prediction_not_generated")
+    assert "未生成" in hit["detail"] and "8.5h" in hit["detail"], hit["detail"]
+    assert "回仓被拦" in hit["action"] and "别动门槛" in hit["action"], hit["action"]
+
+
+def test_unknown_without_elapsed_input_keeps_the_old_not_due_silence():
+    """老调用方（不传 elapsed/age）时不引入新红线：#101 的静默只由「宽限窗」接管。"""
+    legacy = {"predictions": False, "manifest": False,
+              "forecast_today": False, "forecast_last_date": "2026-11-15"}
+    assert ops.coverage_state(legacy) == "not_due"
+
+
+def test_missing_forecast_date_is_classified_separately(tmp_path):
+    """duty 取不到 API 时不再照旧喊「回仓被拦」，而是喊「取不到」——仍是红线，不静默。"""
     assert ops.daily_products(tmp_path, "2026-11-16", "")["forecast_today"] is None
     codes = {f["code"] for f in _zero_match_flags(
         {"predictions": False, "manifest": False, "forecast_today": None})}
-    assert "prediction_coverage_gap" in codes
+    assert "prediction_status_unknown" in codes and "prediction_coverage_gap" not in codes
 
 
 def test_first_duty_round_after_midnight_is_not_a_data_hole():
@@ -483,3 +552,75 @@ def test_no_session_flag_when_healthy():
         {"missing_count": 0, "missing_hours": []}, {}, None, {"missing_fields": 0},
         1.0, "账目: …", True, session_dead=None)}
     assert "njstats_session_expiring" not in codes
+
+
+# ---------- 整条 collect() 的真跑回放（2026-12-03） ----------
+#
+# 上面每条都只喂手搭的 dict，这里改成真造仓库骨架 + 真 duty.log 跑 collect()：
+# 00:35 那 16 轮与 08:05 那 1 轮是同一个症状的两种错法，只有整条链路才看得出区别。
+
+def _replay(tmp_path, monkeypatch, now, forecast_last_date, forecast_age_h):
+    root = tmp_path / "repo"
+    (root / "data" / "daily" / now.strftime("%Y-%m-%d")).mkdir(parents=True)   # 空目录：两个产物都不在
+    state = root / "data" / "state"
+    (state / "njstats" / "my_predictions").mkdir(parents=True)
+    body = "1x2: challenge: 零合格（ev_site 门槛2.0%/池77/匹配0/候选0）——正常"
+    lines = []
+    for i in range(24):
+        t = now - timedelta(hours=i)
+        lines.append(t.strftime("%m-%d %H:%M:%S ") + "mint(无变化)")
+        lines.append((t + timedelta(seconds=1)).strftime("%m-%d %H:%M:%S ") + body)
+    log = tmp_path / "duty.log"
+    log.write_text("\n".join(reversed(lines)), encoding="utf-8")
+    monkeypatch.setattr(ops, "ROOT", root)
+    monkeypatch.setattr(ops.cr, "STATE", state)
+    monkeypatch.setattr(ops, "DUTY_LOG", log)
+    return ops.collect(now=now, forecast_last_date=forecast_last_date, forecast_age_h=forecast_age_h)
+
+
+def test_collect_replays_the_nightly_false_alarm_as_unknown_not_a_blocked_push(tmp_path, monkeypatch):
+    """00:35 的形状：读不到 Actions 状态 → 旧代码喊「回仓被拦」并自动开工单。"""
+    now = datetime(2026, 12, 3, 0, 35, tzinfo=BJT)
+    ctx = _replay(tmp_path, monkeypatch, now, "", None)
+    codes = {f["code"] for f in ctx["red_flags"]}
+    assert "prediction_status_unknown" in codes, codes
+    assert "prediction_coverage_gap" not in codes
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("ad_replay", ROOT / "scripts" / "agent_dispatch.py")
+    ad = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(ad)
+    gap_flags = [f for f in ctx["red_flags"] if f["code"].startswith("prediction_")]
+    assert ad.candidates_from_flags(gap_flags) == [], "这类不该变成 agent 工单"
+
+
+def test_collect_replays_the_0805_round_as_not_generated(tmp_path, monkeypatch):
+    """08:05 的形状：状态读到了，但上一轮是昨天 23:35（8.5h 前）。
+
+    旧判据在这里写的是「这是时序空窗，不是回仓被拦」，红线一条没有——而当天预测
+    确实整晚没生成。现在必须出 prediction_not_generated，正文不能再断言时序空窗。
+    """
+    now = datetime(2026, 12, 3, 8, 5, tzinfo=BJT)
+    ctx = _replay(tmp_path, monkeypatch, now, "2026-12-02", 8.5)
+    pred = [f["code"] for f in ctx["red_flags"] if f["code"].startswith("prediction_")]
+    assert pred == ["prediction_not_generated"], ctx["red_flags"]
+    text = "\n".join(ctx["report"])
+    assert "时序空窗" not in text, text
+    assert "8.5h" in text, text
+
+
+def test_collect_keeps_the_early_morning_window_quiet(tmp_path, monkeypatch):
+    """新日头几轮（首轮 cron 都还没跑到）仍然不该喊红线——#101 的初衷要保住。"""
+    now = datetime(2026, 12, 3, 0, 5, tzinfo=BJT)
+    ctx = _replay(tmp_path, monkeypatch, now, "2026-12-02", 0.5)
+    codes = {f["code"] for f in ctx["red_flags"]}
+    assert not ({"prediction_not_generated", "prediction_coverage_gap",
+                 "prediction_status_unknown"} & codes), codes
+    assert "时序空窗" in "\n".join(ctx["report"])
+
+
+def test_collect_flags_the_real_blocked_push(tmp_path, monkeypatch):
+    """真·回仓被拦：今天这一轮 daily-forecast 跑过了（Actions API 读到的），产物却没有。"""
+    now = datetime(2026, 12, 3, 12, 5, tzinfo=BJT)
+    ctx = _replay(tmp_path, monkeypatch, now, "2026-12-03", 0.6)
+    codes = {f["code"] for f in ctx["red_flags"]}
+    assert "prediction_coverage_gap" in codes, codes
