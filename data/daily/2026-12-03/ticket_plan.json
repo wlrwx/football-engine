@@ -10,23 +10,93 @@
   "parlay_pool_n": 0,
   "score_parlay": [],
   "parlay_stake": 0,
-  "reference_singles": [],
-  "reference_parlays": [],
+  "reference_singles": [
+    {
+      "match_id": "2026-12-03_周四001",
+      "home_team": "阿德莱德",
+      "away_team": "巴吞联",
+      "competition": "亚冠乙",
+      "selection": "home",
+      "odds": 1.82,
+      "prob": 0.4799,
+      "cal_prob": 0.4888,
+      "fair_edge": -0.0174,
+      "raw_ev": -0.1266,
+      "cal_ev": -0.1104,
+      "had_single": false,
+      "risk_tags": [],
+      "stake": 0.0,
+      "is_reference": true
+    },
+    {
+      "match_id": "2026-12-03_周四002",
+      "home_team": "托特纳姆热刺",
+      "away_team": "富勒姆",
+      "competition": "英超",
+      "selection": "home",
+      "odds": 1.55,
+      "prob": 0.5943,
+      "cal_prob": 0.5257,
+      "fair_edge": 0.0044,
+      "raw_ev": -0.0788,
+      "cal_ev": -0.1852,
+      "had_single": false,
+      "risk_tags": [
+        "50-60%段"
+      ],
+      "stake": 0.0,
+      "is_reference": true
+    }
+  ],
+  "reference_parlays": [
+    {
+      "parlay_type": "2串1",
+      "legs": [
+        {
+          "match_id": "2026-12-03_周四001",
+          "home_team": "阿德莱德",
+          "away_team": "巴吞联",
+          "competition": "亚冠乙",
+          "selection": "home",
+          "odds": 1.82,
+          "prob": 0.4799,
+          "cal_prob": 0.4888
+        },
+        {
+          "match_id": "2026-12-03_周四002",
+          "home_team": "托特纳姆热刺",
+          "away_team": "富勒姆",
+          "competition": "英超",
+          "selection": "home",
+          "odds": 1.55,
+          "prob": 0.5943,
+          "cal_prob": 0.5257
+        }
+      ],
+      "combined_odds": 2.82,
+      "combined_prob": 0.2852,
+      "cal_prob": 0.257,
+      "cal_roi": -0.2753,
+      "stake": 0.0,
+      "recommended": false,
+      "is_reference": true
+    }
+  ],
   "reference_note": "低损参考方案（含水负EV，2串1抽水会叠乘，建议注额 ¥0，不计入实盘盈亏与熔断）",
   "total_exposure": 0.0,
   "_stake_note": "total_stake = Kelly 分配池（stable/value/lottery）；total_exposure = total_stake + parlay_stake，才是真实投注额",
   "parlay_calibration": {
-    "overall": 0.5488,
-    "n": 1700,
+    "overall": 0.5494,
+    "n": 1711,
     "table": {
       "0.35": 0.4279,
-      "0.4": 0.4714,
-      "0.45": 0.4887,
-      "0.5": 0.4793,
+      "0.4": 0.4732,
+      "0.45": 0.4888,
+      "0.5": 0.4756,
       "0.55": 0.5257,
-      "0.6": 0.6622,
+      "0.6": 0.6667,
       "0.65": 0.6812,
-      "0.7": 0.8
+      "0.7": 0.8019
     },
     "note": "串关 EV 用账本校准命中率（模型概率高估，0.55-0.60 段仅 31.6% 命中）；推荐=校准EV>0"
   }
