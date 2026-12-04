@@ -86,7 +86,9 @@ Qoder 侧在 Automations 里 disable 对应任务。两边都停 = JWT 20h 后�
 全在 `~/.football-engine/`（仓库外，0600）：
 `njstats_session.json`（cookie，站方约 60 分钟空闲即死，故 :05/:35 双频）、
 `njstats_jwt`（名义 20h，服务端有宽限）、`njstats_account`、`github_token`、
-`pwprofile`（remember-me 无头续期用）、`duty.log`（心跳，排障先看它）。
+`pwprofile`（remember-me 无头续期用）、`duty.log`（心跳，排障先看它）、
+`actions_last_run.json`（Actions 最近一次**成功读到**的触发时间，本机到 api.github.com 间歇读不到时
+给 daily-forecast 看门狗与摘要兜底用；只存 workflow id / 时间戳 / 日期，无凭据，见 `scripts/njstats_duty.py`）。
 
 站方协议细节（protobuf / msgId / JWT 续期链）在
 [docs/CHALLENGE_SUBSYSTEM.md](CHALLENGE_SUBSYSTEM.md) 与 `scripts/njstats_api_submit.py`，

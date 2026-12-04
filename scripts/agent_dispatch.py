@@ -67,6 +67,12 @@ HUMAN_ONLY = {
     "truth_snapshot_stale",
     # 当天预测还没生成（daily 已跑、体彩未开售）：等下一次 daily，派 agent 查不出故障
     "prediction_pending",
+    # 「未生成」与「回仓被拦」是两回事（2026-12-03 实测：当天 daily-forecast 根本没跑，
+    # 而旧判据把「Actions 状态读不到」直接算成回仓被拦，派出的工单只会去查一条
+    # 没坏的 git push）。这两类都由 duty 看门狗补触发自愈，人要看的是本机到
+    # api.github.com 的链路，agent 改不了，也不该让它去动提交链。
+    "prediction_not_generated",
+    "prediction_status_unknown",
     # 登录态无法自动续期：修法是用户择机播种，agent 不能登录也不该碰凭据
     "njstats_session_expiring",
     # 有预测但站点池零命中：多半是译名/覆盖问题，改匹配要人判断，别让 agent 动

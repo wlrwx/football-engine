@@ -14,9 +14,11 @@ from __future__ import annotations
 
 import importlib.util
 import sys
+import time
 from pathlib import Path
 
 import pytest
+import requests
 
 ROOT = Path(__file__).resolve().parent.parent
 SPEC = importlib.util.spec_from_file_location("njstats_duty", ROOT / "scripts" / "njstats_duty.py")
@@ -100,6 +102,9 @@ from datetime import datetime, timedelta  # noqa: E402
 @pytest.fixture
 def daily_env(tmp_path, monkeypatch):
     monkeypatch.setattr(duty, "HOME", tmp_path)
+    # ROOT 也指到 tmp：_daily_landed_today() 看的是「仓库里当天有没有产物」，
+    # 不隔离就会随真实仓库当天跑没跑过而变绿/变红。
+    monkeypatch.setattr(duty, "ROOT", tmp_path)
     (tmp_path / ".football-engine").mkdir(exist_ok=True)
     marker = tmp_path / ".football-engine" / ".daily_watchdog_last"
     dispatched = []
@@ -137,10 +142,36 @@ def test_daily_skips_when_recent_run_today(daily_env, monkeypatch):
     assert dispatched == []
 
 
-def test_daily_skips_when_unknown(daily_env, monkeypatch):
+def test_daily_unknown_status_still_backfills_when_today_has_no_products(daily_env, monkeypatch):
+    """2026-12-03：状态读不到时旧看门狗「保守不动」，当天预测空窗 8.5h（00:35→08:05）。
+
+    daily-forecast 幂等（结算跳过已结算的），多跑一轮只多几分钟 runner；
+    少跑一轮丢的是整天的样本与当天的注单机会。所以「读不到 + 当天没产物」= 照补。
+    """
+    marker, dispatched = daily_env
+    monkeypatch.setattr(duty, "_daily_last_run_info", lambda: None)
+    assert duty._maybe_dispatch_daily_ci() is True
+    assert len(dispatched) == 1 and marker.exists(), "补触发后要写冷却 marker"
+
+
+def test_daily_unknown_status_does_not_stack_when_products_landed(daily_env, monkeypatch):
+    """当天产物已在 = CI 显然跑过了，缺的只是读数——这种时候不叠第二轮。"""
     _, dispatched = daily_env
     monkeypatch.setattr(duty, "_daily_last_run_info", lambda: None)
+    day = duty.ROOT / "data" / "daily" / _today()
+    day.mkdir(parents=True)
+    (day / "import_manifest.json").write_text("{}", encoding="utf-8")
     assert duty._maybe_dispatch_daily_ci() is False
+    assert dispatched == []
+
+
+def test_daily_unknown_backfill_is_still_rate_limited(daily_env, monkeypatch):
+    """补触发仍受同一个 2h 冷却约束：读不到状态的一夜里不会堆出一串并发 run。"""
+    _, dispatched = daily_env
+    monkeypatch.setattr(duty, "_daily_last_run_info", lambda: None)
+    assert duty._maybe_dispatch_daily_ci() is True
+    assert duty._maybe_dispatch_daily_ci() is False
+    assert len(dispatched) == 1
 
 
 def test_daily_cooldown(daily_env, monkeypatch):
@@ -154,3 +185,160 @@ def test_daily_cooldown(daily_env, monkeypatch):
 def test_daily_constants_sane():
     assert duty.DAILY_STALE_H >= 1.0
     assert duty.DAILY_WORKFLOW_ID > 0
+
+
+# ------------------------------------------------- Actions 状态读取自身的韧性
+#
+# 2026-12-03 北京 00:35→07:35 连续 14 轮读不到 api.github.com（本机到 GitHub 的
+# 链路间歇 connection reset，同一时刻 curl 与 duty 建 issue 都正常），而旧实现
+# 静默 `return None`：duty.log 里一个字都没有。于是同一条链路上两个消费者一起瞎——
+# 看门狗不补触发（当天预测直到 08:05 那轮才生成），摘要把「看不见」判成
+# 「回仓被拦」，自动派了 issue #38 让 agent 去查一条全程没坏的 git push。
+
+class _Resp:
+    """够用的 requests.Response 形状：状态码 + json()。"""
+
+    def __init__(self, status, payload=None, broken=False):
+        self.status_code = status
+        self._payload = payload if payload is not None else {}
+        self._broken = broken
+
+    def json(self):
+        if self._broken:
+            raise ValueError("not json")
+        return self._payload
+
+
+class _Seq:
+    """按次序吐响应/异常，并记下每次调用（GET/POST）。
+
+    duty 里 `except requests.RequestException` 取的是模块全局，所以被替掉的
+    这个假模块也必须带上同一个异常类，否则「网络挂了」测不出来。
+    """
+
+    RequestException = requests.RequestException
+
+    def __init__(self, replies):
+        self.replies = list(replies)
+        self.calls = []
+
+    def _next(self, kind, url):
+        self.calls.append((kind, url))
+        if not self.replies:
+            raise AssertionError("测试里准备的假响应不够用了")
+        item = self.replies.pop(0)
+        if isinstance(item, Exception):
+            raise item
+        return item
+
+    def get(self, url, **kw):
+        return self._next("GET", url)
+
+    def post(self, url, **kw):
+        return self._next("POST", url)
+
+
+def _runs_resp(created_at="2026-12-02T15:35:52Z"):
+    return _Resp(200, {"workflow_runs": [{"created_at": created_at}]})
+
+
+@pytest.fixture
+def api_env(tmp_path, monkeypatch):
+    """HOME → tmp；重试的 2s 不真等；返回 (日志列表, tmp)。"""
+    logs, slept = [], []
+
+    class _NoSleepTime:
+        sleep = staticmethod(slept.append)
+        time = staticmethod(time.time)
+
+    (tmp_path / ".football-engine").mkdir()
+    (tmp_path / ".football-engine" / "github_token").write_text("tok-for-test", encoding="utf-8")
+    monkeypatch.setattr(duty, "HOME", tmp_path)
+    monkeypatch.setattr(duty, "log", lambda m: logs.append(m))
+    monkeypatch.setattr(duty, "time", _NoSleepTime)
+    # 「每个 workflow 每轮一行」的去重是跟着进程活的，测试之间必须清干净
+    duty._ACTIONS_WARNED.clear()
+    yield logs, tmp_path
+    duty._ACTIONS_WARNED.clear()
+
+
+def test_last_run_info_retries_once_then_succeeds(api_env, monkeypatch):
+    logs, _ = api_env
+    seq = _Seq([_Resp(500), _runs_resp()])
+    monkeypatch.setattr(duty, "requests", seq)
+    got = duty._last_run_info(duty.DAILY_WORKFLOW_ID)
+    assert got is not None and got[1] == "2026-12-02", got
+    assert len(seq.calls) == 2, "第一次抖动就该重试，而不是直接当未知"
+    assert logs == [], f"重试成功不该留字：{logs}"
+
+
+def test_last_run_info_falls_back_to_cache_and_says_so(api_env, monkeypatch):
+    logs, _ = api_env
+    boom_cls = duty.requests.RequestException     # 换掉 duty.requests 之前先取到异常类
+    monkeypatch.setattr(duty, "requests", _Seq([_Resp(500)] * duty.LAST_RUN_ATTEMPTS))
+    assert duty._last_run_info(duty.DAILY_WORKFLOW_ID) is None
+    # 成功一次就落缓存；再读不到时按缓存回答（年龄按真实触发时间算，不是按缓存写入时间）
+    duty._last_run_cache_put(duty.DAILY_WORKFLOW_ID, time.time() - 3 * 3600, "2026-12-02")
+    duty._ACTIONS_WARNED.clear()
+    monkeypatch.setattr(duty, "requests", _Seq([boom_cls("Connection reset by peer")] * duty.LAST_RUN_ATTEMPTS))
+    got = duty._last_run_info(duty.DAILY_WORKFLOW_ID)
+    assert got is not None and got[1] == "2026-12-02", got
+    assert 2.9 < got[0] < 3.1, got
+    assert any("缓存" in x and "3.0h" in x for x in logs), logs
+
+
+def test_last_run_info_never_fabricates_from_a_stale_cache(api_env, monkeypatch):
+    """缓存超过 26h 就回答不了「今天跑过没有」——宁可说不知道。"""
+    logs, _ = api_env
+    duty._last_run_cache_put(duty.DAILY_WORKFLOW_ID, time.time() - 30 * 3600, "2026-12-01")
+    monkeypatch.setattr(duty, "requests", _Seq([_Resp(403)] * duty.LAST_RUN_ATTEMPTS))
+    assert duty._last_run_info(duty.DAILY_WORKFLOW_ID) is None
+    assert any("取不到" in x and "403" in x for x in logs), logs
+    assert not any("2026-12-01" in x for x in logs), "旧日期不能被当成本轮事实传下去"
+
+
+def test_last_run_info_reports_unparsable_response(api_env, monkeypatch):
+    """200 但形状不对（改版/HTML 拦截页）也要留字，不能和「取不到」混成一类。"""
+    logs, _ = api_env
+    monkeypatch.setattr(duty, "requests", _Seq([_Resp(200, broken=True)] * duty.LAST_RUN_ATTEMPTS))
+    assert duty._last_run_info(duty.DAILY_WORKFLOW_ID) is None
+    assert any("不是 JSON" in x for x in logs), logs
+
+
+def test_last_run_info_without_token_is_silent_and_blind(api_env, monkeypatch):
+    """没 token 是配置状态，不是本轮故障——推送/派单侧各自会报，这里不留一行 × 48 轮/天的噪声。"""
+    logs, tmp = api_env
+    (tmp / ".football-engine" / "github_token").unlink()
+    seq = _Seq([_runs_resp()])
+    monkeypatch.setattr(duty, "requests", seq)
+    assert duty._last_run_info(duty.DAILY_WORKFLOW_ID) is None
+    assert seq.calls == [] and logs == [], (seq.calls, logs)
+
+
+def test_challenge_watchdog_does_not_run_on_cached_state(api_env, monkeypatch):
+    """Challenge 那一轮是去下注的：读不到状态就宁可这轮不补，不能吃缓存。
+
+    缓存能给 daily-forecast 兜底（只生成不投注），但不能拿一个旧时间戳算出
+    「已经 3h 没跑」然后多触发一轮 challenge——去重名单近期靠 msgId=11，而它一直
+    返回 0 条（登录态半失效），这时候多跑一轮的重复下单风险由不得用脏数据兜。
+    """
+    logs, _ = api_env
+    duty._last_run_cache_put(duty.CI_WORKFLOW_ID, time.time() - 5 * 3600, "2026-12-02")
+    boom_cls = duty.requests.RequestException
+    # 两次读取：一次是上面的 _ci_last_run_age_h()，一次是 _maybe_dispatch_ci 里的那次
+    monkeypatch.setattr(duty, "requests",
+                        _Seq([boom_cls("reset")] * duty.LAST_RUN_ATTEMPTS * 2))
+    assert duty._ci_last_run_age_h() is None, "投注侧不许用缓存里的旧触发时间"
+    dispatched = []
+    monkeypatch.setattr(duty, "_dispatch_ci_challenge", lambda: (dispatched.append(1), True)[1])
+    duty._maybe_dispatch_ci(0)
+    assert dispatched == []
+    assert any("本轮按未知保守判" in x for x in logs), logs
+
+
+def test_dispatch_rejection_leaves_a_trace(api_env, monkeypatch):
+    """被 API 拒掉也要留字：排查时得能区分「没试」与「试了被拒」。"""
+    logs, _ = api_env
+    monkeypatch.setattr(duty, "requests", _Seq([_Resp(403)]))
+    assert duty._dispatch_workflow(duty.DAILY_WORKFLOW_ID) is False
+    assert any("被拒" in x and "403" in x for x in logs), logs

@@ -6,6 +6,8 @@
 跑 scripts/njstats_seed_login.py 重新播种）。网络异常 ≠ 登录失效：2026-10-30~11-01 断网
 42 小时里 81 轮全被报成「需人工登录」，把人和自动化都带偏。
 依赖：~/.football-engine/njstats_session.json（由 seed_login 播种）、pynacl、requests。
+状态文件：~/.football-engine/actions_last_run.json（0600）记 Actions 最近一次**成功读到**的
+触发时间，用于该端点间歇读不到时给摘要与看门狗兜底（见 `_last_run_info`）。
 """
 from __future__ import annotations
 
@@ -52,6 +54,12 @@ CI_STALE_H = 3.0
 DAILY_WORKFLOW_ID = 316265897
 DAILY_STALE_H = 4.0
 DAILY_COOLDOWN_H = 2.0
+# Actions 状态读取的韧性参数（2026-12-03：00:35→07:35 的 15 轮里 14 轮读不到且不留字，
+# 看门狗与摘要同时瞎掉，当天预测空窗 8.5h）。共试 2 次（间隔 2s），daily 侧再退回 <26h 的
+# 触发时间缓存；投注侧（Challenge）不吃缓存，见 `_ci_last_run_age_h`。
+LAST_RUN_ATTEMPTS = 2
+LAST_RUN_RETRY_PAUSE_S = 2.0
+LAST_RUN_CACHE_MAX_H = 26.0
 BJT = timezone(timedelta(hours=8))
 # duty 自己拥有的落盘路径。分成两组是因为提交时机不同：state 在投完注就要推
 # （CI 那边靠它去重），四类快照在所有采集步跑完后才齐。
@@ -566,20 +574,23 @@ def _maybe_ops_digest() -> None:
     """
     if os.environ.get("DUTY_SKIP_OPS_DIGEST") == "1":
         return
-    # 把「daily-forecast 今天到底跑过没有」一起传给摘要：只有 Actions API 知道答案，
-    # 而摘要是离线的。北京 00:00 后第一轮 duty（:05）必然看到当天目录是空的，但那
-    # 是新日首轮（最早 00:15）还没跑的时序空窗，不是 11-04 那种回仓被拦——缺这个输入
-    # 摘要只能保守喊数据洞，11-10 起每晚自动派一张查不出故障的工单。
+    # 把「daily-forecast 今天到底跑过没有、距那次过了多久」一起传给摘要：只有 Actions
+    # API 知道答案，而摘要是离线的。北京 00:00 后第一轮 duty（:05）必然看到当天目录是空的，
+    # 但那是新日首轮（最早 00:15）还没跑的时序空窗，不是 11-04 那种回仓被拦；而空窗一旦
+    # 超过 2.5h 就变成「未生成」——两个输入缺任何一个，摘要都只能瞎猜（2026-12-03 就是这么
+    # 把「看不见」报成「回仓被拦」、自动派了一张查不出故障的工单）。
     args = [str(ROOT / ".venv" / "bin" / "python3"), "scripts/ops_digest.py", "--write", "--quiet"]
     try:
         _daily = _daily_last_run_info()
     except Exception as exc:  # noqa: BLE001
         # 这只是给摘要多带一个输入。API 返回形状变了也不能拖垮本轮——摘要拿不到
-        # 日期时会自己按「未知」保守判洞，宁可多报一行，不可少跑一轮。
+        # 输入时会自己报 prediction_status_unknown（仍然喊，只是不再替 CI 断言回仓被拦）。
         _daily = None
         log(f"⚠ daily-forecast 触发日期取不到（{type(exc).__name__}），摘要按未知保守判")
     if _daily:
-        args += ["--forecast-last-date", _daily[1]]
+        # 日期 + 距今小时数一起给：只给日期的话「今天没跑过」这一类没有尽头，
+        # 2026-12-03 就是这么在 08:05 还写着「时序空窗，不是回仓被拦」。
+        args += ["--forecast-last-date", _daily[1], "--forecast-age-h", f"{_daily[0]:.2f}"]
     try:
         p = subprocess.run(args, cwd=ROOT, capture_output=True, text=True,
                            encoding="utf-8", errors="replace", check=False, timeout=180)
@@ -849,32 +860,141 @@ def _gh_token() -> str:
         return ""
 
 
-def _last_run_info(workflow_id: int) -> tuple[float, str] | None:
-    """返回 (距上次触发小时数, 上次触发的北京日期)；取不到返回 None。"""
-    tok = _gh_token()
-    if not tok:
+_ACTIONS_WARNED: set[int] = set()   # duty 每轮一个进程，所以这个去重就是「每轮最多一行」
+
+
+def _warn_actions_once(workflow_id: int, msg: str) -> None:
+    """摘要 + 两个看门狗同一轮里都会读同一个 Actions 状态，坏一次不该刷三行。"""
+    if workflow_id in _ACTIONS_WARNED:
+        return
+    _ACTIONS_WARNED.add(workflow_id)
+    log(msg)
+
+
+def _last_run_cache_file() -> Path:
+    """Actions 触发时间的本地缓存路径。写成函数而不是模块常量：测试里 HOME 是临时目录。"""
+    return HOME / ".football-engine" / "actions_last_run.json"
+
+
+def _last_run_cache_put(workflow_id: int, ts_epoch: float, date: str) -> None:
+    p = _last_run_cache_file()
+    data = _last_run_cache_read()
+    data[str(workflow_id)] = {"ts": ts_epoch, "date": date}
+    try:
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+        os.chmod(p, 0o600)
+    except OSError:
+        pass                                    # 缓存只是兜底，写不进不影响本轮
+
+
+def _last_run_cache_read() -> dict:
+    try:
+        d = json.loads(_last_run_cache_file().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return d if isinstance(d, dict) else {}
+
+
+def _last_run_cache_get(workflow_id: int) -> tuple[float, str] | None:
+    """缓存里那次触发的 (距今小时数, 北京日期)；没有/坏了/超过 26h → None。
+
+    26h 的上限是故意的：缓存太旧就回答不了「今天跑过没有」，
+    与其拿一个假日期骗过判据（那等于把真故障判成时序空窗），不如说「不知道」。
+    """
+    entry = _last_run_cache_read().get(str(workflow_id))
+    if not isinstance(entry, dict):
         return None
+    try:
+        ts = float(entry["ts"])
+        date = str(entry["date"])
+    except (KeyError, TypeError, ValueError):
+        return None
+    age_h = (time.time() - ts) / 3600.0
+    if age_h < 0 or age_h > LAST_RUN_CACHE_MAX_H:
+        return None
+    return age_h, date
+
+
+def _fetch_last_run(workflow_id: int, tok: str) -> tuple[tuple[float, str] | None, str]:
+    """问一次 Actions API。成功 → ((age_h, 北京日期), "")；失败 → (None, 原因)。
+
+    原因只放状态码/异常类名这类可判定的字，绝不放 token、URL 参数以外的东西。
+    """
     url = f"https://api.github.com/repos/{REPO}/actions/workflows/{workflow_id}/runs"
     try:
         r = requests.get(url, headers={"Authorization": f"Bearer {tok}",
                                        "Accept": "application/vnd.github+json"},
                          params={"per_page": 1}, timeout=25, proxies=PX)
-        if r.status_code != 200:
-            return None
+    except requests.RequestException as exc:
+        return None, f"{type(exc).__name__}"
+    if r.status_code != 200:
+        return None, f"HTTP {r.status_code}"
+    try:
         runs = (r.json() or {}).get("workflow_runs") or []
-        if not runs:
-            return None
+    except ValueError:
+        return None, "响应不是 JSON"
+    if not runs:
+        return None, "workflow_runs 为空"
+    try:
         # created_at 是 UTC ISO8601（形如 2026-10-20T18:26:16Z）
-        ts = datetime.fromisoformat(runs[0]["created_at"].replace("Z", "+00:00"))
-        age_h = (datetime.now(timezone.utc) - ts).total_seconds() / 3600.0
-        return age_h, ts.astimezone(BJT).strftime("%Y-%m-%d")
-    except (requests.RequestException, KeyError, ValueError):
-        return None
+        ts = datetime.fromisoformat(str(runs[0]["created_at"]).replace("Z", "+00:00"))
+    except (KeyError, TypeError, ValueError):
+        return None, "created_at 解析失败"
+    age_h = (datetime.now(timezone.utc) - ts).total_seconds() / 3600.0
+    date = ts.astimezone(BJT).strftime("%Y-%m-%d")
+    _last_run_cache_put(workflow_id, ts.timestamp(), date)
+    return (age_h, date), ""
+
+
+def _last_run_info(workflow_id: int, use_cache: bool = True) -> tuple[float, str] | None:
+    """返回 (距上次触发小时数, 上次触发的北京日期)；实在拿不到才 None。
+
+    2026-12-03 的教训：00:35→07:35 的 15 轮里 14 轮读不到这个状态（00:05、01:05、08:05
+    又读到了 → 间歇性；本轮排查时同一个 12 次采样里仍有 2 次 `SSLError ... Max retries
+    exceeded`、5.0s 才放弃，其余 10 次 0.8~1.3s 返回 200），而**旧版失败时 `return None`
+    一条日志都不写**，事后连失败形状都复原不出来。于是同一轮
+    里两个消费者一起瞎——daily-forecast 的补触发整晚没跑（当天预测到 08:05 才生成），
+    摘要那边因为缺这个输入把「时序空窗」判成「回仓被拦」，自动派了张查不出故障的工单。
+    现在：① 失败重试一次；② 拿不到就退回上次成功看到的触发时间（缓存 <26h）；
+    ③ 无论走哪条兜底，都在 duty.log 留一行写明原因（每个 workflow 每轮最多一行——
+    摘要与两个看门狗同一轮里都会读它，不该刷三遍）。
+    无 token 是配置状态、不是本轮故障，交给摘要那边的红线去说，这里不留字。
+    """
+    tok = _gh_token()
+    if not tok:
+        return None                       # 配置状态，不是本轮故障：推送/派单侧各自会报
+    reason = ""
+    for attempt in range(1, LAST_RUN_ATTEMPTS + 1):
+        got, reason = _fetch_last_run(workflow_id, tok)
+        if got is not None:
+            return got
+        if attempt < LAST_RUN_ATTEMPTS:
+            time.sleep(LAST_RUN_RETRY_PAUSE_S)
+    if use_cache:
+        cached = _last_run_cache_get(workflow_id)
+        if cached:
+            _warn_actions_once(workflow_id, f"⚠ Actions 状态取不到 wf={workflow_id}（{reason}）"
+                                            f"→ 用 {cached[0]:.1f}h 前的缓存：上次触发 {cached[1]}")
+            return cached
+        _warn_actions_once(workflow_id, f"⚠ Actions 状态取不到 wf={workflow_id}（{reason}）"
+                                        f"，且无 {LAST_RUN_CACHE_MAX_H:g}h 内缓存 → 本轮按未知保守判")
+    else:
+        _warn_actions_once(workflow_id, f"⚠ Actions 状态取不到 wf={workflow_id}（{reason}）"
+                                        f"→ 本轮按未知保守判")
+    return None
 
 
 def _ci_last_run_age_h() -> float | None:
-    """Challenge workflow 距上次触发的小时数（测试与旧调用点保留这个名字）。"""
-    info = _last_run_info(CI_WORKFLOW_ID)
+    """Challenge workflow 距上次触发的小时数（测试与旧调用点保留这个名字）。
+
+    **故意不吃缓存**：Challenge 那一轮是去下注的。读不到状态时宁可这轮不补，
+    也不能拿一个旧时间戳算出「已经 3h 没跑」然后多触发一轮——msgId=11 的私有读
+    近期一直返回 0 条（登录态半失效），去重名单本就是残的，这时候多跑一轮
+    challenge 的重复下单风险由不得我们用脏数据兜。daily-forecast 没有这个问题：
+    它只生成/结算，不投注。
+    """
+    info = _last_run_info(CI_WORKFLOW_ID, use_cache=False)
     return info[0] if info else None
 
 
@@ -883,18 +1003,27 @@ def _daily_last_run_info() -> tuple[float, str] | None:
 
 
 def _dispatch_workflow(workflow_id: int) -> bool:
-    """手动触发一轮 workflow（补跑）。返回是否成功受理。"""
+    """手动触发一轮 workflow（补跑）。返回是否成功受理。
+
+    被拒也要留字：2026-12-03 排查时无法从 duty.log 区分「看门狗没试」和
+    「试了被 API 拒」，因为两条路径都是静默 return False。
+    """
     tok = _gh_token()
     if not tok:
+        log(f"⚠ 补触发 wf={workflow_id} 没做：无 GitHub token")
         return False
     url = f"https://api.github.com/repos/{REPO}/actions/workflows/{workflow_id}/dispatches"
     try:
         r = requests.post(url, headers={"Authorization": f"Bearer {tok}",
                                         "Accept": "application/vnd.github+json"},
                           json={"ref": "main"}, timeout=25, proxies=PX)
-        return r.status_code in (204, 201)
-    except requests.RequestException:
+    except requests.RequestException as exc:
+        log(f"⚠ 补触发 wf={workflow_id} 失败: {type(exc).__name__}")
         return False
+    if r.status_code in (204, 201):
+        return True
+    log(f"⚠ 补触发 wf={workflow_id} 被拒: HTTP {r.status_code}")
+    return False
 
 
 def _dispatch_ci_challenge() -> bool:
@@ -905,6 +1034,17 @@ def _dispatch_daily_ci() -> bool:
     return _dispatch_workflow(DAILY_WORKFLOW_ID)
 
 
+def _daily_landed_today() -> bool:
+    """当天（北京日）的 daily 产物是否已经在仓库里——一个不看 API 的本地事实。
+
+    只看两个产物，跟 ops_digest.daily_products 同一口径：`import_manifest.json`
+    在 = 那一轮跑了并有产出（哪怕当天体彩无在售、没有 predictions.json，
+    2026-11-09 实测就是这个形状）。所以「两个都不在」才等价于「今天还没生成」。
+    """
+    day_dir = ROOT / "data" / "daily" / datetime.now(BJT).strftime("%Y-%m-%d")
+    return (day_dir / "predictions.json").exists() or (day_dir / "import_manifest.json").exists()
+
+
 def _maybe_dispatch_daily_ci() -> bool:
     """daily-forecast 今天还没跑过（或已 4h 没跑）时补一轮。
 
@@ -912,15 +1052,25 @@ def _maybe_dispatch_daily_ci() -> bool:
     当天预测。2026-10-23 01:30 实测：上次 daily 是 10-22 23:15，10-23 的预测
     一直没生成 → 挑战池连续两轮「匹配0/候选0」，页面/结算/rho 也全停。
     只在「北京时间今天还没跑过」或「已超 DAILY_STALE_H（4h）」时补；2h 冷却防叠。
-    取不到状态时保守不动。
+
+    2026-12-03 改：取不到状态时不再「保守不动」。当天是旧版的反面——
+    Actions 状态 15 轮里 14 轮读不到，看门狗于是 8.5h 一次都没补触发，
+    预测整天没生成；而 daily-forecast 幂等（结算会跳过已结算的），多跑一轮只多
+    几分钟 runner，少跑一轮丢的是整天的样本。现在按本地产物决定：
+    当天产物已在 = CI 显然跑过（缺的只是读数）→ 不叠；当天产物不在 → 照旧补，
+    仍受同一个 2h 冷却约束，所以最坏是每 2h 多一轮，不会堆成一串并发 run。
     """
     info = _daily_last_run_info()
-    if info is None:
-        return False
-    age_h, last_date = info
     today = datetime.now(BJT).strftime("%Y-%m-%d")
-    if not (last_date < today or age_h >= DAILY_STALE_H):
-        return False
+    if info is None:
+        if _daily_landed_today():
+            return False
+        why = "状态取不到且当天产物缺失（保守补触发）"
+    else:
+        age_h, last_date = info
+        if not (last_date < today or age_h >= DAILY_STALE_H):
+            return False
+        why = f"上次 {last_date}（{age_h:.1f}h 前）"
     marker = HOME / ".football-engine" / ".daily_watchdog_last"
     now = time.time()
     try:
@@ -929,7 +1079,7 @@ def _maybe_dispatch_daily_ci() -> bool:
     except (OSError, ValueError):
         pass
     if _dispatch_daily_ci():
-        log(f"CI 看门狗: Daily Forecast 上次 {last_date}（{age_h:.1f}h 前），已补触发一轮")
+        log(f"CI 看门狗: Daily Forecast {why}，已补触发一轮")
         try:
             marker.write_text(str(int(now)), encoding="utf-8")
         except OSError:

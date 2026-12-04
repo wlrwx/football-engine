@@ -420,3 +420,32 @@ def test_focus_radar_rejects_low_probability_match_as_steady_banker():
     assert "暂无高胜率稳胆" in html
     assert "未达稳胆门槛" in html
     assert "适合做稳胆" not in html
+
+
+def test_e14_posterior_totals_prior_anchoring_and_evaluate_ttg_prefers_posterior():
+    from engine.strategy.multi_play_ev import evaluate_ttg
+
+    repo_root = Path(__file__).resolve().parents[1]
+    cfg = json.loads((repo_root / "config" / "prediction.json").read_text(encoding="utf-8"))
+    w = float(cfg["prediction"]["posterior_totals_prior_weight"])
+    assert 0.02 <= w <= 0.05
+
+    # 高进球参考盘先验（3.4 球）应明显拉高后验总进球并压低 0 球概率（相对低估 2.2 球先验）
+    low_pm = invert_posterior_distribution((0.45, 0.27, 0.28), total_goals_prior=2.2, total_prior_weight=w)
+    high_pm = invert_posterior_distribution((0.45, 0.27, 0.28), total_goals_prior=3.4, total_prior_weight=w)
+    assert (high_pm.lambda_home + high_pm.lambda_away) > (low_pm.lambda_home + low_pm.lambda_away) + 0.35
+    assert high_pm.total_goals_dist()[0][1] < low_pm.total_goals_dist()[0][1] - 0.02
+
+    # evaluate_ttg 必须优先消费 posterior_total_goals 而非陈旧的 raw total_goals
+    pred = {
+        "match_id": "2026-12-04_周五001",
+        "home_team": "主队",
+        "away_team": "客队",
+        "total_goals": [[0, 0.20], [1, 0.20], [2, 0.20], [3, 0.20], [4, 0.10], [5, 0.05], [6, 0.03], [7, 0.02]],
+        "posterior_total_goals": high_pm.total_goals_dist(),
+        "ttg_odds": {"s0": "22.00", "s1": "7.00", "s2": "4.20", "s3": "3.55", "s4": "4.50", "s5": "6.25", "s6": "11.50", "s7": "13.00"},
+    }
+    ev = evaluate_ttg(pred)
+    assert ev is not None
+    # 若误用旧 total_goals (p0=0.20)，0球赔率 22 会算出荒谬的 +340% edge；用 posterior 后 p0≈0.05 附近
+    assert ev.probs[0] < 0.10

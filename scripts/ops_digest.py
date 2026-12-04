@@ -266,28 +266,53 @@ def snapshot_commit_age_h() -> float | None:
     return (datetime.now(BJT).timestamp() - int(p.stdout.strip())) / 3600
 
 
-def daily_products(day_dir: Path, today_iso: str, forecast_last_date: str = "") -> dict:
-    """当天 daily 目录的三个事实：预测在不在、manifest 在不在、今天这一轮 CI 跑过没有。
+# 新北京日里「今天还没跑过」能原谅多久（小时）。daily-forecast 的 cron 是
+# `15,45 * * * *`，新日首轮最早 00:15、约 2 分钟跑完回仓；duty 看门狗最迟在 :35 补一轮。
+# 超过这个点当天还是空的，就不能再算「时序空窗」——2026-12-03 实测：状态读到的那三轮
+# （00:05 / 01:05 / 08:05）全都写着「这是时序空窗，不是回仓被拦」，红线 0 条，
+# 而当天预测真的直到 08:07 才由看门狗补出来。判据仍是 CI 自己报的事实，不猜时钟。
+NOT_DUE_GRACE_H = 2.5
+
+
+def daily_products(day_dir: Path, today_iso: str, forecast_last_date: str = "",
+                   forecast_age_h: float | None = None,
+                   now: datetime | None = None) -> dict:
+    """当天 daily 目录的事实：预测在不在、manifest 在不在、今天这一轮 CI 跑过没有。
 
     `forecast_last_date` 由 duty 传（它本来就为看门狗查这个 API）：最近一次
-    daily-forecast **触发**的北京日期。空串 = 取不到 = 未知，此时判据保守退回
-    「按数据洞报」，绝不因为缺一个输入就静默吞掉真故障。
+    daily-forecast **触发**的北京日期。空串 = 取不到 = 未知（见 coverage_state 的 unknown）。
+    `forecast_age_h` 是同一批输入里的「距那次触发过了几小时」，用来给时序空窗划上限。
     """
+    now = now or datetime.now(BJT)
     return {"predictions": (day_dir / "predictions.json").exists(),
             "manifest": (day_dir / "import_manifest.json").exists(),
             "forecast_today": (forecast_last_date == today_iso) if forecast_last_date else None,
-            "forecast_last_date": forecast_last_date}
+            "forecast_last_date": forecast_last_date,
+            "forecast_age_h": forecast_age_h,
+            # 这个北京日已经过了多久：00:35 → 0.58，08:05 → 8.08
+            "elapsed_today_h": round(now.hour + now.minute / 60.0, 2)}
 
 
 def coverage_state(daily: dict | None) -> str:
-    """「匹配0」在 daily 产物侧的形状：overlap / pending / not_due / hole。"""
+    """「匹配0」在 daily 产物侧的形状：
+    overlap / pending / not_due / not_generated / unknown / hole。
+
+    只有 **hole**（今天这一轮 CI 跑过了却什么都没落库）才够格说「回仓被拦」——
+    2026-12-03 那张工单就是栽在这里：Actions 状态读不到时旧判据把「看不见」
+    直接算成「回仓被拦」，而真因是当天那一轮根本没跑（GitHub cron 限流 +
+    duty 看门狗读不到状态整晚没补触发）。
+    """
     d = daily or {}
     if d.get("predictions"):
         return "overlap"
     if d.get("manifest"):
         return "pending"
+    if d.get("forecast_today") is None:
+        return "unknown"
     if d.get("forecast_today") is False:
-        return "not_due"
+        elapsed = d.get("elapsed_today_h")
+        # 没有 elapsed 输入（旧的调用方）时保持 #101 的老行为：算时序空窗，不喊洞
+        return "not_due" if elapsed is None or elapsed < NOT_DUE_GRACE_H else "not_generated"
     return "hole"
 
 
@@ -297,7 +322,7 @@ def coverage_note(daily: dict | None) -> str:
         return ""
     return (f"当天 data/daily/ 两个产物都不在，但 daily-forecast 今天这一轮还没跑过"
             f"（上次 {daily.get('forecast_last_date') or '?'}）——新北京日的首轮最早 00:15，"
-            f"这是时序空窗，不是回仓被拦")
+            f"{NOT_DUE_GRACE_H:g}h 内算时序空窗，不是回仓被拦")
 
 
 def build_red_flags(rounds: dict, errors: dict, attr: dict | None, st: dict,
@@ -320,13 +345,16 @@ def build_red_flags(rounds: dict, errors: dict, attr: dict | None, st: dict,
         if not info["resolved"]:
             add(f"error_{code}", f"{code} 出现 {info['count']} 次且之后无成功轮次", info["action"])
     if attr and attr["kind"] == "coverage_gap":
-        # 「匹配0」有四种完全不同的成因，用 daily 自己的产物区分（不用猜时钟）：
+        # 「匹配0」的成因完全不同，用 daily 自己的产物 + CI 报的触发事实区分（不用猜时钟）：
         # predictions.json 在 = 有预测但零命中 → 多半是译名/覆盖，不是数据洞
         #   （2026-11-10 实例：我方写"诺茨郡"、站点写"诺斯郡"，别名漏一条就丢一注）；
         # predictions 缺、manifest 在 = daily 跑过但当天没产出（2026-11-09 实测：体彩当日无在售）；
-        # 两个都缺、但今天这一轮 daily-forecast 还没跑过 = 刚翻篇的时序空窗（见下面 not_due）；
-        # 两个都缺且今天已经跑过 = 没产出/没回仓，那才是 11-04 那种数据洞。
+        # 两个都缺 + 今天没跑过 = 新日 :0x 那几轮的时序空窗（not_due），
+        #   空窗超过 NOT_DUE_GRACE_H 就是「未生成」（2026-12-03 实测空窗 8.5h 无人报）；
+        # 两个都缺 + Actions 状态读不到 = 「看不见」（unknown），不能替 CI 断言回仓被拦；
+        # 两个都缺 + 今天已经跑过 = 没产出/没回仓，那才是 11-04 那种数据洞。
         state = coverage_state(daily)
+        d = daily or {}
         if state == "overlap":
             add("pool_no_overlap",
                 "有预测但今天站点池零命中：预测已产出，是「没对上」而不是「没产出」",
@@ -344,9 +372,28 @@ def build_red_flags(rounds: dict, errors: dict, attr: dict | None, st: dict,
             # 红线会派 agent 工单，而 11-10 起连开七张（#12/#14/#16/#18/#21/#22/#24）
             # 查的全是同一个不存在的数据洞，真洞反被淹在噪声里。
             pass
+        elif state == "not_generated":
+            age = d.get("forecast_age_h")
+            since = f"，距今 {age:.1f}h" if isinstance(age, (int, float)) else ""
+            add("prediction_not_generated",
+                (f"当天预测未生成：今天这一轮 daily-forecast 还没跑过"
+                 f"（上次 {d.get('forecast_last_date') or '?'}{since}"
+                 f"，已过新北京日 {NOT_DUE_GRACE_H:g}h 宽限窗）"),
+                "是「没生成」不是「回仓被拦」：GitHub 对公开仓的 schedule 限流（实测每天只落地 1~2 次），"
+                "duty 看门狗会按 2h 冷却补触发；先 gh run list --workflow daily-forecast.yml 确认补没补上，"
+                "补不上才查这台机器到 api.github.com 的链路与 token；别动提交链、别动门槛")
+        elif state == "unknown":
+            add("prediction_status_unknown",
+                (f"当天 data/daily/ 两个产物都不在，而 daily-forecast 今天有没有跑过**取不到**"
+                 f"（Actions 状态读不到；本地缓存里最近一次是 {d.get('forecast_last_date') or '无'}）"),
+                "症状与回仓被拦一样，但这条是「看不见」不是「查到了没落库」：先实测 "
+                "gh run list --repo wlrwx/football-engine --workflow daily-forecast.yml；"
+                "红/压根没跑=生成侧（duty 看门狗补触发），绿且当天跑过=才轮到查回仓被拦（11-04 那种）。"
+                "读不到本身多半是这台机器的 GitHub API 链路问题，不是 CI 的 git push 坏了")
         else:
             add("prediction_coverage_gap", attr["detail"],
-                "查 data/daily/<今天>/predictions.json 是否落库；CI 回仓被拦时会出现这个症状")
+                "确认是「回仓被拦」的形状：daily-forecast 今天这一轮**跑过**（Actions API 读到的），"
+                "而 data/daily/<今天>/ 两个产物都不在 → 查那一轮是否红、回仓 push 是否被拦（11-04 分支保护那种）")
     if attr and attr["kind"] in ("other", "unknown"):
         add("zero_qualify_unexplained", attr["detail"], "只读排查门槛/上界，绝不为了有注可投而改门槛")
     if snap_age is None or snap_age > SNAPSHOT_STALE_H:
@@ -425,7 +472,8 @@ def render(ctx: dict) -> list[str]:
     return [mask(x) for x in lines]
 
 
-def collect(now: datetime | None = None, forecast_last_date: str = "") -> dict:
+def collect(now: datetime | None = None, forecast_last_date: str = "",
+            forecast_age_h: float | None = None) -> dict:
     now = now or datetime.now(BJT)
     text = DUTY_LOG.read_text(encoding="utf-8", errors="replace") if DUTY_LOG.exists() else ""
     rows = recent(parse_log(text), now)
@@ -445,7 +493,8 @@ def collect(now: datetime | None = None, forecast_last_date: str = "") -> dict:
         "reconcile": reconcile,
     }
     day_dir = ROOT / "data" / "daily" / today.isoformat()
-    daily = daily_products(day_dir, today.isoformat(), forecast_last_date)
+    daily = daily_products(day_dir, today.isoformat(), forecast_last_date,
+                           forecast_age_h=forecast_age_h, now=now)
     ctx["daily"] = daily
     # 时序空窗（not_due）不进红线，只进正文，所以这行得单独算——红线列表里没有它。
     ctx["coverage_note"] = (coverage_note(daily)
@@ -467,10 +516,17 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--quiet", action="store_true", help="不打印报告，只给退出码")
     ap.add_argument("--forecast-last-date", default="",
                     help="最近一次 daily-forecast 触发的北京日期（YYYY-MM-DD，由 duty 传）；"
-                         "留空=未知，此时当天缺产物仍按数据洞保守上报")
+                         "留空=未知，此时当天缺产物报 prediction_status_unknown（不是回仓被拦）")
+    ap.add_argument("--forecast-age-h", default="",
+                    help="距那次触发过了几小时（同一个 API 给的，duty 传）；"
+                         "留空/非数字=不参与判定")
     args = ap.parse_args(argv)
     try:
-        ctx = collect(forecast_last_date=args.forecast_last_date)
+        age_h = float(args.forecast_age_h) if args.forecast_age_h else None
+    except ValueError:
+        age_h = None
+    try:
+        ctx = collect(forecast_last_date=args.forecast_last_date, forecast_age_h=age_h)
     except Exception as exc:
         print(f"ops_digest 自身出错: {type(exc).__name__}: {exc}")
         return 2

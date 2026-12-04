@@ -201,8 +201,8 @@ def evaluate_ttg(pred: dict, min_edge: float = 0.03) -> PlayEV | None:
     raw_odds = parse_ttg_odds(pred.get("ttg_odds"))
     if not raw_odds:
         return None
-    # 校准：把模型总进球分布向历史真实分布收缩（修正 3+ 球被系统性低估）
-    _tg = pred.get("total_goals")
+    # 校准：优先使用参考盘大小球锚定的统一后验总进球分布（E14），再向历史真实分布收缩
+    _tg = pred.get("posterior_total_goals") or pred.get("total_goals")
     try:
         from engine.learning.score_calibration import calibrate_total_goals
         _tg = calibrate_total_goals(_tg, _score_prior())

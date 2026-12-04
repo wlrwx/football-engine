@@ -94,9 +94,27 @@ HIGH_DRAW_LEAGUES = frozenset({"芬超", "美职联", "巴甲", "葡超"})
 # 富化字段保全清单（2026-10-10；2026-11-17 提为模块级并配行为测试）。
 # market_fair_method（#102 草案 D，纯观测）必须与 market_fair **成对**回填：
 # 只带锚不带方法，跨 2026-10-14 口径切换（proportional→Shin）又会失配。
+#
+# 2026-11-30 补入竞彩官方盘口 crs/ttg/hafu（daily-forecast #1857 根因）：
+#   Actions 一天内多次重跑同一天预测。某次 sporttery
+#   getMatchCalculatorV1.qry 超时 → manager 降级走「体彩列表为空，使用
+#   500 列表」分支（只有 Bet365/平博，拿不到竞彩官方盘口）→ [8/8] 用空
+#   盘口重写整份 predictions.json → selfcheck --fail-on-critical 检出
+#   「关键字段全缺 4 条」→ exit 2 → Build site / Commit data / Deploy
+#   全没跑，当天预测反而比不重跑更差。
+#   这 4 个字段恰好都在 engine/selfcheck.py 的 _critical_fields 里，
+#   保全清单却只保了 djyy/sina/market_fair → 一次瞬时超时 = 整天报废。
+#   回填仍限当天目录（调用方传 data/daily/<目标日>/predictions.json），
+#   跨天真实断供次日无旧值可回填，告警与阻断口径一字未改。
 _ENRICH_FIELDS = ("djyy_enriched", "djyy_model_prob", "context",
                   "djyy_top_scores", "sina_odds", "market_fair",
-                  "market_fair_method")
+                  "market_fair_method",
+                  "crs_odds", "ttg_odds", "hafu_odds")
+
+# 只认 None 为「没采到」的字段：这类字段 0 是合法取值，不能并进上面的
+# 「空即缺」清单。让球线 0.0 = 平手盘，按空处理会把平手盘误判为缺失、
+# 再被历史里的非零线覆盖，改掉的恰好是下注要用的盘口本身。
+_ENRICH_NULLABLE_FIELDS = ("handicap",)
 
 
 def _carry_enrich_fields(predictions: list[dict], prev_by_mid: dict) -> int:
@@ -104,6 +122,7 @@ def _carry_enrich_fields(predictions: list[dict], prev_by_mid: dict) -> int:
 
     纯函数：返回回填的字段个数。djyylive 屏蔽 runner IP（CI fetch_fixtures=0）时，
     本地监控（中国 IP）产出的富化不被 CI 空值抹掉——2026-10-10 的教训。
+    2026-11-30 起同样保住竞彩官方盘口，避免降级重跑自毁当天数据（#1857）。
     """
     carried = 0
     for np_ in predictions:
@@ -112,6 +131,10 @@ def _carry_enrich_fields(predictions: list[dict], prev_by_mid: dict) -> int:
             continue
         for f in _ENRICH_FIELDS:
             if not np_.get(f) and op.get(f):
+                np_[f] = op[f]
+                carried += 1
+        for f in _ENRICH_NULLABLE_FIELDS:
+            if np_.get(f) is None and op.get(f) is not None:
                 np_[f] = op[f]
                 carried += 1
     return carried
@@ -834,16 +857,22 @@ def run_daily_pipeline(target_date: date, predict_only: bool = False):
         )
 
         # 融合后统一后验进球矩阵（11×11 Dixon-Coles 反解，保证 1X2/让球/总进球/波胆/半全场边际自洽）
+        # E14（2026-12-04 n=1,372 配对实证）：用参考盘大小球反推总球数 pin_total_xg + 权重 0.03 锚定，
+        # 总进球 Brier 0.84666→0.83630 (t=-5.74)、让球 Brier 0.63971→0.63663 (t=-2.87)、波胆 Top5 +0.81pp。
         _post_dist = None
+        _post_prior_src = "none"
         try:
             from engine.prediction.posterior_matrix import invert_posterior_distribution
             _pin_tot_xg = float((_cross_market or {}).get("pin_total_xg") or 0.0)
-            _tot_prior = _pin_tot_xg if 1.2 <= _pin_tot_xg <= 4.8 else _lg_goals
+            _has_ref_tot = 1.2 <= _pin_tot_xg <= 5.5
+            _tot_prior = _pin_tot_xg if _has_ref_tot else _lg_goals
+            _post_tot_w = float(pred_cfg.get("prediction", {}).get("posterior_totals_prior_weight", 0.03))
+            _post_prior_src = "reference_totals" if _has_ref_tot else "league_avg"
             _post_dist = invert_posterior_distribution(
                 (final_h, final_d, final_a),
                 total_goals_prior=_tot_prior,
                 rho=dc_cfg.rho,
-                total_prior_weight=0.005 if _pin_tot_xg >= 1.2 else 0.002,
+                total_prior_weight=_post_tot_w if _has_ref_tot else 0.002,
             )
         except Exception:
             _post_dist = None
@@ -938,7 +967,12 @@ def run_daily_pipeline(target_date: date, predict_only: bool = False):
             "handicap_away_prob": round(float(getattr(pred, "handicap_away_prob", 0) or 0), 4),
             # 融合后统一 11×11 后验矩阵导出（与最终 1X2 边际自洽，供让球 EV 与前端热力图使用）
             "posterior_xg": (
-                {"home": _post_dist.lambda_home, "away": _post_dist.lambda_away, "fit_error": _post_dist.fit_error}
+                {
+                    "home": _post_dist.lambda_home,
+                    "away": _post_dist.lambda_away,
+                    "fit_error": _post_dist.fit_error,
+                    "prior_source": _post_prior_src,
+                }
                 if _post_dist is not None else None
             ),
             "posterior_handicap_probs": (
@@ -992,12 +1026,11 @@ def run_daily_pipeline(target_date: date, predict_only: bool = False):
             "market_signal": _market_signal,
             # 数据新鲜度护栏（2026-08-06）：无正式比赛天数 + 风险级别 + 收缩强度
             "freshness": _fresh.to_dict(),
-            # 总进球分布：从 xG 泊松直接算完整分布（0~7+球），与 xG 口径一致。
-            # 2026-08-14 修复：原 top_total_goals 是 MC 模拟 top-6 截断分布，
-            # 期望 ~1.84 球 vs xG ~2.74 球，系统性低估进球 → 总进球 EV 偏 0/1/2 球。
-            # DJYY totals 是大小球让球线独立概率，不是总进球数分布，勿混入。
+            # 总进球分布：优先使用参考盘大小球锚定的 11×11 后验矩阵导出（E14），缺失时回退原始 xG 泊松。
             "total_goals": (
-                total_goals_from_xg(getattr(pred, "home_xg", 0) or 0, getattr(pred, "away_xg", 0) or 0)
+                _post_dist.total_goals_dist()
+                if _post_dist is not None
+                else total_goals_from_xg(getattr(pred, "home_xg", 0) or 0, getattr(pred, "away_xg", 0) or 0)
             ),
             # DJYY/新浪 大小球让球线独立概率（供大小球/总进球辅助判断）
             "over_under_lines": (
@@ -1507,10 +1540,12 @@ def run_daily_pipeline(target_date: date, predict_only: bool = False):
             # 本地监控(中国IP)可获取 DJYY 增强。CI 重写 predictions 时若新条目缺这些字段,
             # 从历史条目回填(只填空不覆盖, 赔率等快变字段新值优先)——本地富化不再被 CI 抹掉。
             # 2026-11-17 提为 _carry_enrich_fields 纯函数（tests/test_market_fair_method_marker.py）。
+            # 2026-11-30 清单扩到竞彩官方盘口，降级重跑不再自毁当天数据（#1857）。
             _prev_by_mid = {p.get("match_id"): p for p in _prev_preds}
             _carried = _carry_enrich_fields(predictions, _prev_by_mid)
             if _carried:
-                print(f"  ✓ 富化字段保全: 回填 {_carried} 个字段（CI 无法访问 DJYY 时保留本地富化）")
+                print(f"  ✓ 富化字段保全: 回填 {_carried} 个字段"
+                      "（本次没采到的字段保留当天旧值，新采到的优先）")
             if _kept:
                 # 恢复编号顺序（match_no 排序）
                 def _no_key(_p):
