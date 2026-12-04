@@ -1,0 +1,133 @@
+{
+  "stable": [],
+  "value": [],
+  "lottery": [],
+  "total_stake": 0,
+  "expected_roi": 0.0,
+  "bankroll": 3664.3059000000003,
+  "breaker_multiplier": 1.0,
+  "parlay": [],
+  "parlay_pool_n": 0,
+  "score_parlay": [],
+  "parlay_stake": 0,
+  "reference_singles": [
+    {
+      "match_id": "2026-12-05_周六020",
+      "home_team": "阿尔克马尔",
+      "away_team": "埃因霍温",
+      "competition": "荷甲",
+      "selection": "away",
+      "odds": 1.93,
+      "prob": 0.4693,
+      "cal_prob": 0.4888,
+      "fair_edge": 0.0021,
+      "raw_ev": -0.0943,
+      "cal_ev": -0.0566,
+      "had_single": false,
+      "risk_tags": [],
+      "stake": 0.0,
+      "is_reference": true
+    },
+    {
+      "match_id": "2026-12-05_周六001",
+      "home_team": "浦和红钻",
+      "away_team": "名古屋鲸八",
+      "competition": "日职",
+      "selection": "home",
+      "odds": 1.94,
+      "prob": 0.449,
+      "cal_prob": 0.4732,
+      "fair_edge": -0.0158,
+      "raw_ev": -0.1289,
+      "cal_ev": -0.082,
+      "had_single": false,
+      "risk_tags": [],
+      "stake": 0.0,
+      "is_reference": true
+    }
+  ],
+  "reference_parlays": [
+    {
+      "parlay_type": "2串1",
+      "legs": [
+        {
+          "match_id": "2026-12-05_周六020",
+          "home_team": "阿尔克马尔",
+          "away_team": "埃因霍温",
+          "competition": "荷甲",
+          "selection": "away",
+          "odds": 1.93,
+          "prob": 0.4693,
+          "cal_prob": 0.4888
+        },
+        {
+          "match_id": "2026-12-05_周六001",
+          "home_team": "浦和红钻",
+          "away_team": "名古屋鲸八",
+          "competition": "日职",
+          "selection": "home",
+          "odds": 1.94,
+          "prob": 0.449,
+          "cal_prob": 0.4732
+        }
+      ],
+      "combined_odds": 3.74,
+      "combined_prob": 0.2107,
+      "cal_prob": 0.2313,
+      "cal_roi": -0.1349,
+      "stake": 0.0,
+      "recommended": false,
+      "is_reference": true
+    },
+    {
+      "parlay_type": "2串1",
+      "legs": [
+        {
+          "match_id": "2026-12-05_周六020",
+          "home_team": "阿尔克马尔",
+          "away_team": "埃因霍温",
+          "competition": "荷甲",
+          "selection": "away",
+          "odds": 1.93,
+          "prob": 0.4693,
+          "cal_prob": 0.4888
+        },
+        {
+          "match_id": "2026-12-05_周六004",
+          "home_team": "西悉尼",
+          "away_team": "珀斯",
+          "competition": "澳超",
+          "selection": "home",
+          "odds": 1.35,
+          "prob": 0.6398,
+          "cal_prob": 0.6667
+        }
+      ],
+      "combined_odds": 2.61,
+      "combined_prob": 0.3003,
+      "cal_prob": 0.3259,
+      "cal_roi": -0.1494,
+      "stake": 0.0,
+      "recommended": false,
+      "is_reference": true
+    }
+  ],
+  "reference_note": "低损参考方案（含水负EV，2串1抽水会叠乘，建议注额 ¥0，不计入实盘盈亏与熔断）",
+  "total_exposure": 0.0,
+  "_stake_note": "total_stake = Kelly 分配池（stable/value/lottery）；total_exposure = total_stake + parlay_stake，才是真实投注额",
+  "parlay_calibration": {
+    "overall": 0.5493,
+    "n": 1715,
+    "table": {
+      "0.35": 0.4279,
+      "0.4": 0.4732,
+      "0.45": 0.4888,
+      "0.5": 0.4737,
+      "0.55": 0.5227,
+      "0.6": 0.6667,
+      "0.65": 0.6812,
+      "0.7": 0.8037
+    },
+    "note": "串关 EV 用账本校准命中率（模型概率高估，0.55-0.60 段仅 31.6% 命中）；推荐=校准EV>0"
+  }
+}
