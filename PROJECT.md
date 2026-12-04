@@ -1,21 +1,20 @@
 # PROJECT.md — football-engine（竞彩足球概率引擎）
 
 > [!IMPORTANT] 交接卡（收工必更新；冷启动只读这块）
-> 状态: doing　更新: 2026-12-04（三日线上巡检 + LGBM 残差先验补齐 + 稳胆 55% 门槛 + 新浪时间戳守卫修复）
-> 本轮(12-04, fix/audit-lgbm-prior-steady-gate-and-ref-ts):
->   ① 吸收并完善另一 agent 的 LGBM shadow 修复（`engine/learning/lgbm_shadow.py:118`、`tests/test_alpha_v32.py`）：
->      - `build_training_rows()` 补齐 `"model_raw"` 落行供 `_row_base_prob()` 残差基线使用；
->      - 修正原补丁回退键名错位：`review_ledger.jsonl` 1,714/1,715 行为 `model_raw`（`model_prob` 为 0 条），
->        改为 `p.get("model_raw") or r.get("model_raw") or r.get("model_prob")`。
->   ② 修复近三日线上巡检发现的两处真实缺陷：
->      - `engine/build_site.py:2238`：「低损稳胆参考」原无最低胜率门槛，致 12-02(48%) 与 12-04(46%) 胶着场次被标成
->        `适合做稳胆` → 新增 `_STEADY_MIN_PROB = 0.55`，未达标时诚实展示 `暂无高胜率稳胆`。
->      - `scripts/fetch_sina_odds.py:215,346`：`extract_odds_snapshot` 与 `odds_sina.json` 此前未写入 `fetched_at`，
->        致线上 `sharp_ref_ts=None`、Stale Quote 15 分钟守卫跳过 → 统一写入北京时间 `fetched_at` 供上游透传。
->   ③ 12-02~12-04 线上健康度：GitHub Actions 零失败；Workbench 2.0（热力图 10/10、瀑布图 10/10、走势微图、低损参考、
->      构建版本号）渲染正常；Pinnacle 显式采集已覆盖近三日 24/31 场（77.4%），今日 10/10 均为真 Pinnacle 标定。
-> 下一步: 等 E13 显式 Pinnacle 临场收盘样本继续累积（注意 `closing-odds-capture.yml` 受免费 runner cron 节流，
->        近三日触发 2 次），待达标后跑 `scripts/eval_e12_cross_league.py` 验真再决定是否启用 `sharp_prior`。
+> 状态: doing　更新: 2026-12-04（E14 参考盘大小球锚定后验矩阵上线 + 合入运维防坑修复 #136/#140/#149）
+> 本轮(12-04, feat/e14-posterior-totals-and-ops-fixes):
+>   ① E14 参考盘大小球先验锚定统一后验矩阵（`config/prediction.json:49`、`engine/main.py:859,1029`、`multi_play_ev.py:205`）：
+>      - 新增 `posterior_totals_prior_weight=0.03`，当参考盘 `pin_total_xg` 有效时（1.2~5.5 球）锚定 `11×11` 后验矩阵，
+>        并将 `"total_goals"` 与 `evaluate_ttg()` 统一切换至 `posterior_total_goals`（彻底消除模型 xG 低估 −0.55 球导致的 0 球假正 EV）。
+>      - `n=1,372` 全量配对实证（`scripts/eval_e14_posterior_totals.py`）：总进球 Brier `0.84666→0.83630`（**Δ=-0.01036, t=-5.74**）、
+>        LogLoss `1.96615→1.90940`（**t=-6.06**）、让球 Brier（n=1,370）`0.63971→0.63663`（**t=-2.87**）、波胆 Top-5 `46.57%→47.38%`，
+>        0 球校准 `7.63%→6.32%`（实际 `6.05%`），假正 EV 信号直降 81%。已在 `docs/EXPERIMENTS.md` 登记 E14。
+>   ② 一并合入三项高价值运维防坑修复（替代原冲突挂起的 PR #136/#140/#149）：
+>      - `#136`：`.gitattributes` 对 `data/state/odds_series/*.jsonl` 启用 `merge=union` + 读侧 `sort_snapshots()` 排序，防高频采集并发 rebase 冲突；
+>      - `#140`：`engine/main.py` 富化保全清单补齐 `crs_odds`/`ttg_odds`/`hafu_odds`/`handicap`，降级重跑不再抹掉当天已采官方盘口；
+>      - `#149`：`scripts/njstats_duty.py` + `ops_digest.py` 区分预测未生成/回仓被拦/看门狗读不到 Actions 状态，消除免费 cron 限流盲点。
+>   ③ 当日稍早已合入 PR #150（LGBM `model_raw` 回退链、稳胆 ≥55% 门槛、新浪 `fetched_at` 时间戳）。
+> 下一步: 观察 E14 上线后的多玩法校准与 E13 显式 Pinnacle 临场样本累积（满 200 场后跑 `eval_e12_cross_league.py` / `eval_e14_posterior_totals.py` 验真）。
 >   下一步：合入 PR #142；待显式 Pinnacle 临场快照与 `domestic_league` 积累后，在 `docs/EXPERIMENTS.md`
 >      预登记 E12（跨联赛偏移+平滑 xG 饱和）与 E13（Pinnacle Shin 尖锐先验）。
 > 状态: doing　更新: 2026-11-28（站点品牌统一为“足球预测”）

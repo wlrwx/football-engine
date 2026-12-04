@@ -857,16 +857,22 @@ def run_daily_pipeline(target_date: date, predict_only: bool = False):
         )
 
         # 融合后统一后验进球矩阵（11×11 Dixon-Coles 反解，保证 1X2/让球/总进球/波胆/半全场边际自洽）
+        # E14（2026-12-04 n=1,372 配对实证）：用参考盘大小球反推总球数 pin_total_xg + 权重 0.03 锚定，
+        # 总进球 Brier 0.84666→0.83630 (t=-5.74)、让球 Brier 0.63971→0.63663 (t=-2.87)、波胆 Top5 +0.81pp。
         _post_dist = None
+        _post_prior_src = "none"
         try:
             from engine.prediction.posterior_matrix import invert_posterior_distribution
             _pin_tot_xg = float((_cross_market or {}).get("pin_total_xg") or 0.0)
-            _tot_prior = _pin_tot_xg if 1.2 <= _pin_tot_xg <= 4.8 else _lg_goals
+            _has_ref_tot = 1.2 <= _pin_tot_xg <= 5.5
+            _tot_prior = _pin_tot_xg if _has_ref_tot else _lg_goals
+            _post_tot_w = float(pred_cfg.get("prediction", {}).get("posterior_totals_prior_weight", 0.03))
+            _post_prior_src = "reference_totals" if _has_ref_tot else "league_avg"
             _post_dist = invert_posterior_distribution(
                 (final_h, final_d, final_a),
                 total_goals_prior=_tot_prior,
                 rho=dc_cfg.rho,
-                total_prior_weight=0.005 if _pin_tot_xg >= 1.2 else 0.002,
+                total_prior_weight=_post_tot_w if _has_ref_tot else 0.002,
             )
         except Exception:
             _post_dist = None
@@ -961,7 +967,12 @@ def run_daily_pipeline(target_date: date, predict_only: bool = False):
             "handicap_away_prob": round(float(getattr(pred, "handicap_away_prob", 0) or 0), 4),
             # 融合后统一 11×11 后验矩阵导出（与最终 1X2 边际自洽，供让球 EV 与前端热力图使用）
             "posterior_xg": (
-                {"home": _post_dist.lambda_home, "away": _post_dist.lambda_away, "fit_error": _post_dist.fit_error}
+                {
+                    "home": _post_dist.lambda_home,
+                    "away": _post_dist.lambda_away,
+                    "fit_error": _post_dist.fit_error,
+                    "prior_source": _post_prior_src,
+                }
                 if _post_dist is not None else None
             ),
             "posterior_handicap_probs": (
@@ -1015,12 +1026,11 @@ def run_daily_pipeline(target_date: date, predict_only: bool = False):
             "market_signal": _market_signal,
             # 数据新鲜度护栏（2026-08-06）：无正式比赛天数 + 风险级别 + 收缩强度
             "freshness": _fresh.to_dict(),
-            # 总进球分布：从 xG 泊松直接算完整分布（0~7+球），与 xG 口径一致。
-            # 2026-08-14 修复：原 top_total_goals 是 MC 模拟 top-6 截断分布，
-            # 期望 ~1.84 球 vs xG ~2.74 球，系统性低估进球 → 总进球 EV 偏 0/1/2 球。
-            # DJYY totals 是大小球让球线独立概率，不是总进球数分布，勿混入。
+            # 总进球分布：优先使用参考盘大小球锚定的 11×11 后验矩阵导出（E14），缺失时回退原始 xG 泊松。
             "total_goals": (
-                total_goals_from_xg(getattr(pred, "home_xg", 0) or 0, getattr(pred, "away_xg", 0) or 0)
+                _post_dist.total_goals_dist()
+                if _post_dist is not None
+                else total_goals_from_xg(getattr(pred, "home_xg", 0) or 0, getattr(pred, "away_xg", 0) or 0)
             ),
             # DJYY/新浪 大小球让球线独立概率（供大小球/总进球辅助判断）
             "over_under_lines": (
