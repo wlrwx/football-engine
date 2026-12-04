@@ -2234,7 +2234,8 @@ def _sporttery_focus_bar(predictions, results_map=None):
         ev_main = "今日暂无显著正 EV"
         ev_sub = "不强行凑单 · 可仅观察低损稳胆或休战"
 
-    # 3) 低损稳胆参考（排除头号防冷避坑与最佳EV场次，且仅选零风险场次）
+    # 3) 低损稳胆参考（排除头号防冷避坑与最佳EV场次，且仅选零风险 + 胜率≥55%场次）
+    _STEADY_MIN_PROB = 0.55
     excluded_mids = {m for m in (top_risk_mid, best_ev_mid) if m is not None}
     steady_cands = []
     for p in pool:
@@ -2252,7 +2253,7 @@ def _sporttery_focus_bar(predictions, results_map=None):
         steady_cands.append((-top[2], p, top))
     steady_cands.sort(key=lambda x: x[0])
     steady_mid = None
-    if steady_cands:
+    if steady_cands and steady_cands[0][2][2] >= _STEADY_MIN_PROB:
         _, _sp, _stop = steady_cands[0]
         steady_mid = _sp.get("match_id")
         _sjc = _esc(_jc_no(steady_mid or ""))
@@ -2261,6 +2262,10 @@ def _sporttery_focus_bar(predictions, results_map=None):
         _ssingle = "可单关" if _sp.get("had_single") else "适合做稳胆（需配1场）"
         st_main = f"{_sjc} · {_stm}"
         st_sub = f"{_stop[1]} {_stop[2]:.0%}{_sodd} · {_ssingle}"
+    elif steady_cands:
+        _top_p = steady_cands[0][2][2]
+        st_main = "暂无高胜率稳胆"
+        st_sub = f"零风险场次最高胜率仅 {_top_p:.0%}（未达稳胆门槛 ≥55%），建议观望"
     else:
         st_main = "暂无无风险稳胆"
         st_sub = "当前赛程均含平局或禁投风险，建议观望"

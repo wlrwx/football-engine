@@ -212,6 +212,13 @@ def extract_odds_snapshot(match: dict, euro: list, asia: list, totals: list, cha
     if changes:
         result["odds_history"] = changes
 
+    try:
+        sys.path.insert(0, str(ROOT))
+        from engine.beijing_time import beijing_now as _bjn_snap
+        result["fetched_at"] = _bjn_snap().strftime("%Y-%m-%d %H:%M:%S")
+    except Exception:
+        result["fetched_at"] = (datetime.utcnow() + timedelta(hours=8)).strftime("%Y-%m-%d %H:%M:%S")
+
     return result
 
 
@@ -341,6 +348,16 @@ def main():
                 if (i + 1) % 20 == 0:
                     print(f"    ... {i+1}/{len(matches)}")
 
+        # 时间戳统一使用北京时间（在落盘 odds_sina.json 之前打标 fetched_at，
+        # 确保下游 sharp_ref_ts 与 15 分钟 Stale Quote 守卫拿到真实采集时刻）。
+        try:
+            from engine.beijing_time import beijing_now as _bjn
+            _now_ts = _bjn().strftime("%Y-%m-%d %H:%M:%S")
+        except Exception:
+            _now_ts = (datetime.utcnow() + timedelta(hours=8)).strftime("%Y-%m-%d %H:%M:%S")
+        for snap in day_odds:
+            snap.setdefault("fetched_at", _now_ts)
+
         # 保存当日 odds_sina.json（仅全量模式覆写，临场靶向模式不覆盖完整日表）
         day_out_dir = base_output_dir if base_output_dir is not None else (ROOT / "data" / "daily" / date_str)
         if closing_win == 0:
@@ -353,11 +370,6 @@ def main():
         # 导致 odds_series_coverage 误判 closing_coverage 仅 3.76% 的时区错位 Bug）。
         _series_dir = ROOT / "data" / "state" / "odds_series"
         _series_dir.mkdir(parents=True, exist_ok=True)
-        try:
-            from engine.beijing_time import beijing_now as _bjn
-            _now_ts = _bjn().strftime("%Y-%m-%d %H:%M:%S")
-        except Exception:
-            _now_ts = (datetime.utcnow() + timedelta(hours=8)).strftime("%Y-%m-%d %H:%M:%S")
 
         for snap in day_odds:
             _mid = snap.get("match_id", "")

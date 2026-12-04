@@ -199,3 +199,21 @@ def test_site_build_stamp_format_and_git_fallback(monkeypatch):
     ).strip()
     stamp2 = _site_build_stamp()
     assert stamp2.endswith(f" ({real_sha})"), stamp2
+
+
+def test_fetch_sina_snapshot_stamps_beijing_fetched_at_for_stale_quote_guard():
+    from scripts.fetch_sina_odds import extract_odds_snapshot
+
+    snap = extract_odds_snapshot(
+        match={"matchId": "1001", "matchNo": "周五001", "team1": "A", "team2": "B", "league": "英超"},
+        euro=[
+            {"companyId": "9", "companyName": "平博", "o1Ini": "2.00", "o2Ini": "3.50", "o3Ini": "3.80", "o1New": "1.95", "o2New": "3.55", "o3New": "3.95"},
+        ],
+        asia=[],
+        totals=[],
+        changes=[],
+    )
+    assert re.fullmatch(r"\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}", snap.get("fetched_at", ""))
+    om, _ = sina_to_cross_market_inputs(snap)
+    assert om["1x2_fulltime"]["bookmaker"] == "Pinnacle"
+    assert om["1x2_fulltime"]["ts"] == snap["fetched_at"]

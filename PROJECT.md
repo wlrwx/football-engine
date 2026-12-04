@@ -1,21 +1,21 @@
 # PROJECT.md — football-engine（竞彩足球概率引擎）
 
 > [!IMPORTANT] 交接卡（收工必更新；冷启动只读这块）
-> 状态: doing　更新: 2026-12-02（硬化版双轨参考方案、真 Pinnacle 溯源/时间差守卫、三票死锁修复与页脚构建版本）
-> 本轮(12-02, feat/hardened-dual-track-and-build-stamp):
->   ① 真 Pinnacle 溯源与 Sharp 通道硬化（`cross_market.py:300`、`sharp_prior.py:21`、`reference_plan.py`、`config/strategy.json`）：
->      - `sina_to_cross_market_inputs()` 显式落盘 `bookmaker`（真 Pinnacle 标 `"Pinnacle"`，回退 Bet365 标 `"Bet365"`）
->        与 `ts`；`select_sharp_market_prior()` 非 Pinnacle 机构一律标 `reference_blend/reference_only`，彻底堵死高水
->        Bet365 冒充 Pinnacle 进入错价通道的漏洞。
->      - `extract_sharp_pinnacle_candidate()` 补齐真 Pinnacle 校验、Stale Quote 时间差守卫（`max_quote_age_diff_min=15`）
->        及禁投联赛/平局预警拦截；`config/strategy.json["sharp_ev_gate"]["enabled"]` 设为 **`false`**（遵守 E13，仅在
->        `predictions.json` 记录 `sharp_pinnacle_shadow` 供前瞻检验，达标后再放行实盘）。
->   ② `three_ticket.py` 稳胆死锁修复与低损参考方案（`three_ticket.py:26`、`reference_plan.py:124`、`build_site.py:82,3194,3478`）：
->      - `stable_odds_range` 上限扩至 `2.00` 并合并 `prob` 判断，解除与 `favorite_band<1.80` 的死锁。
->      - 实盘空仓时展示 `参考·¥0` 低损方向参考（按 `had_single` 准确标 `可单关`/`需2场起串`）与低损 2 串 1 参考（明示抽水叠乘）。
->      - 新增页脚构建版本号 `_site_build_stamp()`（含 UTF-8 编码与真实 git 回退测试）及 `test_lint_gate_regression.py`。
->   ③ 历史已合入：PR #142（统一后验 11×11 矩阵 + Workbench 2.0 + 临场采集）、PR #144（Shin 去水 + E12 跨联赛偏移 + E12/E13 预登记）、PR #145（焦点雷达白话修复）。
-> 下一步: 等 E13 显式 Pinnacle 临场收盘攒满 n≥200 并跑 `scripts/eval_e12_cross_league.py` 验真后，再决定是否开启 `sharp_prior.enabled` / `sharp_ev_gate.enabled`。
+> 状态: doing　更新: 2026-12-04（三日线上巡检 + LGBM 残差先验补齐 + 稳胆 55% 门槛 + 新浪时间戳守卫修复）
+> 本轮(12-04, fix/audit-lgbm-prior-steady-gate-and-ref-ts):
+>   ① 吸收并完善另一 agent 的 LGBM shadow 修复（`engine/learning/lgbm_shadow.py:118`、`tests/test_alpha_v32.py`）：
+>      - `build_training_rows()` 补齐 `"model_raw"` 落行供 `_row_base_prob()` 残差基线使用；
+>      - 修正原补丁回退键名错位：`review_ledger.jsonl` 1,714/1,715 行为 `model_raw`（`model_prob` 为 0 条），
+>        改为 `p.get("model_raw") or r.get("model_raw") or r.get("model_prob")`。
+>   ② 修复近三日线上巡检发现的两处真实缺陷：
+>      - `engine/build_site.py:2238`：「低损稳胆参考」原无最低胜率门槛，致 12-02(48%) 与 12-04(46%) 胶着场次被标成
+>        `适合做稳胆` → 新增 `_STEADY_MIN_PROB = 0.55`，未达标时诚实展示 `暂无高胜率稳胆`。
+>      - `scripts/fetch_sina_odds.py:215,346`：`extract_odds_snapshot` 与 `odds_sina.json` 此前未写入 `fetched_at`，
+>        致线上 `sharp_ref_ts=None`、Stale Quote 15 分钟守卫跳过 → 统一写入北京时间 `fetched_at` 供上游透传。
+>   ③ 12-02~12-04 线上健康度：GitHub Actions 零失败；Workbench 2.0（热力图 10/10、瀑布图 10/10、走势微图、低损参考、
+>      构建版本号）渲染正常；Pinnacle 显式采集已覆盖近三日 24/31 场（77.4%），今日 10/10 均为真 Pinnacle 标定。
+> 下一步: 等 E13 显式 Pinnacle 临场收盘样本继续累积（注意 `closing-odds-capture.yml` 受免费 runner cron 节流，
+>        近三日触发 2 次），待达标后跑 `scripts/eval_e12_cross_league.py` 验真再决定是否启用 `sharp_prior`。
 >   下一步：合入 PR #142；待显式 Pinnacle 临场快照与 `domestic_league` 积累后，在 `docs/EXPERIMENTS.md`
 >      预登记 E12（跨联赛偏移+平滑 xG 饱和）与 E13（Pinnacle Shin 尖锐先验）。
 > 状态: doing　更新: 2026-11-28（站点品牌统一为“足球预测”）
