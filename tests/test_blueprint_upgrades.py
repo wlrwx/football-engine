@@ -399,3 +399,24 @@ def test_focus_radar_expands_exact_ttg_outcome_and_single_bet_tag():
     assert "可单关" in html
     assert "全玩法" not in html
     assert "适合做稳胆（需配1场）" in html
+
+
+def test_focus_radar_rejects_low_probability_match_as_steady_banker():
+    preds = [
+        {
+            "match_id": "2026-12-04_周五001",
+            "home_team": "主队A",
+            "away_team": "客队B",
+            "home_win_prob": 0.28,
+            "draw_prob": 0.26,
+            "away_win_prob": 0.46,
+            "home_odds": 3.10,
+            "draw_odds": 3.20,
+            "away_odds": 1.95,
+            "had_single": False,
+        }
+    ]
+    html = bs._sporttery_focus_bar(preds)
+    assert "暂无高胜率稳胆" in html
+    assert "未达稳胆门槛" in html
+    assert "适合做稳胆" not in html

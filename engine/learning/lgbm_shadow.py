@@ -115,6 +115,11 @@ def build_training_rows(records: list[dict], daily_root: Path,
         rows.append({"features": feats, "label": int(r["actual_idx"]),
                      "final_prob": list(r.get("final_prob") or []),
                      "market_fair": (list(r["market_fair"]) if r.get("market_fair") else None),
+                     "model_raw": (
+                         p.get("model_raw")
+                         or (list(r["model_raw"]) if r.get("model_raw") else None)
+                         or (list(r["model_prob"]) if r.get("model_prob") else None)
+                     ),
                      "match_id": r.get("match_id", ""),
                      "_v2": r.get("chain") == "v2"})
     return rows

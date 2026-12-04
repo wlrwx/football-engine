@@ -225,3 +225,53 @@ def test_main_and_config_v32_wiring():
     assert "predict_single(feature_dict, base_probs=_lgbm_base)" in src
     assert 'strat_cfg.get("exact_score_parlay", {}).get("enabled", True)' in src
 
+
+def test_lgbm_shadow_build_training_rows_populates_model_raw(tmp_path: Path):
+    import json
+    from engine.learning.lgbm_shadow import build_training_rows
+
+    day_dir = tmp_path / "2026-12-01"
+    day_dir.mkdir(parents=True)
+    preds = [
+        {
+            "match_id": "2026-12-01_001",
+            "elo_home": 1600,
+            "elo_away": 1500,
+            "model_raw": {"home": 0.55, "draw": 0.25, "away": 0.20},
+        },
+        {
+            "match_id": "2026-12-01_002",
+            "elo_home": 1520,
+            "elo_away": 1510,
+        },
+        {
+            "match_id": "2026-12-01_003",
+            "elo_home": 1500,
+            "elo_away": 1500,
+        },
+    ]
+    (day_dir / "predictions.json").write_text(json.dumps(preds), encoding="utf-8")
+
+    records = [
+        {"match_id": "2026-12-01_001", "date": "2026-12-01", "actual_idx": 0, "chain": "v2"},
+        {
+            "match_id": "2026-12-01_002",
+            "date": "2026-12-01",
+            "actual_idx": 1,
+            "chain": "v2",
+            "model_raw": [0.42, 0.30, 0.28],
+        },
+        {
+            "match_id": "2026-12-01_003",
+            "date": "2026-12-01",
+            "actual_idx": 2,
+            "chain": "v2",
+            "model_prob": [0.40, 0.30, 0.30],
+        },
+    ]
+    rows = build_training_rows(records, tmp_path)
+    assert len(rows) == 3
+    assert rows[0]["model_raw"] == {"home": 0.55, "draw": 0.25, "away": 0.20}
+    assert rows[1]["model_raw"] == [0.42, 0.30, 0.28]
+    assert rows[2]["model_raw"] == [0.40, 0.30, 0.30]
+
