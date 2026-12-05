@@ -5,7 +5,7 @@
   "total_stake": 0,
   "expected_roi": 0.0,
   "bankroll": 3664.3059000000003,
-  "breaker_multiplier": 0.5,
+  "breaker_multiplier": 1.0,
   "parlay": [],
   "parlay_pool_n": 0,
   "score_parlay": [],
@@ -19,10 +19,10 @@
       "selection": "home",
       "odds": 1.29,
       "prob": 0.7016,
-      "cal_prob": 0.7991,
+      "cal_prob": 0.7919,
       "fair_edge": -0.0143,
       "raw_ev": -0.0949,
-      "cal_ev": 0.0308,
+      "cal_ev": 0.0216,
       "had_single": false,
       "risk_tags": [
         "60%+反向"
@@ -60,7 +60,7 @@
           "selection": "home",
           "odds": 1.29,
           "prob": 0.7016,
-          "cal_prob": 0.7991
+          "cal_prob": 0.7919
         },
         {
           "match_id": "2026-12-06_周日006",
@@ -75,8 +75,8 @@
       ],
       "combined_odds": 2.7,
       "combined_prob": 0.3044,
-      "cal_prob": 0.3756,
-      "cal_roi": 0.0141,
+      "cal_prob": 0.3722,
+      "cal_roi": 0.0049,
       "stake": 0.0,
       "recommended": false,
       "is_reference": true
@@ -92,7 +92,7 @@
           "selection": "home",
           "odds": 1.29,
           "prob": 0.7016,
-          "cal_prob": 0.7991
+          "cal_prob": 0.7919
         },
         {
           "match_id": "2026-12-06_周日002",
@@ -107,8 +107,8 @@
       ],
       "combined_odds": 2.7,
       "combined_prob": 0.2971,
-      "cal_prob": 0.3756,
-      "cal_roi": 0.0141,
+      "cal_prob": 0.3722,
+      "cal_roi": 0.0049,
       "stake": 0.0,
       "recommended": false,
       "is_reference": true
@@ -118,17 +118,17 @@
   "total_exposure": 0.0,
   "_stake_note": "total_stake = Kelly 分配池（stable/value/lottery）；total_exposure = total_stake + parlay_stake，才是真实投注额",
   "parlay_calibration": {
-    "overall": 0.546,
-    "n": 1740,
+    "overall": 0.5459,
+    "n": 1744,
     "table": {
       "0.35": 0.424,
       "0.4": 0.47,
-      "0.45": 0.4852,
+      "0.45": 0.4871,
       "0.5": 0.4701,
       "0.55": 0.5225,
-      "0.6": 0.6581,
+      "0.6": 0.6603,
       "0.65": 0.6738,
-      "0.7": 0.7991
+      "0.7": 0.7919
     },
     "note": "串关 EV 用账本校准命中率（模型概率高估，0.55-0.60 段仅 31.6% 命中）；推荐=校准EV>0"
   }
