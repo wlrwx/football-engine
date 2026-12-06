@@ -145,7 +145,7 @@ def test_strategy_snapshot_can_be_skipped_by_env(monkeypatch, tmp_path):
                  "_maybe_djyy_snapshot", "_maybe_ops_digest", "_maybe_agent_dispatch",
                  "_maybe_proactive_session_refresh",
                  "_maybe_dispatch_daily_ci", "_maybe_dispatch_ci"):
-        monkeypatch.setattr(duty, name, lambda _n=name: steps.append(_n))
+        monkeypatch.setattr(duty, name, lambda _n=name, **_kw: steps.append(_n))
     monkeypatch.setattr(duty, "_maybe_strategy_snapshot",
                         lambda: steps.append("_maybe_strategy_snapshot"))
     monkeypatch.setenv("DUTY_SKIP_STRATEGIES", "1")

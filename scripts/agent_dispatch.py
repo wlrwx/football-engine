@@ -73,6 +73,11 @@ HUMAN_ONLY = {
     # api.github.com 的链路，agent 改不了，也不该让它去动提交链。
     "prediction_not_generated",
     "prediction_status_unknown",
+    # 「本机 main 没同步上，所以看不见当天产物」也是只报给人：修的是这台笔记本到
+    # GitHub 的 git 链路（代理/SSH），agent 既碰不到也不该去动提交链。
+    # 2026-12-07 issue #39 就是这个形状被当成回仓被拦派出去的——CI 全绿、
+    # 当天产物 01:37 已由 github-actions[bot] 推上 main，本机 pull 从 22:05 起没成功过。
+    "prediction_local_clone_stale",
     # 登录态无法自动续期：修法是用户择机播种，agent 不能登录也不该碰凭据
     "njstats_session_expiring",
     # 有预测但站点池零命中：多半是译名/覆盖问题，改匹配要人判断，别让 agent 动

@@ -36,7 +36,8 @@ def test_every_digest_red_flag_code_is_classified():
         "today_site_odds_missing", "account_gap", "record_fields_missing", "duty_missing_hours",
         "truth_snapshot_empty", "truth_snapshot_stale", "prediction_pending",
         "njstats_session_expiring", "pool_no_overlap", "odds_board_upstream",
-        "prediction_not_generated", "prediction_status_unknown"}
+        "prediction_not_generated", "prediction_status_unknown",
+        "prediction_local_clone_stale"}
     assert known <= (set(disp.DISPATCHABLE) | set(disp.HUMAN_ONLY)), \
         f"未分类: {known - (set(disp.DISPATCHABLE) | set(disp.HUMAN_ONLY))}"
     assert not (set(disp.DISPATCHABLE) & set(disp.HUMAN_ONLY)), "同一 code 不能既派又不派"
@@ -48,11 +49,15 @@ def test_prediction_gap_split_codes_are_not_auto_dispatched():
 
     第一类由 duty 看门狗自己补触发；第二类连症状都没确认——派出去只会让人
     去查一条没坏的 CI 回仓链路。两者仍是红线（HUMAN_ONLY 会弹通知给到人）。
+    第三类 prediction_local_clone_stale 是同一枚硬币的反面（2026-12-07 issue #39）：
+    CI 绿、产物在 main 上，只是这台笔记本 pull 不通——派给 agent 一样查不出故障。
     """
     flags = [{"code": c, "detail": "d", "action": "a"} for c in
-             ("prediction_not_generated", "prediction_status_unknown")]
+             ("prediction_not_generated", "prediction_status_unknown",
+              "prediction_local_clone_stale")]
     assert disp.candidates_from_flags(flags) == []
-    assert {"prediction_not_generated", "prediction_status_unknown"} <= disp.HUMAN_ONLY
+    assert {"prediction_not_generated", "prediction_status_unknown",
+            "prediction_local_clone_stale"} <= disp.HUMAN_ONLY
     # 而真的「跑过却没落库」必须还能派出去，不然 11-04 那种拦推就没人查了
     got = disp.candidates_from_flags([{"code": "prediction_coverage_gap", "detail": "d", "action": "a"}])
     assert [c["key"] for c in got] == ["flag:prediction_coverage_gap"], got

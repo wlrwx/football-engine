@@ -140,3 +140,28 @@ def test_api_shape_change_does_not_kill_the_round(wired, monkeypatch):
     duty._maybe_ops_digest()                      # 不抛
     assert len(calls) == 1 and "--forecast-last-date" not in calls[0], calls
     assert any("触发日期取不到" in x for x in logs), logs
+
+
+# ---------- 第三个输入：本机 main 到底新不新（2026-12-07 issue #39） ----------
+#
+# 摘要读的是本机工作区，pull 失败时「当天产物不在」只等于「本机看不见」。
+# 12-07 02:05 那轮：远端 01:37 就有 2026-12-07 的两个产物（4dd30ea9），本机
+# origin/main 停在 22:05 的 74792a85，摘要照样喊「回仓被拦」并自动开了 #39。
+
+def test_failed_sync_marks_the_digest_input(wired, monkeypatch):
+    logs, setup = wired
+    calls = setup(rc=0, ctx={"red_flags": []})
+    monkeypatch.setattr(duty, "_daily_last_run_info", lambda: (0.49, "2026-12-07"))
+    duty._maybe_ops_digest(main_sync_ok=False)
+    assert "--main-sync-ok" in calls[0], calls[0]
+    assert calls[0][calls[0].index("--main-sync-ok") + 1] == "0", calls[0]
+
+
+def test_successful_sync_leaves_the_digest_command_alone(wired, monkeypatch):
+    """同步成功时命令行一个字都不多，免得把 11-04 那种真拦推判成老形状。"""
+    logs, setup = wired
+    calls = setup(rc=0, ctx={"red_flags": []})
+    monkeypatch.setattr(duty, "_daily_last_run_info", lambda: (0.49, "2026-12-07"))
+    duty._maybe_ops_digest()
+    duty._maybe_ops_digest(main_sync_ok=True)
+    assert all("--main-sync-ok" not in c for c in calls), calls
