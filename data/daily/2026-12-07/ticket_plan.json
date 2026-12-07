@@ -34,14 +34,16 @@
       "away_team": "萨索洛",
       "competition": "意甲",
       "selection": "home",
-      "odds": 2.02,
-      "prob": 0.4749,
+      "odds": 2.05,
+      "prob": 0.4692,
       "cal_prob": 0.4891,
-      "fair_edge": 0.0298,
-      "raw_ev": -0.0407,
-      "cal_ev": -0.012,
+      "fair_edge": 0.0316,
+      "raw_ev": -0.0381,
+      "cal_ev": 0.0027,
       "had_single": false,
-      "risk_tags": [],
+      "risk_tags": [
+        "平局预警"
+      ],
       "stake": 0.0,
       "is_reference": true
     }
@@ -66,15 +68,47 @@
           "away_team": "萨索洛",
           "competition": "意甲",
           "selection": "home",
-          "odds": 2.02,
-          "prob": 0.4749,
+          "odds": 2.05,
+          "prob": 0.4692,
           "cal_prob": 0.4891
         }
       ],
-      "combined_odds": 4.38,
-      "combined_prob": 0.2013,
+      "combined_odds": 4.45,
+      "combined_prob": 0.1989,
       "cal_prob": 0.2277,
-      "cal_roi": -0.0027,
+      "cal_roi": 0.0133,
+      "stake": 0.0,
+      "recommended": false,
+      "is_reference": true
+    },
+    {
+      "parlay_type": "2串1",
+      "legs": [
+        {
+          "match_id": "2026-12-07_周一003",
+          "home_team": "罗德兹",
+          "away_team": "兰斯",
+          "competition": "法乙",
+          "selection": "away",
+          "odds": 2.17,
+          "prob": 0.4239,
+          "cal_prob": 0.4656
+        },
+        {
+          "match_id": "2026-12-07_周一002",
+          "home_team": "佛罗伦萨",
+          "away_team": "卡利亚里",
+          "competition": "意甲",
+          "selection": "home",
+          "odds": 1.51,
+          "prob": 0.5761,
+          "cal_prob": 0.5225
+        }
+      ],
+      "combined_odds": 3.28,
+      "combined_prob": 0.2442,
+      "cal_prob": 0.2433,
+      "cal_roi": -0.202,
       "stake": 0.0,
       "recommended": false,
       "is_reference": true
@@ -84,8 +118,8 @@
   "total_exposure": 0.0,
   "_stake_note": "total_stake = Kelly 分配池（stable/value/lottery）；total_exposure = total_stake + parlay_stake，才是真实投注额",
   "parlay_calibration": {
-    "overall": 0.5438,
-    "n": 1769,
+    "overall": 0.5435,
+    "n": 1770,
     "table": {
       "0.35": 0.424,
       "0.4": 0.4656,
@@ -93,7 +127,7 @@
       "0.5": 0.4633,
       "0.55": 0.5225,
       "0.6": 0.6562,
-      "0.65": 0.669,
+      "0.65": 0.6644,
       "0.7": 0.7928
     },
     "note": "串关 EV 用账本校准命中率（模型概率高估，0.55-0.60 段仅 31.6% 命中）；推荐=校准EV>0"
