@@ -152,12 +152,27 @@ def test_cli_forwards_forecast_last_date_and_age(monkeypatch):
     monkeypatch.setattr(ops, "collect",
                         lambda **kw: seen.update(kw) or {"red_flags": [], "report": []})
     assert ops.main(["--quiet", "--forecast-last-date", "2026-11-15", "--forecast-age-h", "8.50"]) == 0
-    assert seen == {"forecast_last_date": "2026-11-15", "forecast_age_h": 8.5}, seen
+    assert seen == {"forecast_last_date": "2026-11-15", "forecast_age_h": 8.5,
+                    "main_sync_ok": True}, seen
     assert ops.main(["--quiet"]) == 0
     assert seen["forecast_last_date"] == "" and seen["forecast_age_h"] is None, seen
     # 传进来的是命令行文本，坏值只能当「没有这个输入」，不能让摘要自身出错（退出码 2）
     assert ops.main(["--quiet", "--forecast-age-h", "abc"]) == 0
     assert seen["forecast_age_h"] is None, seen
+
+
+def test_cli_forwards_main_sync_ok(monkeypatch):
+    """pull 失败的那一轮传给摘要的标志必须落到 collect——否则 stale 分支永远进不去。"""
+    seen = {}
+    monkeypatch.setattr(ops, "collect",
+                        lambda **kw: seen.update(kw) or {"red_flags": [], "report": []})
+    assert ops.main(["--quiet", "--main-sync-ok", "0"]) == 0
+    assert seen["main_sync_ok"] is False, seen
+    assert ops.main(["--quiet", "--main-sync-ok", "1"]) == 0
+    assert seen["main_sync_ok"] is True, seen
+    # 没这个输入的老调用方：按「本机看得见」判，不能凭空多出一条新红线
+    assert ops.main(["--quiet"]) == 0
+    assert seen["main_sync_ok"] is True, seen
 
 
 # ---------- 服务端真值空快照（2026-11-08） ----------
@@ -559,7 +574,8 @@ def test_no_session_flag_when_healthy():
 # 上面每条都只喂手搭的 dict，这里改成真造仓库骨架 + 真 duty.log 跑 collect()：
 # 00:35 那 16 轮与 08:05 那 1 轮是同一个症状的两种错法，只有整条链路才看得出区别。
 
-def _replay(tmp_path, monkeypatch, now, forecast_last_date, forecast_age_h):
+def _replay(tmp_path, monkeypatch, now, forecast_last_date, forecast_age_h,
+            main_sync_ok=True):
     root = tmp_path / "repo"
     (root / "data" / "daily" / now.strftime("%Y-%m-%d")).mkdir(parents=True)   # 空目录：两个产物都不在
     state = root / "data" / "state"
@@ -575,7 +591,8 @@ def _replay(tmp_path, monkeypatch, now, forecast_last_date, forecast_age_h):
     monkeypatch.setattr(ops, "ROOT", root)
     monkeypatch.setattr(ops.cr, "STATE", state)
     monkeypatch.setattr(ops, "DUTY_LOG", log)
-    return ops.collect(now=now, forecast_last_date=forecast_last_date, forecast_age_h=forecast_age_h)
+    return ops.collect(now=now, forecast_last_date=forecast_last_date,
+                       forecast_age_h=forecast_age_h, main_sync_ok=main_sync_ok)
 
 
 def test_collect_replays_the_nightly_false_alarm_as_unknown_not_a_blocked_push(tmp_path, monkeypatch):
@@ -624,3 +641,73 @@ def test_collect_flags_the_real_blocked_push(tmp_path, monkeypatch):
     ctx = _replay(tmp_path, monkeypatch, now, "2026-12-03", 0.6)
     codes = {f["code"] for f in ctx["red_flags"]}
     assert "prediction_coverage_gap" in codes, codes
+
+
+# ---------- 本机 clone 落后 ≠ 回仓被拦（2026-12-07 issue #39） ----------
+#
+# 12-07 02:05 那轮的三个事实，只有第三个是坏的：
+#   ① Daily Forecast run 47680052745 completed success，01:37 由 github-actions[bot]
+#      把 4dd30ea9「daily: forecast 2026-12-07」推上 main（contents API 列得出 8 个文件，
+#      含 predictions.json / import_manifest.json）；
+#   ② 这台笔记本的 refs/remotes/origin/main 还停在 74792a85——最后一次成功 fetch 是
+#      12-06 22:05，而 duty 每轮开头那句 `git pull` 的返回值原先被直接丢掉，
+#      duty.log 里 00:35 之后一行 pull 失败都没有；
+#   ③ 摘要按工作区读不到当天两个产物 + API 说今天跑过 → 旧判据喊 hole →
+#      自动派单机建了 #39，让 agent 去查一条根本没坏的 CI push。
+# 所以「本地文件在不在」是本地事实，只有本机看得见远端时才能拿来断言仓库状态。
+
+def test_daily_products_records_whether_the_local_clone_is_current(tmp_path):
+    """真造目录跑 daily_products：main_sync_ok 是它输出里的事实之一。"""
+    day = tmp_path / "2026-12-07"
+    day.mkdir()
+    fresh = ops.daily_products(day, "2026-12-07", "2026-12-07")
+    stale = ops.daily_products(day, "2026-12-07", "2026-12-07", main_sync_ok=False)
+    assert fresh["main_sync_ok"] is True and stale["main_sync_ok"] is False
+    assert ops.coverage_state(fresh) == "hole"        # 老形状不变
+    assert ops.coverage_state(stale) == "stale"
+
+
+def test_a_stale_clone_never_downgrades_the_other_shapes(tmp_path):
+    """只有「本来要喊回仓被拦」那一支会改口；产物在不在仍是第一判据。"""
+    day = tmp_path / "2026-12-07"
+    day.mkdir()
+    (day / "import_manifest.json").write_text("{}", encoding="utf-8")
+    assert ops.coverage_state(
+        ops.daily_products(day, "2026-12-07", "2026-12-07", main_sync_ok=False)) == "pending"
+    (day / "predictions.json").write_text("{}", encoding="utf-8")
+    assert ops.coverage_state(
+        ops.daily_products(day, "2026-12-07", "2026-12-07", main_sync_ok=False)) == "overlap"
+
+
+def _ad():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("ad_stale", ROOT / "scripts" / "agent_dispatch.py")
+    ad = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(ad)
+    return ad
+
+
+def test_collect_replays_the_1207_round_as_stale_clone_not_blocked_push(tmp_path, monkeypatch):
+    """#39 那一轮重放：pull 失败 + API 说今天跑过 + 本地没产物 → 不能再喊回仓被拦。"""
+    now = datetime(2026, 12, 7, 2, 5, tzinfo=BJT)
+    ctx = _replay(tmp_path, monkeypatch, now, "2026-12-07", 0.49, main_sync_ok=False)
+    codes = {f["code"] for f in ctx["red_flags"]}
+    assert "prediction_local_clone_stale" in codes, codes
+    assert "prediction_coverage_gap" not in codes, "本机看不见远端时不许替 CI 断言回仓被拦"
+    hit = next(f for f in ctx["red_flags"] if f["code"] == "prediction_local_clone_stale")
+    assert "gh api" in hit["action"], hit["action"]     # 直接问仓库根，不靠本地文件
+    # 仍是红线，但不该变成 agent 工单——修的是这台机器的 git 链路
+    gap = [f for f in ctx["red_flags"] if f["code"].startswith("prediction_")]
+    assert _ad().candidates_from_flags(gap) == [], gap
+    assert "prediction_local_clone_stale" in "\n".join(ctx["report"])
+
+
+def test_the_same_round_with_a_fresh_clone_is_still_the_real_hole(tmp_path, monkeypatch):
+    """11-04 那种真拦推必须还报得出来：本机 pull 成功时一个字都不改。"""
+    now = datetime(2026, 12, 7, 2, 5, tzinfo=BJT)
+    ctx = _replay(tmp_path, monkeypatch, now, "2026-12-07", 0.49)
+    codes = {f["code"] for f in ctx["red_flags"]}
+    assert "prediction_coverage_gap" in codes, codes
+    assert "prediction_local_clone_stale" not in codes, codes
+    keys = [c["key"] for c in _ad().candidates_from_flags(ctx["red_flags"])]
+    assert "flag:prediction_coverage_gap" in keys, keys

@@ -1,6 +1,24 @@
 # PROJECT.md — football-engine（竞彩足球概率引擎）
 
 > [!IMPORTANT] 交接卡（收工必更新；冷启动只读这块）
+> 状态: doing　更新: 2026-12-07（#39 定性：当天预测**已落库**，红的是本机 clone）
+> 本轮(12-07, 自动派单 #39 排查 → 修「本机看不见 vs 仓库没有」):
+>   ① 只读定性：Daily Forecast run 47680052745 `completed success`，`4dd30ea9 daily: forecast
+>      2026-12-07` 由 github-actions[bot] 01:37 推上 main，contents API 列得出当天 8 个文件
+>      （含 predictions.json / import_manifest.json）——**没有红轮、没有 GH006、main 无分支保护**。
+>   ② 真因在**读数侧**：这台笔记本最后一次成功 fetch 是 12-06 22:05（`refs/remotes/origin/main`
+>      停在 74792a85、FETCH_HEAD 空文件 mtime 02:05），而 `main()` 每轮开头那句
+>      `git pull` 的返回值原先被直接丢掉 → 断链 4 小时零日志；`ops_digest` 拿**工作区**文件
+>      当「仓库里有没有」的证据，于是报「回仓被拦」并自动派单。
+>   ③ 修法：`njstats_duty.sync_main()` 留字 + 返回同步事实，`--main-sync-ok 0` 传给摘要 →
+>      新形状 `prediction_local_clone_stale`（HUMAN_ONLY，动作是先 `gh api .../contents/data/daily/<今天>`
+>      问远端）。11-04 那种真拦推仍走 `prediction_coverage_gap`，一字未改。顺带修掉
+>      `_git_reason()`：只认 `fatal:`/`error:` 前缀时，中文 locale 的 `致命错误：` 会掉进
+>      「取最后一行」的兜底，留进 duty.log 的反倒是那句通用提示（commit_push 与 sync_main 共用）。
+>      测试 `tests/test_duty_sync_main.py`（真 bare 仓 + 真 clone + 真 pull）等；相关 9 个测试文件 121 项、
+>      全量 1471 passed / 13 skipped。
+>   ④ 待人机：本机到 GitHub 的 git 链路仍不稳（本轮 `git fetch origin` 复现
+>      `Empty reply from server`），duty 的 00:05 两个本地提交尚未推上 main。
 > 状态: doing　更新: 2026-12-04（E14 参考盘大小球锚定后验矩阵上线 + 合入运维防坑修复 #136/#140/#149）
 > 本轮(12-04, feat/e14-posterior-totals-and-ops-fixes):
 >   ① E14 参考盘大小球先验锚定统一后验矩阵（`config/prediction.json:49`、`engine/main.py:859,1029`、`multi_play_ev.py:205`）：
@@ -425,6 +443,7 @@
 - [x] `evolution/` 产物（已 gitignore）
 
 ## 已修（现象 → 根因 → 修法）
+- 2026-12-07 **「当天预测没落库（回仓被拦）」是假警报：真因是 duty 每轮开头的 `git pull` 静默失败**：02:05 红线 `prediction_coverage_gap` + 自动派单 #39，形状与 11-04 分支保护那次一模一样。只读核对：run 47680052745 `completed success`、`4dd30ea9` 01:37 由 github-actions[bot] 推上 main、`gh api repos/wlrwx/football-engine/contents/data/daily/2026-12-07` 列出 8 个文件（predictions.json / import_manifest.json 都在）——回仓全程没被拦。坏的是**读数**：本机 `.git/refs/remotes/origin/main` 停在 22:05 的 74792a85（FETCH_HEAD 是 02:05 写的空文件），`main()` 开头那句 pull 的返回值被丢掉，所以断链 4h 里 duty.log 只在 00:05 commit_push 真有事要推时才留下 pull 失败；`ops_digest.daily_products` 又用**本机工作区**的文件存在性回答「落库了没有」（远端事实），而「今天跑没跑过」来自 Actions API（另一个远端源）——两个时钟必然在断链时打架。修法（#39，最小面）：`scripts/njstats_duty.py:sync_main()` 跑同一句 pull，失败按 commit_push 的口径取 git 自己那行 fatal/error 落一行 `⚠ pull 失败（本轮开头同步 origin main）…`（被 `ERROR_RULES` 的 git 规则数到），返回 False 时 `_maybe_ops_digest(main_sync_ok=False)` 给摘要加 `--main-sync-ok 0`；排查时顺手抓到第二个坑：本机 launchd 跑 duty 是 C locale、人在终端前跑是 zh_CN，而挑病因那行只认 `fatal:`/`error:` 前缀，中文的 `致命错误：` 认不出就掉进「取最后一行」的兜底，duty.log 里留下的是「请确认您有正确的访问权限并且仓库存在」这句正确的废话、真因（哪个 remote 读不到）反被丢掉——抽成 `njstats_duty._git_reason()`（`GIT_ERROR_RE` 中英文前缀都认、都不中时取第一行）给 `commit_push` 与 `sync_main` 共用；`scripts/ops_digest.py` 新增形状 `stale` → 红线 `prediction_local_clone_stale`（`agent_dispatch.HUMAN_ONLY`，先 `gh api .../contents/data/daily/<今天>` 问远端再决定查谁）。判定只**多分一类**：predictions/manifest 在、或今天没跑过、或 API 读不到时一个字都不改；本机 pull 成功时 `prediction_coverage_gap` 仍照常派单。行为测试 `tests/test_duty_sync_main.py`（临时 bare 仓 + 真 clone + 真 pull：绿轮工作区真长出当天两个产物、断链轮只留一行且 origin/main 不动、失败行被错误规则认成 git 不是 credentials、链路恢复下一轮照常同步）+ `test_ops_digest.py` 的 #39 回放 / `test_duty_ops_digest.py` 的接线 / `test_agent_dispatch.py` 的归类。**遗留（不扩大本轮范围）**：`SUCCESS_RE` 把 `1x2:` 当成功标记，pull 失败行又总在 `1x2:` 之前落盘 → `error_git` 每轮被同一轮的 1x2 洗成「已自愈」，git 断链至今只能靠本轮新增的 `prediction_local_clone_stale` 直接喊。
 - 2026-11-23 **自助重登改默认有头（真机对比实锤）**：无头模式下点「登录」连登录 POST 都发不出去（疑似 bot 检测吞点击），两次 rc=1 皆源于此；有头同流程 3 个 POST 正常发出。self_login 默认 `headless=False`（触发频率 12h/6h 级，闪窗可接受；无 GUI 会话启动抛错→退 1 叫人工，安全兜底），`SELF_LOGIN_HEADLESS=1` 留调试通道。**冷却纪律同步立下**：当晚曾在 5 分钟内连打三四次重登，站点转回「密码错误/空白」——风控限流形状；今后只按 duty 节奏单发、失败退避，诊断性提交也算数（01:15 那次清残留首刷是真实自动登录成功，JWT 至今在效期）。
 - 2026-11-23 **图形码自动过码上线（用户裁决解禁自有账号）**：`njstats_self_login.py` 接入离线 ddddocr——`img[alt=验证码]` base64 截图→识别→填 `图形验证码` 框→重提交，错一次点图刷新再试。**护栏**：上限 2 次（计数在求解前 +1，失败也消耗；第 3 次疑似暴破会封号/封共用出口 IP）、图片与凭据不出本机不接打码 API、`SELF_LOGIN_NO_OCR=1` 可关、CI 无库自动降级叫人、滑块/点选类仍绝不尝试。**真机现状**：站点回「密码错误!」且未弹码——njstats_account 里的密码被拒（账号大概率邮箱码注册从未设密码），OCR 链路待命；已停止继续尝试防锁定。此前 #121 清残留守卫戳破了「自助登录已成功」的假象（读到的是手动登录旧 JWT）。
 - 2026-11-23 **运维自检 `scripts/ops_selfcheck.py`（只读）**：① 厂商端点固定探测清单（网关 msgId=1、私有真值 msgId=11、/api/user/current、/api/user/login）——这半月「谁活着」全靠碰运气发现（mint 502 时好时坏、私有端点 11-18 静默失效），现在一条命令给出四态；② **备份可恢复校验**：把最新 `fe-state-*.tar.gz` 解到临时目录验 3 项形状（JWT 以 eyJ 开头/健康文件可解析/摘要可解析），不打印任何凭据内容——#109 起的 5 天备份首次被真正「用过」。测试 5 项（好档/缺档/缺件/半截写入/必须校验最新档）。

@@ -40,7 +40,7 @@ def test_mint_failure_still_runs_digest_and_dispatch(monkeypatch):
     monkeypatch.setattr(duty, "_cached_jwt_usable", lambda *a, **k: None)
     monkeypatch.setattr(duty, "_net_fail_note", lambda ts: "")
     monkeypatch.setattr(duty, "log", lambda m: None)
-    monkeypatch.setattr(duty, "_maybe_ops_digest", lambda: calls.append("digest"))
+    monkeypatch.setattr(duty, "_maybe_ops_digest", lambda **kw: calls.append("digest"))
     monkeypatch.setattr(duty, "_maybe_agent_dispatch", lambda: calls.append("dispatch"))
 
     assert duty.main() == 20

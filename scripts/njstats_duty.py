@@ -106,6 +106,31 @@ def sh(*args: str) -> subprocess.CompletedProcess:
     return subprocess.run(args, cwd=ROOT, capture_output=True, text=True, check=False, encoding="utf-8", errors="replace")
 
 
+# git 报错行的前缀：本机 launchd 是 C locale（fatal:/error:），
+# 人在终端前跑过一遍就是中文（致命错误：/错误：），两个都得认——见 _git_reason。
+GIT_ERROR_RE = re.compile(r"^(fatal:|error:|致命错误：|错误：)")
+
+
+def _git_reason(output: str) -> str:
+    """从 git 的报错里挑一行**真因**，不是最后一行提示。
+
+    这台机器的 git 是中文 locale（launchd 下是 C、人坐在终端前是 zh_CN），同一句
+    `git pull` 失败会写成：
+
+        致命错误：'…/gone.git' does not appear to be a git repository
+        致命错误：无法读取远程仓库。
+
+        请确认您有正确的访问权限并且仓库存在。
+
+    只认 `fatal:`/`error:` 前缀就会掉到最后一行那句通用提示里——病因（读不到远端）
+    被丢掉，而 duty.log 正是排障唯一留下的东西。中英文前缀都认，都没有时取第一行。
+    """
+    lines = [l.strip() for l in output.splitlines() if l.strip()]
+    if not lines:
+        return "无输出"
+    return next((l for l in lines if GIT_ERROR_RE.match(l)), lines[0])
+
+
 def commit_push(paths: list[str], msg: str) -> bool:
     """把指定路径的工作区变更提交并推送（3 次重试）。无变更视为已完成，返回 True。
 
@@ -139,9 +164,7 @@ def commit_push(paths: list[str], msg: str) -> bool:
         # abort 的退出码同时用来区分病因：成功=真有 rebase 被中止（内容冲突），
         # 失败=根本没进 rebase（网络/凭据/远端不可达），别把两者混成「冲突」。
         aborted = sh("git", "rebase", "--abort").returncode == 0
-        lines = [l.strip() for l in (pull.stderr or pull.stdout).splitlines() if l.strip()]
-        msg_line = next((l for l in lines if l.startswith(("fatal:", "error:"))),
-                        lines[-1] if lines else "无输出")
+        msg_line = _git_reason(pull.stderr or pull.stdout)
         log(("pull 冲突，已 abort" if aborted else "pull 失败（未进入 rebase）")
             + f": {msg_line}（本地提交待下一轮重放）")
         time.sleep(4)
@@ -564,7 +587,31 @@ def watch_main_writes(path: Path = MAIN_WATCH) -> list[str]:
     return alerts
 
 
-def _maybe_ops_digest() -> None:
+def sync_main() -> bool:
+    """本轮开头与 origin/main 同步，返回「本机现在看得见远端」。
+
+    原先这里是 `sh("git", "pull", ...)` 直接丢掉返回值，于是这台机器连续几小时
+    fetch 不成功也不留一行字（2026-12-07 实测：本机 origin/main 从北京 12-06 22:05
+    起停在 74792a85，而 4dd30ea9「daily: forecast 2026-12-07」01:37 就在远端 main 上）。
+    后果不是「少几个提交」：duty 的提交链、以及 scripts/ops_digest.py 的
+    「data/daily/<今天>/ 产物在不在」读的都是这份工作区。产物明明已回仓，本机看不见，
+    摘要就按「跑过了却没落库」喊 prediction_coverage_gap，自动派单机建了查不出
+    故障的 issue #39——它要 agent 去查一条根本没坏的 CI git push。
+
+    所以失败必须留字（进 duty.log，被 error_git 那条规则数到），并把结论交给摘要：
+    本机同步失败时「本地没有」只等于「看不见」。
+    """
+    pull = sh("git", "pull", "--rebase", "--autostash", "origin", "main")
+    if pull.returncode == 0:
+        return True
+    # 与 commit_push 同一个口径取 git 自己那行真因，不猜方向、不吞输出
+    reason = _git_reason(pull.stderr or pull.stdout)
+    log(f"⚠ pull 失败（本轮开头同步 origin main）: {reason}（本机 main 可能是旧的，"
+        "当天产物缺失只算看不见，不能当回仓被拦）")
+    return False
+
+
+def _maybe_ops_digest(main_sync_ok: bool = True) -> None:
     """每轮跑确定性运维摘要（零模型成本），红线写进 duty.log。
 
     2026-11-03：原来巡检 4 次/天 + 对账 2 次/天都是模型会话，实测新版客户端下
@@ -579,6 +626,8 @@ def _maybe_ops_digest() -> None:
     # 但那是新日首轮（最早 00:15）还没跑的时序空窗，不是 11-04 那种回仓被拦；而空窗一旦
     # 超过 2.5h 就变成「未生成」——两个输入缺任何一个，摘要都只能瞎猜（2026-12-03 就是这么
     # 把「看不见」报成「回仓被拦」、自动派了一张查不出故障的工单）。
+    # 第三个输入 main_sync_ok 管的是另一头：摘要看「产物在不在」用的是**本机工作区**，
+    # 只有本轮 pull 成功时它才代表仓库（2026-12-07 #39：远端 01:37 就有，本机停在 22:05）。
     args = [str(ROOT / ".venv" / "bin" / "python3"), "scripts/ops_digest.py", "--write", "--quiet"]
     try:
         _daily = _daily_last_run_info()
@@ -591,6 +640,11 @@ def _maybe_ops_digest() -> None:
         # 日期 + 距今小时数一起给：只给日期的话「今天没跑过」这一类没有尽头，
         # 2026-12-03 就是这么在 08:05 还写着「时序空窗，不是回仓被拦」。
         args += ["--forecast-last-date", _daily[1], "--forecast-age-h", f"{_daily[0]:.2f}"]
+    if not main_sync_ok:
+        # 第三个输入：本机 main 新不新（sync_main）。不传的话摘要只能拿工作区文件当
+        # 「仓库里有没有」的证据，2026-12-07 的 #39 就是这么把「本机 pull 失败 4 小时」
+        # 报成「CI 回仓被拦」。只在失败时传 0，成功轮的命令行与以前逐字一致。
+        args += ["--main-sync-ok", "0"]
     try:
         p = subprocess.run(args, cwd=ROOT, capture_output=True, text=True,
                            encoding="utf-8", errors="replace", check=False, timeout=180)
@@ -773,7 +827,7 @@ def main() -> int:
     os.chdir(ROOT)
     if not ensure_on_main():
         return 22
-    sh("git", "pull", "--rebase", "--autostash", "origin", "main")
+    _main_sync_ok = sync_main()
     for _line in watch_main_writes():
         log(_line)
     if sh("git", "diff", "--name-only", "--diff-filter=U").stdout.strip():
@@ -787,7 +841,7 @@ def main() -> int:
         # 摘要就停在最后一次成功（实测停在 11-04 16:05、red_flags 为空长达 73 小时），
         # 每日分诊只能靠「摘要过期」猜成合盖/launchd 掉了，报不出真因；
         # 每日探索工单也一并断了 3 天。**恰恰在失败轮更需要监控**，所以这里也跑。
-        _maybe_ops_digest()
+        _maybe_ops_digest(main_sync_ok=_main_sync_ok)
         _maybe_agent_dispatch()
         return _code
     # 降级用缓存 JWT 也算本轮成功，但**厂商 mint 并没有恢复**，不能报「站点 API 恢复」
@@ -835,7 +889,7 @@ def main() -> int:
         _maybe_proactive_session_refresh()
     # 摘要放在快照提交之后、DJYY 之前：快照龄/入库检查要反映本轮，而 DJYY 是
     # 600s 级的外网抓取，不该让摘要等它。
-    _maybe_ops_digest()
+    _maybe_ops_digest(main_sync_ok=_main_sync_ok)
     _maybe_agent_dispatch()
     # 本地状态日备（2026-11-17）：放在派发之后、DJYY 长抓取之前——
     # 备份要抓「本轮已落盘」的状态，又不能排在整条链最后被 DJYY 超时拖住。
