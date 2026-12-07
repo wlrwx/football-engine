@@ -1,0 +1,133 @@
+{
+  "stable": [],
+  "value": [],
+  "lottery": [],
+  "total_stake": 0,
+  "expected_roi": 0.0,
+  "bankroll": 3664.3059000000003,
+  "breaker_multiplier": 1.0,
+  "parlay": [],
+  "parlay_pool_n": 1,
+  "score_parlay": [],
+  "parlay_stake": 0,
+  "reference_singles": [
+    {
+      "match_id": "2026-12-08_周二002",
+      "home_team": "维京",
+      "away_team": "费耶诺德",
+      "competition": "欧冠",
+      "selection": "home",
+      "odds": 2.34,
+      "prob": 0.4127,
+      "cal_prob": 0.4656,
+      "fair_edge": 0.0332,
+      "raw_ev": -0.0343,
+      "cal_ev": 0.0895,
+      "had_single": false,
+      "risk_tags": [],
+      "stake": 0.0,
+      "is_reference": true
+    },
+    {
+      "match_id": "2026-12-08_周二009",
+      "home_team": "雅典AEK",
+      "away_team": "加拉塔萨雷",
+      "competition": "欧冠",
+      "selection": "away",
+      "odds": 2.08,
+      "prob": 0.4372,
+      "cal_prob": 0.4656,
+      "fair_edge": 0.0064,
+      "raw_ev": -0.0906,
+      "cal_ev": -0.0316,
+      "had_single": false,
+      "risk_tags": [],
+      "stake": 0.0,
+      "is_reference": true
+    }
+  ],
+  "reference_parlays": [
+    {
+      "parlay_type": "2串1",
+      "legs": [
+        {
+          "match_id": "2026-12-08_周二002",
+          "home_team": "维京",
+          "away_team": "费耶诺德",
+          "competition": "欧冠",
+          "selection": "home",
+          "odds": 2.34,
+          "prob": 0.4127,
+          "cal_prob": 0.4656
+        },
+        {
+          "match_id": "2026-12-08_周二009",
+          "home_team": "雅典AEK",
+          "away_team": "加拉塔萨雷",
+          "competition": "欧冠",
+          "selection": "away",
+          "odds": 2.08,
+          "prob": 0.4372,
+          "cal_prob": 0.4656
+        }
+      ],
+      "combined_odds": 4.87,
+      "combined_prob": 0.1804,
+      "cal_prob": 0.2168,
+      "cal_roi": 0.0558,
+      "stake": 0.0,
+      "recommended": false,
+      "is_reference": true
+    },
+    {
+      "parlay_type": "2串1",
+      "legs": [
+        {
+          "match_id": "2026-12-08_周二002",
+          "home_team": "维京",
+          "away_team": "费耶诺德",
+          "competition": "欧冠",
+          "selection": "home",
+          "odds": 2.34,
+          "prob": 0.4127,
+          "cal_prob": 0.4656
+        },
+        {
+          "match_id": "2026-12-08_周二010",
+          "home_team": "曼彻斯特联",
+          "away_team": "莱比锡红牛",
+          "competition": "欧冠",
+          "selection": "home",
+          "odds": 1.84,
+          "prob": 0.4728,
+          "cal_prob": 0.4891
+        }
+      ],
+      "combined_odds": 4.31,
+      "combined_prob": 0.1951,
+      "cal_prob": 0.2277,
+      "cal_roi": -0.0186,
+      "stake": 0.0,
+      "recommended": false,
+      "is_reference": true
+    }
+  ],
+  "reference_note": "低损参考方案（含水负EV，2串1抽水会叠乘，建议注额 ¥0，不计入实盘盈亏与熔断）",
+  "total_exposure": 0.0,
+  "_stake_note": "total_stake = Kelly 分配池（stable/value/lottery）；total_exposure = total_stake + parlay_stake，才是真实投注额",
+  "parlay_calibration": {
+    "overall": 0.5435,
+    "n": 1770,
+    "table": {
+      "0.35": 0.424,
+      "0.4": 0.4656,
+      "0.45": 0.4891,
+      "0.5": 0.4633,
+      "0.55": 0.5225,
+      "0.6": 0.6562,
+      "0.65": 0.6644,
+      "0.7": 0.7928
+    },
+    "note": "串关 EV 用账本校准命中率（模型概率高估，0.55-0.60 段仅 31.6% 命中）；推荐=校准EV>0"
+  }
+}
