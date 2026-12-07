@@ -224,18 +224,38 @@ def evaluate_ttg(pred: dict, min_edge: float = 0.03) -> PlayEV | None:
 
 
 def evaluate_crs(pred: dict, min_edge: float = 0.03) -> PlayEV | None:
-    """波胆玩法：模型比分分布（校准后） vs 官方 crs 赔率。"""
+    """波胆玩法：优先使用完整 11×11 后验矩阵联合概率（无截断重归一化），缺失时回退 top_scores。"""
     raw_odds = parse_crs_odds(pred.get("crs_odds"))
     if not raw_odds:
         return None
-    # 校准：把模型比分分布向历史真实比分分布收缩（修正低比分系统性偏差）
-    _ts = pred.get("top_scores")
-    try:
-        from engine.learning.score_calibration import calibrate_score_probs
-        _ts = calibrate_score_probs(_ts, _score_prior())
-    except Exception:
-        pass
-    probs = norm_scores(_ts)
+
+    probs: dict = {}
+    pxg = pred.get("posterior_xg")
+    if isinstance(pxg, dict) and pxg.get("home") and pxg.get("away"):
+        try:
+            lh = float(pxg["home"])
+            la = float(pxg["away"])
+            rho = float(pxg.get("rho", -0.0884))
+            if lh > 0.0 and la > 0.0:
+                from engine.prediction.posterior_matrix import build_dc_matrix
+                mat = build_dc_matrix(lh, la, rho=rho, max_goals=10)
+                probs = {
+                    score: float(mat[score[0], score[1]])
+                    for score in raw_odds
+                    if 0 <= score[0] < mat.shape[0] and 0 <= score[1] < mat.shape[1]
+                }
+        except Exception:
+            probs = {}
+
+    if not probs:
+        # 历史数据无 posterior_xg 时回退：截断 top_scores 向历史比分分布收缩
+        _ts = pred.get("top_scores")
+        try:
+            from engine.learning.score_calibration import calibrate_score_probs
+            _ts = calibrate_score_probs(_ts, _score_prior())
+        except Exception:
+            pass
+        probs = norm_scores(_ts)
     if not probs:
         return None
     odds = {}

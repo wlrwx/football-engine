@@ -970,6 +970,7 @@ def run_daily_pipeline(target_date: date, predict_only: bool = False):
                 {
                     "home": _post_dist.lambda_home,
                     "away": _post_dist.lambda_away,
+                    "rho": _post_dist.rho,
                     "fit_error": _post_dist.fit_error,
                     "prior_source": _post_prior_src,
                 }
