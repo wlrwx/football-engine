@@ -35,6 +35,8 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -63,8 +65,30 @@ def _load_duty():
 duty = _load_duty()
 
 
+def _bash() -> str | None:
+    """Windows runner 上 `bash` 会命中没有发行版的 WSL 壳，必须指到真正的 Git Bash。
+
+    与 tests/test_duty_main_watch.py 同一套约定：拿不到真 bash 就整份跳过，
+    而不是在 Windows 上报出一堆假的 git 失败。
+    """
+    if os.name != "nt":
+        return "bash"
+    candidates = []
+    git = shutil.which("git")
+    if git:
+        candidates.append(str(Path(git).resolve().parent.parent / "bin" / "bash.exe"))
+    for base in (os.environ.get("ProgramFiles"), os.environ.get("ProgramFiles(x86)")):
+        if base:
+            candidates.append(str(Path(base) / "Git" / "bin" / "bash.exe"))
+    return next((c for c in candidates if Path(c).exists()), None)
+
+
+BASH = _bash()
+pytestmark = pytest.mark.skipif(BASH is None, reason="需要 Git Bash / POSIX bash")
+
+
 def _sh(cwd: Path, cmd: str) -> subprocess.CompletedProcess:
-    return subprocess.run(["bash", "-c", cmd], cwd=str(cwd), capture_output=True,
+    return subprocess.run([BASH, "-c", cmd], cwd=str(cwd), capture_output=True,
                           text=True, timeout=180, encoding="utf-8", errors="replace",
                           check=False)
 
@@ -78,9 +102,10 @@ def _must(cwd: Path, cmd: str) -> str:
 @pytest.fixture
 def rig(tmp_path, monkeypatch):
     """origin（裸库）+ duty 工作区 + CI 工作区；duty 模块的 sh 指到 duty 工作区。"""
+    # 裸库用相对路径：Windows runner 上绝对路径带反斜杠，git 会当协议前缀解析。
     remote = tmp_path / "remote.git"
-    _must(tmp_path, f"git init -q --bare {remote.name} && "
-                    f"git -C {remote.name} symbolic-ref HEAD refs/heads/main")
+    _must(tmp_path, "git init -q --bare remote.git && "
+                    "git -C remote.git symbolic-ref HEAD refs/heads/main")
     a = tmp_path / "duty"
     _must(tmp_path, "git init -q -b main duty")
     _must(a, "git config user.email bot@x && git config user.name bot")
@@ -97,9 +122,9 @@ def rig(tmp_path, monkeypatch):
         (a / rel).parent.mkdir(parents=True, exist_ok=True)
         (a / rel).write_text(body, encoding="utf-8")
     _must(a, 'git add -A && git commit -qm "daily: forecast" && '
-             f'git remote add origin "{remote}" && git push -q origin main')
+             'git remote add origin "../remote.git" && git push -q origin main')
     ci = tmp_path / "ci"
-    _must(tmp_path, f'git clone -q "{remote}" ci')
+    _must(tmp_path, 'git clone -q "remote.git" ci')
     _must(ci, "git config user.email ci@x && git config user.name ci")
 
     def sh(*args: str) -> subprocess.CompletedProcess:
