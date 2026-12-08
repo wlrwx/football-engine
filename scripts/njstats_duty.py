@@ -1656,12 +1656,11 @@ def _maybe_djyy_snapshot() -> None:
     if p.returncode != 0:
         commit_push([DJYY_STATUS_PATH], "duty: DJYY 快照状态（本机抓取失败）")
         return
-    if p.returncode == 0:
-        # 状态文件必须跟本体一起走：fetch_djyy_ssr.py 两个都写，而名单里只有本体，
-        # 于是它每轮都作为脏文件留在工作区被 --autostash 反复搬运。CI 侧同一条
-        # daily-forecast 也在写同一个文件，pop 回来必然撞车 —— #41 的毒提交
-        # （2b268b40a 只改 djyy_snapshot_status.json）就是这么造出来的。
-        commit_push(DJYY_PATHS, "duty: DJYY 快照（本机住宅网络抓取）")
+    # 状态文件必须跟本体一起走：fetch_djyy_ssr.py 两个都写，而名单里只有本体，
+    # 于是它每轮都作为脏文件留在工作区被 --autostash 反复搬运。CI 侧同一条
+    # daily-forecast 也在写同一个文件，pop 回来必然撞车 —— #41 的毒提交
+    # （2b268b40a 只改 djyy_snapshot_status.json）就是这么造出来的。
+    commit_push(DJYY_PATHS, "duty: DJYY 快照（本机住宅网络抓取）")
 
 
 # ------------------------------------------------------------------ 并发锁
