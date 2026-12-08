@@ -449,3 +449,28 @@ def test_e14_posterior_totals_prior_anchoring_and_evaluate_ttg_prefers_posterior
     assert ev is not None
     # 若误用旧 total_goals (p0=0.20)，0球赔率 22 会算出荒谬的 +340% edge；用 posterior 后 p0≈0.05 附近
     assert ev.probs[0] < 0.10
+
+
+def test_evaluate_crs_uses_untruncated_posterior_matrix():
+    from engine.strategy.multi_play_ev import evaluate_crs
+
+    pm = invert_posterior_distribution((0.48, 0.27, 0.25), total_goals_prior=3.0, total_prior_weight=0.03)
+    # 故意把旧 top_scores 写成虚高 0-0=0.30（截断重归一化会算成 ~100% 假 edge），
+    # 验证 evaluate_crs 优先使用完整 11×11 posterior_xg 矩阵（非截断重归一化、不过度放大热门比分）。
+    pred = {
+        "match_id": "2026-12-08_周二001",
+        "home_team": "主队",
+        "away_team": "客队",
+        "posterior_xg": {"home": pm.lambda_home, "away": pm.lambda_away, "rho": pm.rho},
+        "top_scores": [[0, 0, 0.30], [1, 0, 0.25]],
+        "crs_odds": {"s00s00": "15.00", "s01s00": "8.00", "s05s00": "45.00"},
+    }
+    ev = evaluate_crs(pred)
+    assert ev is not None
+    expected_00 = float(pm.score_matrix[0, 0])
+    expected_50 = float(pm.score_matrix[5, 0])
+    assert ev.probs[(0, 0)] == pytest.approx(expected_00, abs=1e-4)
+    # 5-0 超出 5×5 网格，完整 11×11 矩阵仍可精确覆盖
+    assert ev.probs[(5, 0)] == pytest.approx(expected_50, abs=1e-4)
+    # 绝不发生截断重归一化（部分赔率比分概率之和严格 < 1.0）
+    assert sum(ev.probs.values()) < 0.50

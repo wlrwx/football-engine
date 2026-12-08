@@ -1,20 +1,17 @@
 # PROJECT.md — football-engine（竞彩足球概率引擎）
 
 > [!IMPORTANT] 交接卡（收工必更新；冷启动只读这块）
-> 状态: doing　更新: 2026-12-04（E14 参考盘大小球锚定后验矩阵上线 + 合入运维防坑修复 #136/#140/#149）
-> 本轮(12-04, feat/e14-posterior-totals-and-ops-fixes):
->   ① E14 参考盘大小球先验锚定统一后验矩阵（`config/prediction.json:49`、`engine/main.py:859,1029`、`multi_play_ev.py:205`）：
->      - 新增 `posterior_totals_prior_weight=0.03`，当参考盘 `pin_total_xg` 有效时（1.2~5.5 球）锚定 `11×11` 后验矩阵，
->        并将 `"total_goals"` 与 `evaluate_ttg()` 统一切换至 `posterior_total_goals`（彻底消除模型 xG 低估 −0.55 球导致的 0 球假正 EV）。
->      - `n=1,372` 全量配对实证（`scripts/eval_e14_posterior_totals.py`）：总进球 Brier `0.84666→0.83630`（**Δ=-0.01036, t=-5.74**）、
->        LogLoss `1.96615→1.90940`（**t=-6.06**）、让球 Brier（n=1,370）`0.63971→0.63663`（**t=-2.87**）、波胆 Top-5 `46.57%→47.38%`，
->        0 球校准 `7.63%→6.32%`（实际 `6.05%`），假正 EV 信号直降 81%。已在 `docs/EXPERIMENTS.md` 登记 E14。
->   ② 一并合入三项高价值运维防坑修复（替代原冲突挂起的 PR #136/#140/#149）：
->      - `#136`：`.gitattributes` 对 `data/state/odds_series/*.jsonl` 启用 `merge=union` + 读侧 `sort_snapshots()` 排序，防高频采集并发 rebase 冲突；
->      - `#140`：`engine/main.py` 富化保全清单补齐 `crs_odds`/`ttg_odds`/`hafu_odds`/`handicap`，降级重跑不再抹掉当天已采官方盘口；
->      - `#149`：`scripts/njstats_duty.py` + `ops_digest.py` 区分预测未生成/回仓被拦/看门狗读不到 Actions 状态，消除免费 cron 限流盲点。
->   ③ 当日稍早已合入 PR #150（LGBM `model_raw` 回退链、稳胆 ≥55% 门槛、新浪 `fetched_at` 时间戳）。
-> 下一步: 观察 E14 上线后的多玩法校准与 E13 显式 Pinnacle 临场样本累积（满 200 场后跑 `eval_e12_cross_league.py` / `eval_e14_posterior_totals.py` 验真）。
+> 状态: doing　更新: 2026-12-08（波胆 `evaluate_crs` 补齐完整 `11×11` 后验矩阵接线 + 更正 E14 登记口径与盈利边界）
+> 本轮(12-08, fix/crs-posterior-and-e14-audit):
+>   ① 波胆 EV 接上完整 `11×11` 后验比分矩阵（`engine/strategy/multi_play_ev.py:226`、`engine/main.py:970`）：
+>      - `posterior_xg` 补入 `rho`；`evaluate_crs()` 优先通过 `build_dc_matrix(lh, la, rho)` 取完整 `11×11` 联合概率
+>        （严禁截断重归一化、不再套扭曲的 `calibrate_score_probs`），无 `posterior_xg` 时才回退旧 `top_scores`。
+>      - 配对实证（`n=1,390`）：Top-5 命中率 `38.20% → 47.05%`（`+8.85pp`），LogLoss `5.0984 → 3.2486`。
+>   ② 更正 `docs/EXPERIMENTS.md` 中 E14 口径并补盈利边界声明：
+>      - 将原误写的 `w=0.05` 假信号条数修正为线上 `w=0.03` 实测（`1,878 → 358`，降 `80.9%`）。
+>      - 明确标注 E14 改善的是校准度而非盈利：残余总进球正 EV ROI 为 `−17.4%`（`n=358`），完整 `11×11` 波胆正 EV
+>        ROI 为 `−14.2%`（`n=468`），均不构成盈利推荐。
+> 下一步: 继续观察 E13（Pinnacle 临场样本）与 E14 前瞻新结算积累；当前 E14 已在完整后验链（让球/总进球/波胆/半全场）闭环。
 >   下一步：合入 PR #142；待显式 Pinnacle 临场快照与 `domestic_league` 积累后，在 `docs/EXPERIMENTS.md`
 >      预登记 E12（跨联赛偏移+平滑 xG 饱和）与 E13（Pinnacle Shin 尖锐先验）。
 > 状态: doing　更新: 2026-11-28（站点品牌统一为“足球预测”）
