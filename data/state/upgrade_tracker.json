@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-07T20:37:06",
+  "generated_at": "2026-12-08T00:10:24",
   "schema": 2,
   "baseline_pre_upgrade": {
     "brier": 0.5575906206419753,
@@ -19,9 +19,9 @@
     "hit_rate": 0.5164
   },
   "v2_clean": {
-    "n": 1325,
-    "brier": 0.5638,
-    "hit_rate": 0.5585
+    "n": 1329,
+    "brier": 0.563,
+    "hit_rate": 0.5598
   },
   "effective_fusion_weights": {
     "source": "data/state/fusion_weights.json#champion",
@@ -35,20 +35,20 @@
       "market": 0.9375,
       "djyy": 0.0
     },
-    "djyy_hit_rate": 0.3366,
-    "note": "⚠ DJYY 名义权重 0.2 当前完全不生效（v2 链 1325 场中 djyy_prob 命中 446 场，命中率 0%）。名义权重和为 1.0，归一化后真实比例为 model 6.25% / market 93.75%"
+    "djyy_hit_rate": 0.3378,
+    "note": "⚠ DJYY 名义权重 0.2 当前完全不生效（v2 链 1329 场中 djyy_prob 命中 449 场，命中率 0%）。名义权重和为 1.0，归一化后真实比例为 model 6.25% / market 93.75%"
   },
   "verdict": "IMPROVED",
   "paired_vs_legacy": {
-    "delta_brier": 0.0534,
-    "t": 3.46,
-    "n_v2": 1325,
+    "delta_brier": 0.0542,
+    "t": 3.51,
+    "n_v2": 1329,
     "n_legacy": 426
   },
   "paired_vs_market": {
-    "n": 1243,
-    "brier_final": 0.5735,
-    "brier_market": 0.5741,
+    "n": 1247,
+    "brier_final": 0.5726,
+    "brier_market": 0.5732,
     "delta_brier": -0.0006,
     "t": -0.77,
     "ci95_delta": [
@@ -56,8 +56,8 @@
       0.0009
     ],
     "significant": false,
-    "matches_better": 572,
-    "matches_worse": 671,
+    "matches_better": 574,
+    "matches_worse": 673,
     "verdict": "TIED"
   },
   "verdict_vs_market": "TIED"
