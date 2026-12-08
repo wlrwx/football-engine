@@ -1,0 +1,133 @@
+{
+  "stable": [],
+  "value": [],
+  "lottery": [],
+  "total_stake": 0,
+  "expected_roi": 0.0,
+  "bankroll": 3664.3059000000003,
+  "breaker_multiplier": 1.0,
+  "parlay": [],
+  "parlay_pool_n": 1,
+  "score_parlay": [],
+  "parlay_stake": 0,
+  "reference_singles": [
+    {
+      "match_id": "2026-12-09_周三006",
+      "home_team": "朗斯",
+      "away_team": "博德闪耀",
+      "competition": "欧冠",
+      "selection": "away",
+      "odds": 2.3,
+      "prob": 0.4055,
+      "cal_prob": 0.4691,
+      "fair_edge": 0.0192,
+      "raw_ev": -0.0674,
+      "cal_ev": 0.0789,
+      "had_single": false,
+      "risk_tags": [],
+      "stake": 0.0,
+      "is_reference": true
+    },
+    {
+      "match_id": "2026-12-09_周三009",
+      "home_team": "多特蒙德",
+      "away_team": "国际米兰",
+      "competition": "欧冠",
+      "selection": "away",
+      "odds": 2.21,
+      "prob": 0.4165,
+      "cal_prob": 0.4691,
+      "fair_edge": 0.013,
+      "raw_ev": -0.0795,
+      "cal_ev": 0.0367,
+      "had_single": true,
+      "risk_tags": [],
+      "stake": 0.0,
+      "is_reference": true
+    }
+  ],
+  "reference_parlays": [
+    {
+      "parlay_type": "2串1",
+      "legs": [
+        {
+          "match_id": "2026-12-09_周三006",
+          "home_team": "朗斯",
+          "away_team": "博德闪耀",
+          "competition": "欧冠",
+          "selection": "away",
+          "odds": 2.3,
+          "prob": 0.4055,
+          "cal_prob": 0.4691
+        },
+        {
+          "match_id": "2026-12-09_周三009",
+          "home_team": "多特蒙德",
+          "away_team": "国际米兰",
+          "competition": "欧冠",
+          "selection": "away",
+          "odds": 2.21,
+          "prob": 0.4165,
+          "cal_prob": 0.4691
+        }
+      ],
+      "combined_odds": 5.08,
+      "combined_prob": 0.1689,
+      "cal_prob": 0.2201,
+      "cal_roi": 0.1181,
+      "stake": 0.0,
+      "recommended": false,
+      "is_reference": true
+    },
+    {
+      "parlay_type": "2串1",
+      "legs": [
+        {
+          "match_id": "2026-12-09_周三006",
+          "home_team": "朗斯",
+          "away_team": "博德闪耀",
+          "competition": "欧冠",
+          "selection": "away",
+          "odds": 2.3,
+          "prob": 0.4055,
+          "cal_prob": 0.4691
+        },
+        {
+          "match_id": "2026-12-09_周三002",
+          "home_team": "皇家贝蒂斯",
+          "away_team": "科莫",
+          "competition": "欧冠",
+          "selection": "away",
+          "odds": 2.1,
+          "prob": 0.4304,
+          "cal_prob": 0.4691
+        }
+      ],
+      "combined_odds": 4.83,
+      "combined_prob": 0.1745,
+      "cal_prob": 0.2201,
+      "cal_roi": 0.0631,
+      "stake": 0.0,
+      "recommended": false,
+      "is_reference": true
+    }
+  ],
+  "reference_note": "低损参考方案（含水负EV，2串1抽水会叠乘，建议注额 ¥0，不计入实盘盈亏与熔断）",
+  "total_exposure": 0.0,
+  "_stake_note": "total_stake = Kelly 分配池（stable/value/lottery）；total_exposure = total_stake + parlay_stake，才是真实投注额",
+  "parlay_calibration": {
+    "overall": 0.5448,
+    "n": 1775,
+    "table": {
+      "0.35": 0.424,
+      "0.4": 0.4691,
+      "0.45": 0.4891,
+      "0.5": 0.4654,
+      "0.55": 0.5251,
+      "0.6": 0.6562,
+      "0.65": 0.6644,
+      "0.7": 0.7937
+    },
+    "note": "串关 EV 用账本校准命中率（模型概率高估，0.55-0.60 段仅 31.6% 命中）；推荐=校准EV>0"
+  }
+}
