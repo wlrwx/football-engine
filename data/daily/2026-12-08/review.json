@@ -1,22 +1,22 @@
 {
   "date": "2026-12-08",
-  "n_matches": 9,
-  "hit_rate": 0.5556,
+  "n_matches": 10,
+  "hit_rate": 0.5,
   "hits": 5,
   "source_brier": {
-    "model": 0.6935,
+    "model": 0.7588,
     "market": 0.6885,
-    "djyy": 0.4431,
-    "final": 0.6195
+    "djyy": 0.6564,
+    "final": 0.6953
   },
   "diagnostics": {
     "source_direction": {
       "final": {
-        "n": 9,
+        "n": 10,
         "hits": 5,
-        "hit_rate": 0.5556,
-        "expected_hits": 4.9035,
-        "tail_prob_le_observed": 0.653839
+        "hit_rate": 0.5,
+        "expected_hits": 5.6639,
+        "tail_prob_le_observed": 0.452585
       },
       "market": {
         "n": 8,
@@ -26,11 +26,11 @@
         "tail_prob_le_observed": 0.574414
       },
       "model": {
-        "n": 9,
+        "n": 10,
         "hits": 4,
-        "hit_rate": 0.4444,
-        "expected_hits": 5.5289,
-        "tail_prob_le_observed": 0.232772
+        "hit_rate": 0.4,
+        "expected_hits": 6.2778,
+        "tail_prob_le_observed": 0.118186
       }
     },
     "direction_confusion": {
@@ -38,7 +38,7 @@
         "home": {
           "home": 4,
           "draw": 2,
-          "away": 0
+          "away": 1
         },
         "draw": {
           "home": 0,
@@ -72,7 +72,7 @@
         "home": {
           "home": 3,
           "draw": 1,
-          "away": 0
+          "away": 1
         },
         "draw": {
           "home": 0,
@@ -92,24 +92,24 @@
       "rate": 1.0
     },
     "effective_weights": {
-      "n": 9,
+      "n": 10,
       "average": {
-        "model": 0.1417,
-        "market": 0.7917,
-        "djyy": 0.0667
+        "model": 0.2075,
+        "market": 0.7125,
+        "djyy": 0.08
       },
       "market_dominant_n": 6,
-      "model_dominant_n": 1,
-      "djyy_active_n": 3
+      "model_dominant_n": 2,
+      "djyy_active_n": 4
     },
     "tail_probability_assumption": "independent Bernoulli using each source's top probability"
   },
   "by_league": {
     "欧冠": {
-      "n": 8,
-      "hit_rate": 0.5,
-      "wilson_lower": 0.2152,
-      "avg_brier": 0.6446
+      "n": 9,
+      "hit_rate": 0.4444,
+      "wilson_lower": 0.1888,
+      "avg_brier": 0.726
     },
     "英冠": {
       "n": 1,
@@ -126,10 +126,10 @@
       "avg_brier": 0.5954
     },
     "high": {
-      "n": 4,
-      "hit_rate": 0.5,
-      "wilson_lower": 0.15,
-      "avg_brier": 0.6497
+      "n": 5,
+      "hit_rate": 0.4,
+      "wilson_lower": 0.1176,
+      "avg_brier": 0.7952
     }
   },
   "by_odds_band": {
@@ -140,10 +140,10 @@
       "avg_brier": 0.5505
     },
     "L1 大热(<1.5)": {
-      "n": 2,
-      "hit_rate": 0.5,
-      "wilson_lower": 0.0945,
-      "avg_brier": 0.6366
+      "n": 3,
+      "hit_rate": 0.3333,
+      "wilson_lower": 0.0615,
+      "avg_brier": 0.8836
     },
     "L3 中(1.8-2.2)": {
       "n": 4,
@@ -176,16 +176,16 @@
     }
   },
   "market_signal_stats": {
-    "n": 9,
-    "hits": 3
+    "n": 10,
+    "hits": 4
   },
   "layered": {
-    "log_loss_final": 1.0447,
-    "rps_final": 0.1562,
+    "log_loss_final": 1.1568,
+    "rps_final": 0.2086,
     "rps_market": 0.172,
     "goal_framework": {
-      "n": 9,
-      "hits": 5
+      "n": 10,
+      "hits": 6
     },
     "prob_bands": {
       "40-50%": {
@@ -197,11 +197,15 @@
         "hit_rate": 0.6667
       },
       "60%+": {
-        "n": 2,
-        "hit_rate": 0.5
+        "n": 3,
+        "hit_rate": 0.3333
       }
     },
     "freshness_groups": {
+      "alert": {
+        "n": 1,
+        "hit_rate": 0.0
+      },
       "ok": {
         "n": 8,
         "hit_rate": 0.5
@@ -217,15 +221,15 @@
       "dimension": "outcome",
       "key": "all",
       "outcome": "draw",
-      "predicted_avg": 0.2079,
-      "actual_rate": 0.4444,
-      "gap": -0.2366,
-      "n": 9,
+      "predicted_avg": 0.1996,
+      "actual_rate": 0.4,
+      "gap": -0.2004,
+      "n": 10,
       "severity": "warn",
       "suggested_action": "reduce draw_bias"
     }
   ],
   "total_pnl": 0.0,
-  "generated_at": "2026-12-08T22:45:58.020062",
-  "sha256": "f8eb4401481e64c3a4f48a23edb04e83"
+  "generated_at": "2026-12-09T01:19:22.811516",
+  "sha256": "57111c9443bc35b9a02ec64543b3c98e"
 }
