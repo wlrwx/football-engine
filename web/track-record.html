@@ -58,7 +58,7 @@
   <div class="page-tab-panel active" id="tr-overview">
 
   <div class="section-title">🧬 进化仪表盘<span class="st-note">系统自进化四状态 · 每次结算自动更新 · 判定口径见 docs/UPGRADE2_20260829.md</span></div>
-  <div class="evo-grid"><div class="evo-card"><div class="evo-title">升级效果（Q1·vs 旧链，不代表有 edge）</div><div class="evo-verdict" style="color:var(--green)">修复生效</div><div class="evo-detail">洁净组 n=1339 · Brier 0.5640 / 命中 55.9% · 基线 0.5576<br><span style='color:var(--amber)'>vs 市场 与市场持平</span>（Δ-0.0006 · t=-0.82 · n=1255）<br><span style='color:var(--dim)'>DJYY 覆盖 33.9% · 命中时 5/75/20 · 缺失时 6.2/93.8</span></div></div><div class="evo-card"><div class="evo-title">EV 校准体检（价值幻觉监控）</div><div class="evo-detail">实际ROI代理 vs 声称edge: <span class="evo-chip">[0.00,0.02): <b style="color:var(--green)">+9%</b><i>(n=6)</i></span><span class="evo-chip">[0.02,0.05): <b style="color:var(--red)">-45%</b><i>(n=15)</i></span><span class="evo-chip">[0.05,0.10): <b style="color:var(--red)">-3%</b><i>(n=19)</i></span><span class="evo-chip">[0.10,10.00): <b style="color:var(--red)">-18%</b><i>(n=76)</i></span></div></div><div class="evo-card"><div class="evo-title">校准层自进化</div><div class="evo-verdict" style="color:var(--dim)">待样本</div><div class="evo-detail">洁净样本 1338 · 验证段无显著改善 (Δ=-0.0012, t=-1.15) → 维持关闭</div></div><div class="evo-card"><div class="evo-title">LGBM 影子</div><div class="evo-verdict" style="color:var(--dim)">已训练·未达标</div><div class="evo-detail">可用 1753 条 · holdout n=526 · Δvs融合 -0.0350 · 影子验证未双基线显著 → 保持关闭: vs融合v2 Δ=-0.0350(n=526) | vs市场 Δ=-0.0367(</div></div></div>
+  <div class="evo-grid"><div class="evo-card"><div class="evo-title">升级效果（Q1·vs 旧链，不代表有 edge）</div><div class="evo-verdict" style="color:var(--green)">修复生效</div><div class="evo-detail">洁净组 n=1339 · Brier 0.5640 / 命中 55.9% · 基线 0.5576<br><span style='color:var(--amber)'>vs 市场 与市场持平</span>（Δ-0.0006 · t=-0.82 · n=1255）<br><span style='color:var(--dim)'>DJYY 覆盖 33.9% · 命中时 5/75/20 · 缺失时 6.2/93.8</span></div></div><div class="evo-card"><div class="evo-title">EV 校准体检（价值幻觉监控）</div><div class="evo-detail">实际ROI代理 vs 声称edge: <span class="evo-chip">[0.00,0.02): <b style="color:var(--green)">+9%</b><i>(n=6)</i></span><span class="evo-chip">[0.02,0.05): <b style="color:var(--red)">-45%</b><i>(n=15)</i></span><span class="evo-chip">[0.05,0.10): <b style="color:var(--red)">-3%</b><i>(n=19)</i></span><span class="evo-chip">[0.10,10.00): <b style="color:var(--red)">-18%</b><i>(n=76)</i></span></div></div><div class="evo-card"><div class="evo-title">校准层自进化</div><div class="evo-verdict" style="color:var(--dim)">待样本</div><div class="evo-detail">洁净样本 1339 · 验证段无显著改善 (Δ=-0.0012, t=-1.2) → 维持关闭</div></div><div class="evo-card"><div class="evo-title">LGBM 影子</div><div class="evo-verdict" style="color:var(--dim)">已训练·未达标</div><div class="evo-detail">可用 1754 条 · holdout n=527 · Δvs融合 -0.0357 · 影子验证未双基线显著 → 保持关闭: vs融合v2 Δ=-0.0357(n=527) | vs市场 Δ=-0.0367(</div></div></div>
 
     <div class="section-title">量化表现与校准曲线<span class="st-note">纯静态内联 SVG · 实时同步洁净账本</span></div>
     <div class="two-col">
@@ -184,7 +184,7 @@
   <div class="section-title">数据覆盖率（全量预测）</div>
   <div class="card"><table>
     <tr><th>字段</th><th>覆盖</th><th>覆盖率</th></tr>
-    <tr><td>波胆赔率</td><td>1601/1801</td><td>89%</td></tr><tr><td>总进球赔率</td><td>1601/1801</td><td>89%</td></tr><tr><td>半全场赔率</td><td>1595/1801</td><td>89%</td></tr><tr><td>让球</td><td>1748/1801</td><td>97%</td></tr><tr><td>市场去水</td><td>1654/1801</td><td>92%</td></tr><tr><td>新浪赔率</td><td>1706/1801</td><td>95%</td></tr>
+    <tr><td>波胆赔率</td><td>1609/1809</td><td>89%</td></tr><tr><td>总进球赔率</td><td>1609/1809</td><td>89%</td></tr><tr><td>半全场赔率</td><td>1603/1809</td><td>89%</td></tr><tr><td>让球</td><td>1756/1809</td><td>97%</td></tr><tr><td>市场去水</td><td>1661/1809</td><td>92%</td></tr><tr><td>新浪赔率</td><td>1714/1809</td><td>95%</td></tr>
   </table></div>
 
   <details class="deep-fold">
@@ -279,7 +279,7 @@
   <div class="footer">
     竞彩足球概率分析系统 · 数据源：体彩官方/新浪/500万/DJYY · 仅供研究，理性购彩 ·
     <a href="https://github.com/wlrwx/football-engine">源代码</a>
-    <div style="margin-top:4px;font-size:0.68rem;color:var(--dim);font-variant-numeric:tabular-nums;">构建版本 v2026.12.09-2141 (2e13d63) (北京时间)</div>
+    <div style="margin-top:4px;font-size:0.68rem;color:var(--dim);font-variant-numeric:tabular-nums;">构建版本 v2026.12.10-0010 (3f40017) (北京时间)</div>
   </div>
 </div>
 <script defer src="assets/track.cd4dd17540.js"></script>
