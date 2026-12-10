@@ -1,0 +1,133 @@
+{
+  "stable": [],
+  "value": [],
+  "lottery": [],
+  "total_stake": 0,
+  "expected_roi": 0.0,
+  "bankroll": 3664.3059000000003,
+  "breaker_multiplier": 0.25,
+  "parlay": [],
+  "parlay_pool_n": 0,
+  "score_parlay": [],
+  "parlay_stake": 0,
+  "reference_singles": [
+    {
+      "match_id": "2026-12-11_周五001",
+      "home_team": "阿德莱德",
+      "away_team": "麦克阿瑟",
+      "competition": "澳超",
+      "selection": "away",
+      "odds": 2.4,
+      "prob": 0.3857,
+      "cal_prob": 0.422,
+      "fair_edge": 0.0166,
+      "raw_ev": -0.0743,
+      "cal_ev": 0.0128,
+      "had_single": false,
+      "risk_tags": [],
+      "stake": 0.0,
+      "is_reference": true
+    },
+    {
+      "match_id": "2026-12-11_周五005",
+      "home_team": "乌迪内斯",
+      "away_team": "弗洛西诺尼",
+      "competition": "意甲",
+      "selection": "away",
+      "odds": 2.1,
+      "prob": 0.436,
+      "cal_prob": 0.4645,
+      "fair_edge": 0.0092,
+      "raw_ev": -0.0844,
+      "cal_ev": -0.0245,
+      "had_single": false,
+      "risk_tags": [],
+      "stake": 0.0,
+      "is_reference": true
+    }
+  ],
+  "reference_parlays": [
+    {
+      "parlay_type": "2串1",
+      "legs": [
+        {
+          "match_id": "2026-12-11_周五001",
+          "home_team": "阿德莱德",
+          "away_team": "麦克阿瑟",
+          "competition": "澳超",
+          "selection": "away",
+          "odds": 2.4,
+          "prob": 0.3857,
+          "cal_prob": 0.422
+        },
+        {
+          "match_id": "2026-12-11_周五005",
+          "home_team": "乌迪内斯",
+          "away_team": "弗洛西诺尼",
+          "competition": "意甲",
+          "selection": "away",
+          "odds": 2.1,
+          "prob": 0.436,
+          "cal_prob": 0.4645
+        }
+      ],
+      "combined_odds": 5.04,
+      "combined_prob": 0.1682,
+      "cal_prob": 0.196,
+      "cal_roi": -0.0122,
+      "stake": 0.0,
+      "recommended": false,
+      "is_reference": true
+    },
+    {
+      "parlay_type": "2串1",
+      "legs": [
+        {
+          "match_id": "2026-12-11_周五001",
+          "home_team": "阿德莱德",
+          "away_team": "麦克阿瑟",
+          "competition": "澳超",
+          "selection": "away",
+          "odds": 2.4,
+          "prob": 0.3857,
+          "cal_prob": 0.422
+        },
+        {
+          "match_id": "2026-12-11_周五002",
+          "home_team": "珀斯",
+          "away_team": "墨尔本城",
+          "competition": "澳超",
+          "selection": "away",
+          "odds": 1.95,
+          "prob": 0.4436,
+          "cal_prob": 0.4645
+        }
+      ],
+      "combined_odds": 4.68,
+      "combined_prob": 0.1711,
+      "cal_prob": 0.196,
+      "cal_roi": -0.0827,
+      "stake": 0.0,
+      "recommended": false,
+      "is_reference": true
+    }
+  ],
+  "reference_note": "低损参考方案（含水负EV，2串1抽水会叠乘，建议注额 ¥0，不计入实盘盈亏与熔断）",
+  "total_exposure": 0.0,
+  "_stake_note": "total_stake = Kelly 分配池（stable/value/lottery）；total_exposure = total_stake + parlay_stake，才是真实投注额",
+  "parlay_calibration": {
+    "overall": 0.5421,
+    "n": 1795,
+    "table": {
+      "0.35": 0.422,
+      "0.4": 0.4645,
+      "0.45": 0.4875,
+      "0.5": 0.4677,
+      "0.55": 0.522,
+      "0.6": 0.6562,
+      "0.65": 0.651,
+      "0.7": 0.7911
+    },
+    "note": "串关 EV 用账本校准命中率（模型概率高估，0.55-0.60 段仅 31.6% 命中）；推荐=校准EV>0"
+  }
+}
