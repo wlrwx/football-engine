@@ -1,0 +1,137 @@
+{
+  "stable": [],
+  "value": [],
+  "lottery": [],
+  "total_stake": 0,
+  "expected_roi": 0.0,
+  "bankroll": 3664.3059000000003,
+  "breaker_multiplier": 0.5,
+  "parlay": [],
+  "parlay_pool_n": 0,
+  "score_parlay": [],
+  "parlay_stake": 0,
+  "reference_singles": [
+    {
+      "match_id": "2026-12-12_周六013",
+      "home_team": "巴黎圣日耳曼",
+      "away_team": "巴黎FC",
+      "competition": "法甲",
+      "selection": "home",
+      "odds": 1.27,
+      "prob": 0.7253,
+      "cal_prob": 0.793,
+      "fair_edge": -0.0023,
+      "raw_ev": -0.0789,
+      "cal_ev": 0.0071,
+      "had_single": false,
+      "risk_tags": [
+        "60%+反向"
+      ],
+      "stake": 0.0,
+      "is_reference": true
+    },
+    {
+      "match_id": "2026-12-12_周六017",
+      "home_team": "海伦芬",
+      "away_team": "前进之鹰",
+      "competition": "荷甲",
+      "selection": "home",
+      "odds": 1.47,
+      "prob": 0.6275,
+      "cal_prob": 0.6543,
+      "fair_edge": 0.0037,
+      "raw_ev": -0.0776,
+      "cal_ev": -0.0382,
+      "had_single": false,
+      "risk_tags": [
+        "60%+反向"
+      ],
+      "stake": 0.0,
+      "is_reference": true
+    }
+  ],
+  "reference_parlays": [
+    {
+      "parlay_type": "2串1",
+      "legs": [
+        {
+          "match_id": "2026-12-12_周六013",
+          "home_team": "巴黎圣日耳曼",
+          "away_team": "巴黎FC",
+          "competition": "法甲",
+          "selection": "home",
+          "odds": 1.27,
+          "prob": 0.7253,
+          "cal_prob": 0.793
+        },
+        {
+          "match_id": "2026-12-12_周六017",
+          "home_team": "海伦芬",
+          "away_team": "前进之鹰",
+          "competition": "荷甲",
+          "selection": "home",
+          "odds": 1.47,
+          "prob": 0.6275,
+          "cal_prob": 0.6543
+        }
+      ],
+      "combined_odds": 1.87,
+      "combined_prob": 0.4551,
+      "cal_prob": 0.5189,
+      "cal_roi": -0.0297,
+      "stake": 0.0,
+      "recommended": false,
+      "is_reference": true
+    },
+    {
+      "parlay_type": "2串1",
+      "legs": [
+        {
+          "match_id": "2026-12-12_周六013",
+          "home_team": "巴黎圣日耳曼",
+          "away_team": "巴黎FC",
+          "competition": "法甲",
+          "selection": "home",
+          "odds": 1.27,
+          "prob": 0.7253,
+          "cal_prob": 0.793
+        },
+        {
+          "match_id": "2026-12-12_周六007",
+          "home_team": "卡利亚里",
+          "away_team": "威尼斯",
+          "competition": "意甲",
+          "selection": "home",
+          "odds": 2.28,
+          "prob": 0.3832,
+          "cal_prob": 0.4182
+        }
+      ],
+      "combined_odds": 2.9,
+      "combined_prob": 0.2779,
+      "cal_prob": 0.3316,
+      "cal_roi": -0.0384,
+      "stake": 0.0,
+      "recommended": false,
+      "is_reference": true
+    }
+  ],
+  "reference_note": "低损参考方案（含水负EV，2串1抽水会叠乘，建议注额 ¥0，不计入实盘盈亏与熔断）",
+  "total_exposure": 0.0,
+  "_stake_note": "total_stake = Kelly 分配池（stable/value/lottery）；total_exposure = total_stake + parlay_stake，才是真实投注额",
+  "parlay_calibration": {
+    "overall": 0.5413,
+    "n": 1805,
+    "table": {
+      "0.35": 0.4182,
+      "0.4": 0.4645,
+      "0.45": 0.4875,
+      "0.5": 0.4642,
+      "0.55": 0.5217,
+      "0.6": 0.6543,
+      "0.65": 0.651,
+      "0.7": 0.793
+    },
+    "note": "串关 EV 用账本校准命中率（模型概率高估，0.55-0.60 段仅 31.6% 命中）；推荐=校准EV>0"
+  }
+}
