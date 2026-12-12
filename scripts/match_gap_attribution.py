@@ -116,7 +116,16 @@ def replay_candidate(p: dict[str, Any], site_odds: list[float] | None,
         # edge 档的 g 随星期与 mode 变（在 challenge_hourly 里算），离线重放拿不到那一刻的
         # 参数，宁可不判：qualified=None = 无法判定，不进分子也不进分母。
         out["qualified"] = None
-    out["e10_low_price"] = bool(o < 1.60)
+    # challenge_hourly 在算合格之前还有一道既有体彩价筛；低于它的场次不会
+    # 进入 n_cand。旧字段 qualified 保留「EV 公式本身是否达标」的含义，
+    # 新字段 candidate / qualified_candidate 才对应生产四级漏斗的后两级。
+    candidate = bool(mf and o and o >= gates["min_sporttery_odds"])
+    out["candidate"] = candidate
+    out["qualified_before_price_filter"] = out["qualified"]
+    out["qualified_candidate"] = bool(candidate and out["qualified"])
+    out["low_price_qualified"] = bool(
+        out["qualified"] and o is not None and o < gates["min_sporttery_odds"])
+    out["e10_low_price"] = bool(o is not None and o < 1.60)
     return out
 
 
@@ -423,8 +432,14 @@ def classify_day(root: Path, day: str) -> dict[str, Any] | None:
         "pred_buckets": pred_buckets,
         "pred_total": len(pred),
         "matched_from_dir": matched_from_dir,
+        "gates": gates,
         "matched_replay": {"n": len(matched_replay),
                            "qualified": sum(1 for r in matched_replay if r.get("qualified")),
+                           "candidate": sum(1 for r in matched_replay if r.get("candidate")),
+                           "qualified_candidate": sum(1 for r in matched_replay
+                                                       if r.get("qualified_candidate")),
+                           "low_price_qualified": sum(1 for r in matched_replay
+                                                       if r.get("low_price_qualified")),
                            "low_price": sum(1 for r in matched_replay if r.get("e10_low_price"))},
         "alias_evidence": alias_evidence,
         "matched_pairs": sorted([h, a] for h, a in matched_pred_keys),
@@ -479,69 +494,185 @@ def _nearest_pool(matches: list[dict[str, Any]], p: dict[str, Any],
 # ---------------------------------------------------------------- duty 日志对照（本机可选）
 LOG_POOL_RE = re.compile(r"池(\d+)/匹配(\d+)/候选(\d+)")   # 零合格轮：池/匹配/候选 三段齐全
 LOG_SUBMIT_RE = re.compile(r"challenge: 提交 (\d+) 注.*?[（(]匹配(\d+)/候选(\d+)")
-LOG_LINE_RE = re.compile(r"^(\d{2}-\d{2}) (\d{2}):\d{2}:\d{2} ")
+LOG_SNAPSHOT_RE = re.compile(r"odds-snapshot: 站点赔率 \d+/(\d+) 场")
+LOG_LINE_RE = re.compile(r"^(\d{2}-\d{2}) (\d{2}:\d{2}):\d{2} ")
 SECRET_RE = re.compile(r"eyJ[A-Za-z0-9_.\-]{20,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}")
+PAUSED_MSG = "预测挑战功能已暂停"
 
 
-def parse_duty_log(path: Path) -> dict[str, Any]:
-    """把 duty.log 里的 `池N/匹配N/候选N` 行按天汇总，用来对照快照口径。
-
-    日志行只有 MM-DD（无年份），这里按「最后一行的年份 = 文件 mtime 年份」倒推跨年。
-    只统计数字，绝不回显日志原文（里面有 mint/token 相关行）。
-    """
+def _stamped_log_lines(path: Path) -> tuple[list[tuple[str, str, str]], bool]:
+    """读日志并补年份；只返回带时间戳的行，绝不回显原文。"""
     try:
         lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
     except OSError:
-        return {"available": False, "reason": f"读不到 {path}"}
-    dated: list[tuple[str, int, int | None, int]] = []
+        return [], False
+    dated: list[tuple[str, str, str]] = []
     for ln in lines:
         if SECRET_RE.search(ln):
             continue
         m = LOG_LINE_RE.match(ln)
         if not m:
             continue
-        md, hh = m.group(1), int(m.group(2))
-        pool = matched = None
-        if (g := LOG_POOL_RE.search(ln)):
-            pool, matched = int(g.group(1)), int(g.group(2))
-        elif (g := LOG_SUBMIT_RE.search(ln)):
-            # 提交行不带「池」字段，只有 匹配/候选——不能拿注数冒充池容量
-            matched = int(g.group(2))
-        if matched is None:
-            continue
-        dated.append((md, hh, pool, matched))
+        md, hm = m.group(1), m.group(2)
+        dated.append((md, hm, ln))
     if not dated:
-        return {"available": False, "reason": "日志里没有 池/匹配/候选 行"}
+        return [], True
     year = datetime.fromtimestamp(path.stat().st_mtime, BJT).year
     prev_key, stamped = None, []
-    for md, hh, pool, matched in reversed(dated):
+    for md, hm, ln in reversed(dated):
         key = (int(md[:2]), int(md[3:5]))
         if prev_key is not None and key > prev_key:
             year -= 1          # 12-31 ← 01-01 逆序回溯时遇到「变大」= 跨年
         prev_key = key
-        stamped.append((f"{year}-{md}", hh, pool, matched))
+        stamped.append((f"{year}-{md}", hm, ln))
     stamped.reverse()
+    return stamped, True
+
+
+def parse_duty_logs(paths: list[Path]) -> dict[str, Any]:
+    """合并轮转日志，按天给出实际四级漏斗；暂停轮单列，不混进分母。
+
+    零合格轮的合格数直接为 0；提交轮只有成功提交注数，拿不到提交前合格总数，
+    因此该字段命名为 qualified_observed，口径是可观察合格/成功提交。
+    """
+    rounds: dict[tuple[str, str], dict[str, Any]] = {}
+    paused: set[tuple[str, str]] = set()
+    missing: list[str] = []
+    for path in paths:
+        stamped, ok = _stamped_log_lines(path)
+        if not ok:
+            missing.append(str(path))
+            continue
+        for day, hm, ln in stamped:
+            key = (day, hm)
+            if PAUSED_MSG in ln:
+                paused.add(key)
+            if g := LOG_SNAPSHOT_RE.search(ln):
+                rounds.setdefault(key, {})["pool"] = int(g.group(1))
+            if g := LOG_POOL_RE.search(ln):
+                rounds.setdefault(key, {}).update(
+                    kind="zero", pool=int(g.group(1)), matched=int(g.group(2)),
+                    candidates=int(g.group(3)), qualified_observed=0)
+            elif g := LOG_SUBMIT_RE.search(ln):
+                # 提交行本身没有池容量；池数只能从同轮 odds-snapshot 行补。
+                rounds.setdefault(key, {}).update(
+                    kind="submit", matched=int(g.group(2)), candidates=int(g.group(3)),
+                    qualified_observed=int(g.group(1)))
+    rows = []
+    for (day, hm), raw in sorted(rounds.items()):
+        if "matched" not in raw:
+            continue
+        rows.append({"day": day, "hm": hm, **raw, "paused": (day, hm) in paused})
+    if not rows:
+        reason = (f"读不到 {missing[0]}" if missing and len(missing) == len(paths)
+                  else "日志里没有 池/匹配/候选 行")
+        return {"available": False, "reason": reason, "missing_files": missing}
+
     by_day: dict[str, dict[str, Any]] = {}
-    for d, _hh, pool, matched in stamped:
-        r = by_day.setdefault(d, {"rounds": 0, "pool_max": 0, "matched_max": 0, "matched_zero_rounds": 0})
+    for row in rows:
+        d = row["day"]
+        r = by_day.setdefault(d, {
+            "day": d, "rounds": 0, "active_rounds": 0, "paused_rounds": 0,
+            "pool_sum": 0, "matched_sum": 0, "candidate_sum": 0,
+            "qualified_observed_sum": 0, "zero_rounds": 0, "submit_rounds": 0,
+            "active_missing_pool": 0, "pool_max": 0, "matched_max": 0,
+            "candidate_max": 0, "matched_zero_rounds": 0,
+        })
         r["rounds"] += 1
+        pool = row.get("pool")
         if pool is not None:
             r["pool_max"] = max(r["pool_max"], pool)
-        r["matched_max"] = max(r["matched_max"], matched)
-        r["matched_zero_rounds"] += 1 if matched == 0 else 0
+        r["matched_max"] = max(r["matched_max"], row["matched"])
+        r["candidate_max"] = max(r["candidate_max"], row["candidates"])
+        r["matched_zero_rounds"] += 1 if row["matched"] == 0 else 0
+        if row["paused"]:
+            r["paused_rounds"] += 1
+            continue
+        r["active_rounds"] += 1
+        if pool is None:
+            r["active_missing_pool"] += 1
+        else:
+            r["pool_sum"] += pool
+        r["matched_sum"] += row["matched"]
+        r["candidate_sum"] += row["candidates"]
+        r["qualified_observed_sum"] += row["qualified_observed"]
+        r["zero_rounds"] += 1 if row["kind"] == "zero" else 0
+        r["submit_rounds"] += 1 if row["kind"] == "submit" else 0
+
+    per_day = [by_day[d] for d in sorted(by_day)]
+    active = [r for r in per_day if r["active_rounds"]]
+    pool_sum = sum(r["pool_sum"] for r in per_day)
+    matched_sum = sum(r["matched_sum"] for r in per_day)
+    candidate_sum = sum(r["candidate_sum"] for r in per_day)
+    qualified_sum = sum(r["qualified_observed_sum"] for r in per_day)
+    stages = [
+        {"from": "pool", "to": "matched", "numerator": matched_sum, "denominator": pool_sum},
+        {"from": "matched", "to": "candidate", "numerator": candidate_sum,
+         "denominator": matched_sum},
+        {"from": "candidate", "to": "qualified_observed", "numerator": qualified_sum,
+         "denominator": candidate_sum},
+    ]
+    for stage in stages:
+        stage["rate"] = (round(stage["numerator"] / stage["denominator"], 6)
+                         if stage["denominator"] else None)
+        stage["loss"] = stage["denominator"] - stage["numerator"]
+    valid = [s for s in stages if s["rate"] is not None]
     vals = sorted(r["matched_max"] for r in by_day.values())
     return {
-        "available": True, "window": f"{stamped[0][0]}…{stamped[-1][0]}", "lines": len(stamped),
+        "available": True, "window": f"{rows[0]['day']}…{rows[-1]['day']}", "lines": len(rows),
         "days": len(by_day),
         "pool_max_median": sorted(r["pool_max"] for r in by_day.values())[len(by_day) // 2],
         "matched_max_median": vals[len(vals) // 2],
         "matched_max_min": vals[0], "matched_max_max": vals[-1],
-        "rounds_matched_le7": sum(1 for _, _, _, m in stamped if m <= 7),
-        "rounds_total": len(stamped),
+        "rounds_matched_le7": sum(1 for r in rows if r["matched"] <= 7),
+        "rounds_total": len(rows),
+        "active_days": len(active),
+        "active_rounds": sum(r["active_rounds"] for r in per_day),
+        "paused_rounds": sum(r["paused_rounds"] for r in per_day),
+        "pool_sum": pool_sum, "matched_sum": matched_sum,
+        "candidate_sum": candidate_sum, "qualified_observed_sum": qualified_sum,
+        "stages": stages,
+        "lowest_conditional_stage": min(valid, key=lambda s: s["rate"]) if valid else None,
+        "largest_absolute_loss_stage": max(valid, key=lambda s: s["loss"]) if valid else None,
+        "missing_files": missing,
+        "per_day": per_day,
     }
 
 
+def parse_duty_log(path: Path) -> dict[str, Any]:
+    return parse_duty_logs([path])
+
+
 # ---------------------------------------------------------------- 汇总
+def four_stage_funnel(per_day: list[dict[str, Any]]) -> dict[str, Any]:
+    """快照回放的四级漏斗；分母/分子都沿用 classify_day 的生产口径。"""
+    pool = sum(r["pool_board_total"] for r in per_day)
+    matched = sum(r["pool_buckets"].get("4_matched_production", 0) for r in per_day)
+    candidate = sum(r["matched_replay"]["candidate"] for r in per_day)
+    qualified = sum(r["matched_replay"]["qualified_candidate"] for r in per_day)
+    low_price_qualified = sum(r["matched_replay"]["low_price_qualified"] for r in per_day)
+    stages = [
+        {"from": "pool", "to": "matched", "numerator": matched, "denominator": pool},
+        {"from": "matched", "to": "candidate", "numerator": candidate, "denominator": matched},
+        {"from": "candidate", "to": "qualified", "numerator": qualified, "denominator": candidate},
+    ]
+    for stage in stages:
+        stage["rate"] = (round(stage["numerator"] / stage["denominator"], 6)
+                         if stage["denominator"] else None)
+        stage["loss"] = stage["denominator"] - stage["numerator"]
+    valid = [s for s in stages if s["rate"] is not None]
+    return {
+        "pool": pool,
+        "matched": matched,
+        "candidate": candidate,
+        "qualified": qualified,
+        "low_price_qualified": low_price_qualified,
+        "stages": stages,
+        "lowest_conditional_stage": min(valid, key=lambda s: s["rate"]) if valid else None,
+        "largest_absolute_loss_stage": max(valid, key=lambda s: s["loss"]) if valid else None,
+    }
+
+
 def alias_candidates(days: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """别名证据 → 可落地的候选：`池子写法 → 我方写法`，按影响天数排序。
 
@@ -662,7 +793,8 @@ def coverage_report(root: Path, per_day: list[dict[str, Any]]) -> dict[str, Any]
 
 
 def build_report(root: Path, days: list[str] | None = None,
-                 duty_log: Path | None = None) -> dict[str, Any]:
+                 duty_log: Path | None = None,
+                 duty_logs: list[Path] | None = None) -> dict[str, Any]:
     all_days = days if days is not None else snapshot_days(root)
     per_day = [r for r in (classify_day(root, d) for d in all_days) if r]
     pool_tot: dict[str, int] = {}
@@ -676,6 +808,7 @@ def build_report(root: Path, days: list[str] | None = None,
         for k, v in r["matched_from_dir"].items():
             src_tot[k] = src_tot.get(k, 0) + v
     derived = _derive(per_day)
+    logs = duty_logs or ([duty_log] if duty_log else [])
     return {
         "n_days": len(per_day),
         "days": [r["day"] for r in per_day],
@@ -690,8 +823,10 @@ def build_report(root: Path, days: list[str] | None = None,
         "alias_evidence": [e for r in per_day for e in r["alias_evidence"]],
         "alias_candidates": alias_candidates(per_day),
         "derived": derived,
+        "gates": per_day[0]["gates"] if per_day else load_policy_gates(root),
+        "funnel": four_stage_funnel(per_day),
         "coverage": coverage_report(root, per_day),
-        "duty_log": parse_duty_log(duty_log) if duty_log else {"available": False, "reason": "未指定 --duty-log"},
+        "duty_log": parse_duty_logs(logs) if logs else {"available": False, "reason": "未指定 --duty-log"},
         "per_day": per_day,
     }
 
@@ -707,6 +842,19 @@ def render_text(rep: dict[str, Any]) -> str:
              f"缺天 {len(rep['snapshots_missing'])} 个 {rep['snapshots_missing'][:12]}")
     L.append(f"板面场数累计 {rep['pool_board_total']}（日均 {rep['pool_board_total'] / per:.0f}），"
              f"带 1x2 赔率的池条目累计 {rep['pool_entries']}，落库预测 {rep['pred_total']} 条")
+    L.append("")
+    f = rep["funnel"]
+    L.append("【四级漏斗 · 快照回放】池=板面总数；匹配=生产匹配；候选=过既有体彩价筛；合格=过 EV 门槛且未超 25% 上界")
+    L.append(f"  池 {f['pool']} → 匹配 {f['matched']}（{_pct(f['matched'], f['pool'])}）"
+             f" → 候选 {f['candidate']}（{_pct(f['candidate'], f['matched'])}）"
+             f" → 合格 {f['qualified']}（{_pct(f['qualified'], f['candidate'])}）")
+    if f["lowest_conditional_stage"]:
+        s = f["lowest_conditional_stage"]
+        L.append(f"  条件转化率最低：{s['from']}→{s['to']} {_pct(s['numerator'], s['denominator'])}")
+    if f["largest_absolute_loss_stage"]:
+        s = f["largest_absolute_loss_stage"]
+        L.append(f"  绝对损耗最大：{s['from']}→{s['to']} 少 {s['loss']} 条")
+    L.append(f"  价筛外但 EV 公式达标 {f['low_price_qualified']} 条：只作观察，不改现有门槛/上界")
     L.append("")
     L.append("【池子侧漏斗】分母 = 带赔率池条目 + 0_no_site_odds（=板面场数）")
     denom = rep["pool_board_total"]
@@ -754,6 +902,12 @@ def render_text(rep: dict[str, Any]) -> str:
                  f"  匹配预测{rb.get('1_matched_production', 0):>3}"
                  + ("   ← 没落库:" + ",".join(r["missing_pred_days"]) if r["missing_pred_days"] else ""))
     L.append("")
+    L.append("【逐日四级漏斗 · 快照回放】池 / 匹配 / 候选 / 合格")
+    for r in rep["per_day"]:
+        mr = r["matched_replay"]
+        matched = r["pool_buckets"].get("4_matched_production", 0)
+        L.append(f"  {r['day']}  {r['pool_board_total']:>4} / {matched:>3} / {mr['candidate']:>3} / {mr['qualified_candidate']:>3}")
+    L.append("")
     src = rep.get("matched_from_dir") or {}
     L.append("【口径校验】匹配上的池条目，其预测来自哪个销售日目录")
     for k in sorted(src):
@@ -769,6 +923,22 @@ def render_text(rep: dict[str, Any]) -> str:
                  f"每轮匹配数 ≤7 的占 {dl['rounds_matched_le7']}/{dl['rounds_total']}"
                  f"；单日匹配峰值中位 {dl['matched_max_median']}（区间 {dl['matched_max_min']}–{dl['matched_max_max']}）；"
                  f"池最大中位 {dl['pool_max_median']}")
+        L.append(f"  非暂停 {dl['active_rounds']} 轮 / 暂停 {dl['paused_rounds']} 轮；"
+                 f"池 {dl['pool_sum']} → 匹配 {dl['matched_sum']} → 候选 {dl['candidate_sum']}"
+                 f" → 可观察合格/成功提交 {dl['qualified_observed_sum']}")
+        for s in dl["stages"]:
+            L.append(f"  {s['from']}→{s['to']}: {_pct(s['numerator'], s['denominator'])}")
+        if dl["lowest_conditional_stage"]:
+            s = dl["lowest_conditional_stage"]
+            L.append(f"  条件转化率最低：{s['from']}→{s['to']} {_pct(s['numerator'], s['denominator'])}")
+        if dl["largest_absolute_loss_stage"]:
+            s = dl["largest_absolute_loss_stage"]
+            L.append(f"  绝对损耗最大：{s['from']}→{s['to']} 少 {s['loss']} 条轮次观测")
+        L.append("  逐日：日期 非暂停/暂停 池Σ 匹配Σ 候选Σ 合格/提交Σ")
+        for r in dl["per_day"]:
+            L.append(f"    {r['day']}  {r['active_rounds']:>2}/{r['paused_rounds']:<2} "
+                     f"{r['pool_sum']:>5} {r['matched_sum']:>4} {r['candidate_sum']:>4} "
+                     f"{r['qualified_observed_sum']:>3}")
     else:
         L.append(f"  跳过：{dl.get('reason')}（快照口径已足够，日志只是交叉核对）")
     L.append("")
@@ -785,9 +955,10 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="匹配缺口归因（只读量化）")
     ap.add_argument("--root", default=str(ROOT), help="仓库根目录（默认脚本所在仓库）")
     ap.add_argument("--json", action="store_true", help="输出机器可读 JSON")
-    ap.add_argument("--duty-log", default="", help="可选：~/.football-engine/duty.log 路径，用于交叉核对轮次数")
+    ap.add_argument("--duty-log", action="append", default=[],
+                    help="可选：duty.log 路径，可重复传入以合并轮转文件")
     args = ap.parse_args(argv)
-    rep = build_report(Path(args.root), duty_log=Path(args.duty_log) if args.duty_log else None)
+    rep = build_report(Path(args.root), duty_logs=[Path(p) for p in args.duty_log])
     if not rep["n_days"]:
         print(f"没有可用的 {SNAP_DIR}/*.json 快照，无法归因")
         return 1
