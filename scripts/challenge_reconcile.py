@@ -137,10 +137,10 @@ def pool_stats(records: list[dict], exp: str) -> dict:
 
 
 def snapshot_gap_line(days: int = 7) -> str:
-    """逐时快照完整性：断网/关机最直观的证据，且 CI 也能看见（不依赖 duty.log）。"""
+    """逐时快照完整性：只数已结束的自然日，不把当天尚未采集误报成缺天。"""
     base = STATE / "njstats"
     today = datetime.now(BJT).date()
-    want = [(today - timedelta(days=i)).isoformat() for i in range(days)][::-1]
+    want = [(today - timedelta(days=i)).isoformat() for i in range(1, days + 1)][::-1]
     parts = []
     for kind in ("site_odds", "my_predictions", "community"):
         d = base / kind
