@@ -13,6 +13,7 @@ duty 看门狗补触发 CI 的时机恰好是本机合盖睡着的那几轮，�
 用真 git 跑，不做文本断言：文本里确实有 `git push`，看着一切正常。
 """
 import importlib.util
+import json
 import os
 import re
 import shutil
@@ -139,12 +140,17 @@ def _load_duty():
     return mod
 
 
-def test_duty_commit_push_aborts_conflicting_rebase(env, monkeypatch):
-    """上游抢先改同一个文件时，duty 必须 abort，并把本地提交留在原地等重放。
+def test_duty_commit_push_resolves_conflicting_rebase(env, monkeypatch):
+    """上游抢先改同一个文件时，duty 必须把 rebase 收尾、两侧注单都不丢。
 
     原实现 pull 失败后不 abort：仓库停在「rebase 进行中 + 未合并文件」，
     下一轮开头那句 pull --rebase 直接报 unmerged files——这台机器就再也
     提交不了任何东西。CI 那侧 2026-10-22 开始真提交后，这个窗口才会出现。
+
+    2026-12-08 改（#41）：当时改成「abort 后原地等下一轮重放」，可 challenge_state
+    是 duty 自己拥有的文件、方向本来就确定（并集），abort 等着只会每轮重撞同一个
+    提交 —— 本机就是这么把提交链钉死 26 小时的。现在两条硬指标不变
+    （不留中间态、不丢本地提交），失败口径从「已 abort 等重放」收紧成「解决并推上去」。
     """
     remote, a = env
     duty = _load_duty()
@@ -157,17 +163,25 @@ def test_duty_commit_push_aborts_conflicting_rebase(env, monkeypatch):
     b = tmp / "b"
     sh(f'git clone -q "{remote}" b', tmp)
     sh("git config user.email o@o && git config user.name o", b)
-    (b / STATE).write_text('{"used":9,"records":["本机注"]}', encoding="utf-8")
+    (b / STATE).write_text(json.dumps({"used": 9, "week": "2026-49",
+                                       "records": [{"match": "本机注 vs 对手", "pick": "主胜@1.80"}]}),
+                           encoding="utf-8")
     sh("git commit -qam 'upstream 抢先' && git push -q origin HEAD:main", b)
 
-    (a / STATE).write_text('{"used":3,"records":["CI注"]}', encoding="utf-8")
-    assert duty.commit_push([STATE], "duty: test state") is False
+    (a / STATE).write_text(json.dumps({"used": 3, "week": "2026-49",
+                                       "records": [{"match": "CI注 vs 对手", "pick": "客胜@2.10"}]}),
+                           encoding="utf-8")
+    assert duty.commit_push([STATE], "duty: test state") is True
 
     joined = " | ".join(logs)
-    assert "abort" in joined, f"冲突没有被 abort，日志: {joined}"
     assert not (a / ".git" / "rebase-merge").exists() and not (a / ".git" / "rebase-apply").exists(), \
-        "仓库停在 rebase 中间态，下一轮 duty 直接瘫掉"
+        f"仓库停在 rebase 中间态，下一轮 duty 直接瘫掉；日志: {joined}"
     assert "duty: test state" in sh(f'git -C "{a}" log --oneline', a).stdout, "本地提交被丢掉"
+    pushed = sh(f'git -C "{a}" show origin/main:{STATE}', a).stdout
+    body = json.loads(pushed)
+    assert {r["match"] for r in body["records"]} == {"本机注 vs 对手", "CI注 vs 对手"}, \
+        f"并集合并丢了注单：{body}"
+    assert "已推: duty: test state" in joined, joined
 
 
 def test_duty_distinguishes_network_failure_from_conflict(env, monkeypatch):
