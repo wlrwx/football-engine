@@ -1,0 +1,133 @@
+{
+  "stable": [],
+  "value": [],
+  "lottery": [],
+  "total_stake": 0,
+  "expected_roi": 0.0,
+  "bankroll": 3664.3059000000003,
+  "breaker_multiplier": 0.5,
+  "parlay": [],
+  "parlay_pool_n": 0,
+  "score_parlay": [],
+  "parlay_stake": 0,
+  "reference_singles": [
+    {
+      "match_id": "2026-12-13_周日014",
+      "home_team": "利勒斯特伦",
+      "away_team": "特罗姆瑟",
+      "competition": "挪超",
+      "selection": "away",
+      "odds": 2.13,
+      "prob": 0.4226,
+      "cal_prob": 0.4665,
+      "fair_edge": 0.0024,
+      "raw_ev": -0.0999,
+      "cal_ev": -0.0064,
+      "had_single": false,
+      "risk_tags": [],
+      "stake": 0.0,
+      "is_reference": true
+    },
+    {
+      "match_id": "2026-12-13_周日020",
+      "home_team": "里昂",
+      "away_team": "马赛",
+      "competition": "法甲",
+      "selection": "home",
+      "odds": 1.87,
+      "prob": 0.4745,
+      "cal_prob": 0.4857,
+      "fair_edge": -0.0088,
+      "raw_ev": -0.1127,
+      "cal_ev": -0.0917,
+      "had_single": false,
+      "risk_tags": [],
+      "stake": 0.0,
+      "is_reference": true
+    }
+  ],
+  "reference_parlays": [
+    {
+      "parlay_type": "2串1",
+      "legs": [
+        {
+          "match_id": "2026-12-13_周日014",
+          "home_team": "利勒斯特伦",
+          "away_team": "特罗姆瑟",
+          "competition": "挪超",
+          "selection": "away",
+          "odds": 2.13,
+          "prob": 0.4226,
+          "cal_prob": 0.4665
+        },
+        {
+          "match_id": "2026-12-13_周日020",
+          "home_team": "里昂",
+          "away_team": "马赛",
+          "competition": "法甲",
+          "selection": "home",
+          "odds": 1.87,
+          "prob": 0.4745,
+          "cal_prob": 0.4857
+        }
+      ],
+      "combined_odds": 3.98,
+      "combined_prob": 0.2005,
+      "cal_prob": 0.2266,
+      "cal_roi": -0.0981,
+      "stake": 0.0,
+      "recommended": false,
+      "is_reference": true
+    },
+    {
+      "parlay_type": "2串1",
+      "legs": [
+        {
+          "match_id": "2026-12-13_周日014",
+          "home_team": "利勒斯特伦",
+          "away_team": "特罗姆瑟",
+          "competition": "挪超",
+          "selection": "away",
+          "odds": 2.13,
+          "prob": 0.4226,
+          "cal_prob": 0.4665
+        },
+        {
+          "match_id": "2026-12-13_周日005",
+          "home_team": "拉齐奥",
+          "away_team": "罗马",
+          "competition": "意甲",
+          "selection": "away",
+          "odds": 1.86,
+          "prob": 0.4724,
+          "cal_prob": 0.4857
+        }
+      ],
+      "combined_odds": 3.96,
+      "combined_prob": 0.1996,
+      "cal_prob": 0.2266,
+      "cal_roi": -0.1027,
+      "stake": 0.0,
+      "recommended": false,
+      "is_reference": true
+    }
+  ],
+  "reference_note": "低损参考方案（含水负EV，2串1抽水会叠乘，建议注额 ¥0，不计入实盘盈亏与熔断）",
+  "total_exposure": 0.0,
+  "_stake_note": "total_stake = Kelly 分配池（stable/value/lottery）；total_exposure = total_stake + parlay_stake，才是真实投注额",
+  "parlay_calibration": {
+    "overall": 0.54,
+    "n": 1813,
+    "table": {
+      "0.35": 0.4182,
+      "0.4": 0.4665,
+      "0.45": 0.4857,
+      "0.5": 0.4624,
+      "0.55": 0.5189,
+      "0.6": 0.6503,
+      "0.65": 0.651,
+      "0.7": 0.793
+    },
+    "note": "串关 EV 用账本校准命中率（模型概率高估，0.55-0.60 段仅 31.6% 命中）；推荐=校准EV>0"
+  }
+}
