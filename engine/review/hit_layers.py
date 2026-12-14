@@ -127,6 +127,15 @@ def load_draw_zone_ctx(ledger_path: Path) -> dict[str, Any]:
 _DIR_CN = ("主", "平", "客")
 
 
+def draw_zone_enabled(config_path: Path | None = None) -> bool:
+    """config/strategy.json[draw_zone_hint][enabled]；读不到按启用（仅展示，无副作用）。"""
+    try:
+        path = config_path or (Path(__file__).resolve().parents[2] / "config" / "strategy.json")
+        return bool(json.loads(path.read_text(encoding="utf-8")).get("draw_zone_hint", {}).get("enabled", True))
+    except Exception:
+        return True
+
+
 def draw_zone_hint(p: dict, ctx: dict[str, Any]) -> dict[str, Any] | None:
     """单场提示：返回 {zone: bool, double: 'X/Y', text: str}；无概率则 None。
 
@@ -207,6 +216,11 @@ def render_hit_layers_html(ledger: list[dict], ref_date: str = "") -> str:
             f"<tr><td>{lab}</td><td>{b['n']}</td><td style='font-weight:700'>{_pct(b['rate'])}</td>"
             f"<td style='color:var(--dim)'>{b['ci'][0]*100:.0f}–{b['ci'][1]*100:.0f}%</td></tr>"
         )
+    try:
+        from engine.review.experiments_prospective import e15_status, render_e15_line
+        e15_html = render_e15_line(e15_status(ledger, ref_date[:10] if ref_date else ""))
+    except Exception:
+        e15_html = ""
     return f"""
   <div class="section-title">🎯 命中率分层 · 双选覆盖 <span class="st-note">v2 洁净账本 n={lay['n']} · 区间为 95% Wilson</span></div>
   <div class="two-col">
@@ -228,4 +242,4 @@ def render_hit_layers_html(ledger: list[dict], ref_date: str = "") -> str:
     {dz_rows}
   </table>
   <div class="note" style="margin-top:6px">平局几乎永远不是第一选项（系统首选平局仅约 2% 场次），因此"平局命中率"天然很低；
-  唯一稳定信号是两队实力接近。该提示不改变预测方向，也不进入选注与 EV。</div></div>"""
+  唯一稳定信号是两队实力接近。该提示不改变预测方向，也不进入选注与 EV。</div>{e15_html}</div>"""
