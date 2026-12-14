@@ -1,6 +1,46 @@
 # PROJECT.md — football-engine（竞彩足球概率引擎）
 
 > [!IMPORTANT] 交接卡（收工必更新；冷启动只读这块）
+> 状态: doing　更新: 2026-12-08（#41 逐时快照 26h 未入库：duty 提交链的 rebase 死锁 + 样本被 abort 吃掉）
+> 本轮(12-08, snapshot-commit-gap, 自动化 agent):
+>   现象：红线 `snapshot_not_committed: 快照已 26.0h 未入库`，派单叫查「commit_push 与远端权限」。
+>         远端权限与网络都是好的（本机 origin/main 每轮都在前进），坏的是本机提交链自己。
+>   根因三层（全部有 duty.log / 生产仓库 reflog 实录）：
+>     ① `scripts/fetch_djyy_ssr.py` 同时写 `data/djyy_matches.json` 与 `data/djyy_snapshot_status.json`，
+>        而 duty 的提交名单里只有前者 → 状态文件永远是 main 上的脏文件，每轮被 `pull --rebase --autostash`
+>        存取搬运；CI 的 daily-forecast 每几小时重写同一个文件 → pop 必然撞车。
+>     ② 旧 `fix_conflicts()` 对**所有**未合并文件一律「取新生成侧」再 `git commit`，把这份 duty
+>        根本不拥有、而且更旧的 side-car 做成了 main 上的提交（`2b268b40a`）。此后 CI 每写一次
+>        同一个文件，`git pull --rebase` 就得重放它一次、撞一次车
+>        （`error: could not apply 2b268b40a`，12-07 19:36→12-08 00:07 每轮三行）。
+>     ③ `commit_push()` 撞车后无条件 `git rebase --abort`。轮开头 `ensure_on_main()` 的
+>        `git checkout main` 只挪 HEAD、不清 `.git/rebase-merge`，于是下一轮 abort 退的是
+>        **那个陈旧目录**记的 orig-head（比 main 更旧）→ 本轮刚提交的快照连提交带工作区文件一起蒸发。
+>        reflog 实录：`5abd9d32d main@{00:05:21}: commit: duty: njstats 每日快照` →
+>        `2b268b40a main@{00:05:26}: rebase (abort): returning to refs/heads/main`，
+>        12-08 的社区/策略两份当日快照就是这么没的（日期 marker 已写当天，本轮不会补采）。
+>   修法（只动 `scripts/njstats_duty.py`，不碰任何门槛/判定口径/账本）：
+>     · `DJYY_STATUS_PATH`/`DJYY_PATHS`/`DUTY_COMMIT_PREFIXES`（`:77`）：side-car 跟着本体一起提交，
+>       工作区不再留永久脏文件；抓取失败也提交那一份状态（health-check 吃的就是它）。
+>     · `clear_orphan_rebase()`（`:150`）：分清真在重放（HEAD 分离 → abort 安全）与残骸
+>       （HEAD 已回到 head-name 指的分支 → 只 `--quit`，绝不回退 ref）。
+>     · `resolve_rebase_conflict()`（`:212`）：撞车就地解决并把 rebase **收尾**；一轮里多个提交
+>       各自撞车就循环；提交通体只改名单外文件 → `--skip` 丢掉（那条永远重放不上的毒提交）；
+>       continue 失败先分清是「下一个提交也撞了」还是「解完变空提交」，否则会吃掉真样本。
+>     · `_fresher_side()`/`_resolve_side()`（`:646`）：两边都在写的 side-car 按 `at_epoch` 取更新的一份，
+>       不认「本机侧」；名单外文件取上游、绝不进 duty 的提交。
+>     · `fix_conflicts()`（`:730`）：先认形状（停在半路 vs pop 撞车）再决定怎么收尾；
+>       只 drop subject 恰为 `autostash` 的条目，人工 stash 不许被 duty 删；
+>       challenge_state 并集结果比两侧都少时拒绝覆盖账本并留字。
+>     · `commit_push()`（`:280`）进函数先清残骸；失败行加「本机积压 N 个未推提交，最久 X h」，
+>       26h 才由红线兜住改成当轮就能看见规模。
+>   验证：新增 `tests/test_duty_rebase_wedge.py`（10 条，真 bare 仓 + 真 clone + 真 pull/rebase/push，
+>         不做文本断言）；同一批测试对线上旧代码 8 条全红，报的就是 duty.log 里那三行 abort。
+>         `pytest tests/ -q` 1479 passed / 13 skipped；`ruff check --select F` 全绿。
+>   遗留：`ops_digest.SUCCESS_RE` 把 `1x2:` 当成功标记，pull 失败行总在同一轮 `1x2:` 之前落盘 →
+>         `error_git` 每轮被自己洗成「已自愈」，断链时长至今只能靠人翻日志（与 PR #152 同一处，未动）。
+>         本机 12-08 的 community/strategies 两份快照已丢失，`data/state/.community_snapshot_done`
+>         与 `.njstats_strategy_done` 已记 12-08，今天不会自动补采；要补只能人工删 marker 重跑一轮。
 > 状态: doing　更新: 2026-12-08（波胆 `evaluate_crs` 补齐完整 `11×11` 后验矩阵接线 + 更正 E14 登记口径与盈利边界）
 > 本轮(12-08, fix/crs-posterior-and-e14-audit):
 >   ① 波胆 EV 接上完整 `11×11` 后验比分矩阵（`engine/strategy/multi_play_ev.py:226`、`engine/main.py:970`）：

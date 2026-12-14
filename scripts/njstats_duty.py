@@ -72,11 +72,23 @@ SNAPSHOT_PATHS = ["data/state/njstats/site_odds/",
                   "data/state/njstats/strategies/"]
 # DJYY 快照必须由本机住宅网络抓（见 _maybe_djyy_snapshot 的归因）。
 DJYY_PATH = "data/djyy_matches.json"
+# 抓取状态文件：本机与 daily-forecast **都**在写它（at / source / base 三行每轮必变）。
+# duty 不提交它，所以绝不让它留在工作区——见 _maybe_djyy_snapshot 里的清理。
+DJYY_STATUS_PATH = "data/djyy_snapshot_status.json"
+# duty 有权决定版本的路径 = 上面两组提交名单 + DJYY 快照本体。
+# 冲突自愈只对这里面的文件「取新生成侧」，名单外的一律取上游（见 fix_conflicts）。
+DJYY_PATHS = [DJYY_PATH, DJYY_STATUS_PATH]
+DUTY_COMMIT_PREFIXES = tuple(STATE_PATHS) + tuple(SNAPSHOT_PATHS) + tuple(DJYY_PATHS)
+# 本机与 CI 都在写、只有「谁更晚」没有「谁是权威」的 side-car：撞车按这个字段比时间。
+DUTY_FRESHER_BY_FIELD = {DJYY_STATUS_PATH: "at_epoch"}
 DJYY_MAX_AGE_H = 10.0
 DJYY_ATTEMPT_GAP_H = 2.0
 DJYY_MARKER = HOME / ".football-engine" / "djyy_last_attempt"
 NET_STATE = HOME / ".football-engine" / "net_fail_state.json"
 CHALLENGE_STATE = "data/state/challenge_state.json"
+# 一次 pull 里最多替连续几个撞车提交收尾。正常是 1~3 个（state + 快照 + DJYY），
+# 上限只是防止 git 卡在别的什么形状上时把这一轮跑成死循环。
+REBASE_RESOLVE_MAX = 12
 # main 写入者监督（见 watch_main_writes）：小号拿到 Write 之后，main 的作者不再是常量。
 MAIN_WATCH = HOME / ".football-engine" / "main_watch.json"
 MAIN_WATCH_SEED_DAYS = "90.days"
@@ -106,6 +118,179 @@ def sh(*args: str) -> subprocess.CompletedProcess:
     return subprocess.run(args, cwd=ROOT, capture_output=True, text=True, check=False, encoding="utf-8", errors="replace")
 
 
+def git_dir() -> Path:
+    p = sh("git", "rev-parse", "--absolute-git-dir").stdout.strip()
+    return Path(p) if p else ROOT / ".git"
+
+
+def rebase_state() -> Path | None:
+    """进行中的 rebase 状态目录（.git/rebase-merge 或 .git/rebase-apply），没有则 None。"""
+    d = git_dir()
+    for name in ("rebase-merge", "rebase-apply"):
+        if (d / name).is_dir():
+            return d / name
+    return None
+
+
+def rebase_file(name: str) -> str:
+    """读 rebase 状态目录里的一个文件（orig-head / head-name / stopped-sha…）。"""
+    st = rebase_state()
+    if st is None:
+        return ""
+    try:
+        return (st / name).read_text(encoding="utf-8").strip()
+    except OSError:
+        return ""
+
+
+def unmerged() -> list[str]:
+    return sh("git", "diff", "--name-only", "--diff-filter=U").stdout.split()
+
+
+def clear_orphan_rebase() -> str:
+    """清掉 rebase 中间态，且**绝不**把 main 退回到比它更新的位置之前。
+
+    返回 none（没中间态）/ abort / quit / fail。
+
+    两种状态必须分开对待，混起来就是 #41 那 26 小时：
+
+    · **真在重放中** —— HEAD 分离，或指向的不是这个 rebase 的目标分支。
+      这时 `rebase --abort` 退回的是本轮自己刚记下的起点，退不掉任何东西。
+    · **残骸** —— HEAD 已经回到目标分支上（12-07 22:35 那句
+      `checkout: moving from c3eb92d62 to main` 就是 ensure_on_main 切的），
+      没人还在跑它，只有状态目录留着。这时 abort 会把分支硬退回到
+      `.git/rebase-merge/orig-head` 那份**旧**位置，连带删掉本轮刚提交、
+      还没推上去的快照。12-08 00:05 实测就是这么蒸发了一整天的社区/策略快照
+      （reflog：`5abd9d32d main@{00:05:21}: commit: duty: njstats 每日快照` →
+      `2b268b40a main@{00:05:26}: rebase (abort): returning to refs/heads/main`，
+      而 data/state/njstats/community/2026-12-08.json 从此在盘上和仓里一起消失）。
+      `--quit` 只删状态目录、不动任何 ref，是这里唯一安全的清法。
+    """
+    st = rebase_state()
+    if st is None:
+        return "none"
+    branch = sh("git", "branch", "--show-current").stdout.strip()
+    head_name = rebase_file("head-name")
+    if not branch or (head_name and head_name != f"refs/heads/{branch}"):
+        if sh("git", "rebase", "--abort").returncode == 0:
+            return "abort"
+    return "quit" if sh("git", "rebase", "--quit").returncode == 0 else "fail"
+
+
+def _rebase_stopped_sha() -> str:
+    """正在重放的那个提交的 sha。读不到返回空串（= 未知，调用方不许猜方向）。"""
+    return rebase_file("stopped-sha") or rebase_file("orig-head")
+
+
+def _commit_paths(sha: str) -> list[str]:
+    """某个提交改了哪些路径。读不到返回空列表（= 未知，调用方按保守处理）。"""
+    if not sha:
+        return []
+    p = sh("git", "show", "--format=", "--name-only", "--no-renames", sha)
+    if p.returncode != 0:
+        return []
+    return [l.strip() for l in (p.stdout or "").splitlines() if l.strip()]
+
+
+def _unpushed_note() -> str:
+    """「本机有 N 个提交没推上去，最久 X h」——一句话给排障用，不改任何判定口径。
+
+    #41 的教训：红线只有 `snapshot_not_committed`（阈值 26h）会喊，而提交链从
+    12-07 10:05 就断了，中间 16 小时日志里只有三行 abort，看不出积压了多少样本。
+    """
+    p = sh("git", "rev-list", "--format=%ct", "origin/main..HEAD")
+    if p.returncode != 0:
+        return ""
+    stamps = [int(l) for l in p.stdout.splitlines() if l.strip().isdigit()]
+    if not stamps:
+        return ""
+    oldest_h = (time.time() - min(stamps)) / 3600
+    return f"（本机积压 {len(stamps)} 个未推提交，最久 {oldest_h:.1f}h）"
+
+
+def resolve_rebase_conflict() -> str:
+    """把停在内容冲突上的 rebase **收尾**，返回 clean / skip / stuck / noop / human。
+
+    human = 撞车的那个提交不是 duty 写的、又改了 duty 名单外的文件：
+    duty 不判断这个方向，调用方只清中间态、把提交留在原地等人。
+
+    两种撞车分开处理，共同点是绝不把中间态留给下一轮：
+
+    · 正在重放的提交改的文件**没有一个**是 duty 拥有的 → `rebase --skip` 丢掉它。
+      #41 现场就是这条：`2b268b40a duty: state 并发写冲突自愈（取新生成侧）` 只动了
+      `data/djyy_snapshot_status.json`（duty 不拥有的 side-car，CI 每轮重写），
+      于是它永远重放不上去，`error: could not apply 2b268b40a` 从 12-07 19:36 刷到
+      12-08 00:07，四份 njstats 快照 26h 进不了仓。
+    · 撞车文件里有 duty 拥有的（注单状态 / 四类快照 / DJYY 本体）→ 按 _resolve_side
+      的归属规矩解决，然后 `rebase --continue` 走完。这些文件 duty 每轮都会重新生成，
+      方向是确定的；旧代码在这里只 `git commit` 不 `--continue`，把解决结果提交到
+      分离 HEAD 上、再把 `.git/rebase-merge` 留给下一轮 —— 那才是死局的来源。
+
+    安全底线：读不出 stopped-sha 就一律不动（noop），交回调用方走 clear_orphan_rebase，
+    不猜方向。
+    """
+    if rebase_state() is None:
+        return "noop"
+    env = dict(os.environ, GIT_EDITOR="true")
+
+    def run(*args: str) -> int:
+        return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True,
+                              env=env, check=False, encoding="utf-8",
+                              errors="replace").returncode
+
+    touched = 0
+    skipped = 0
+    # 一轮里可能有**好几个**本地提交各自撞车：解决一个 --continue，git 接着停在下一个。
+    # 只走单步的话调用方会看到「解完了还停在中间态」，下一轮又是同一副样子。
+    for _ in range(REBASE_RESOLVE_MAX):
+        if rebase_state() is None:
+            break
+        stopped = _rebase_stopped_sha()
+        paths = _commit_paths(stopped)
+        if not paths:
+            return "stuck" if touched or skipped else "noop"
+        subject = sh("git", "show", "--no-patch", "--format=%s", stopped).stdout.strip()
+        if not subject.startswith("duty: ") and any(not _duty_owns(f) for f in paths):
+            # 别人（人或别的脚本）在这台机器上的提交，而且撞的文件不归 duty 管 ——
+            # duty 没有判断它该保哪一侧的资格，绝不自动解决、也绝不 skip：
+            # 停在原地交给人。上一版这里按「名单外取上游」处理，等于把同事的改动
+            # 直接判给上游，提交变空再被 --skip 吃掉 —— 那是丢别人的工作，比卡住更糟。
+            log(f"⚠ 撞车提交 {stopped[:9]}「{subject[:60]}」不是 duty 写的，"
+                f"且改的文件不在 duty 名单内 → 不自动处理，需人工判断")
+            return "human"
+        if not any(_duty_owns(f) for f in paths) and subject.startswith("duty: "):
+            # 这份提交是 duty 自己写的、通体改的都是别人的文件 → 它跟上游永远对不上，
+            # 丢掉它。限定 subject 前缀是为了绝不动别人在这台机器上的提交
+            # （人的提交就算撞车也该留在原地等人，见 2026-11-04 的分支保护教训）。
+            if run("rebase", "--skip") != 0:
+                return "stuck"
+            skipped += 1
+            log(f"⚠ 丢掉重放不上的陈旧提交 {stopped[:9]}「{subject[:60]}」："
+                f"只动 duty 不拥有的文件")
+            continue
+        # mine 的判据是「归属」不是「在不在那个提交里」：同一个提交里既有 duty 的快照、
+        # 又有 CI 也在写的 side-car 时，前者取本机新生成侧、后者取上游（见 _resolve_side）。
+        u = unmerged()
+        _resolve_side([f for f in u if _duty_owns(f)], [f for f in u if not _duty_owns(f)],
+                      rebasing=True)
+        touched += len(paths)
+        if run("rebase", "--continue") == 0 or rebase_state() is None:
+            continue
+        # continue 没成功只有两种可能，必须分清，否则会吃掉真样本：
+        #   · stopped-sha 变了 → 是**下一个**提交也撞了，回循环顶接着解；
+        #   · 没有未合并文件、起点也没变 → 这个提交按新生成侧解完与上游逐字相同，
+        #     本来就是空提交，skip 掉（内容已在上游那一份里，不算丢数据）。
+        if unmerged() or _rebase_stopped_sha() != stopped:
+            continue
+        if run("rebase", "--skip") != 0:
+            return "stuck"
+    if rebase_state() is not None:
+        return "stuck"
+    if touched or skipped:
+        log(f"冲突已清并重放完成: {touched} 文件解决 / {skipped} 个陈旧提交丢掉")
+    return "clean" if touched or skipped else "noop"
+
+
 def commit_push(paths: list[str], msg: str) -> bool:
     """把指定路径的工作区变更提交并推送（3 次重试）。无变更视为已完成，返回 True。
 
@@ -115,7 +300,21 @@ def commit_push(paths: list[str], msg: str) -> bool:
     唯一理由就是攒样本做配对回放（docs/CHALLENGE_ODDS_GAP_20261021.md），
     不进 origin 等于没攒；已知坑②「git reset --hard 清归档」已经发生过两次。
     与 rho 写回「进工作区无人提交」是同一个病。
+
+    2026-12-08（#41）补的两条纪律：
+    ① 进函数先 `clear_orphan_rebase()`。上一轮遗留的 rebase 中间态会把这一轮的
+       `pull --rebase` 直接挡在门外（`already a rebase-merge directory`），而旧代码
+       在 pull 失败后无条件 `rebase --abort` —— abort 退的是**那个陈旧目录**记的起点，
+       比 main 现在的位置更旧，于是本轮刚提交的快照连提交带工作区文件一起蒸发。
+       reflog 实录：`5abd9d32d main@{00:05:21}: commit: duty: njstats 每日快照` →
+       `2b268b40a main@{00:05:26}: rebase (abort): returning to refs/heads/main`，
+       12-08 的社区/策略快照就是这么从盘上和仓里同时消失的。
+    ② pull 真的撞在内容上时先把 rebase 解决并收尾（resolve_rebase_conflict），
+       而不是 abort 后原地等下一轮 —— 撞车提交永远撞同一处，等 100 轮也一样。
     """
+    if clear_orphan_rebase() not in ("none", "abort", "quit"):
+        log("⚠ 上一轮遗留的 rebase 中间态清不掉，本轮不提交，需人工处理")
+        return False
     if not sh("git", "status", "--short", "--", *paths).stdout.strip():
         return True
     sh("git", "add", "-A", "--", *paths)
@@ -130,23 +329,38 @@ def commit_push(paths: list[str], msg: str) -> bool:
                 return True
             time.sleep(4)
             continue
-        # 失败的 rebase 必须 abort，否则仓库停在「rebase 进行中 + 未合并文件」，
-        # 下一轮开头那句 pull --rebase 直接报
-        #   error: Pulling is not possible because you have unmerged files
-        # ——这台机器就再也提交不了任何东西（daily-forecast 已栽过同一坑，
-        # 2026-10-22 CI 状态回仓开始真提交之后，这个窗口才真正会出现）。
-        # 冲突不猜方向：本地提交留在原地，下一轮在新 base 上重放。
-        # abort 的退出码同时用来区分病因：成功=真有 rebase 被中止（内容冲突），
-        # 失败=根本没进 rebase（网络/凭据/远端不可达），别把两者混成「冲突」。
-        aborted = sh("git", "rebase", "--abort").returncode == 0
         lines = [l.strip() for l in (pull.stderr or pull.stdout).splitlines() if l.strip()]
         msg_line = next((l for l in lines if l.startswith(("fatal:", "error:"))),
                         lines[-1] if lines else "无输出")
-        log(("pull 冲突，已 abort" if aborted else "pull 失败（未进入 rebase）")
-            + f": {msg_line}（本地提交待下一轮重放）")
+        if rebase_state() is None and not unmerged():
+            # 根本没进 rebase：远端不可达/凭据问题。别写成「冲突」，两者修法不同。
+            log(f"pull 失败（未进入 rebase）: {msg_line}（本地提交待下一轮重放）")
+            time.sleep(4)
+            continue
+        got = resolve_rebase_conflict()
+        if got == "human":
+            # 不是 duty 的提交：清掉本轮的中间态（abort 退的是本轮起点，退不掉任何东西），
+            # 提交留在 main 上等人工判断，别再拿它试第二、第三轮。
+            cleared = clear_orphan_rebase()
+            log(f"pull 冲突，撞在非 duty 的提交上（已清中间态 {cleared}）: {msg_line}"
+                f"（本地提交留在原地待人工）{_unpushed_note()}")
+            return False
+        if got in ("clean", "skip"):
+            if sh("git", "push", "origin", "main").returncode == 0:
+                log(f"已推: {msg}")
+                return True
+            time.sleep(4)
+            continue
+        # 解不掉（名单外的代码冲突 / continue 仍卡住）：不猜方向，把本地提交留在原地，
+        # 但清中间态必须走 clear_orphan_rebase —— 它只 --quit，不会把 main 退回旧位置。
+        cleared = clear_orphan_rebase()
+        log(("pull 冲突，已 abort" if cleared == "abort" else
+             "pull 冲突，已清中间态（main 未回退）" if cleared == "quit" else
+             "pull 冲突，中间态清不掉") + f": {msg_line}（本地提交待下一轮重放）")
         time.sleep(4)
-    log(f"push 失败（3 次重试）: {msg}")
+    log(f"push 失败（3 次重试）: {msg}{_unpushed_note()}")
     return False
+
 
 
 def autoheal_session() -> bool:
@@ -445,24 +659,83 @@ def push_secret(jwt: str) -> None:
     log(f"推 secret → {rr.status_code}")
 
 
-def fix_conflicts() -> None:
-    """state 并发写冲突自愈：取本地新生成侧（stash 侧），逐个 JSON 校验后提交。"""
-    u = sh("git", "diff", "--name-only", "--diff-filter=U").stdout.split()
-    if not u:
+def _duty_owns(path: str) -> bool:
+    """这个路径是不是 duty 有权决定版本的（名单外的文件一律不替别人定版本）。"""
+    return any(path == p or path.startswith(p) for p in DUTY_COMMIT_PREFIXES)
+
+
+def _fresher_side(path: str) -> str:
+    """撞车的两份谁写得更晚就取谁，返回 --ours / --theirs；判不出来返回空串。
+
+    `data/djyy_snapshot_status.json` 这类 side-car 是本机与 CI 的 daily-forecast
+    **都在写**的：它没有「谁是权威」，只有「谁更新」。按归属一律取本机侧会把 CI
+    更晚那份盖掉，health-check 读到的状态时间就此倒退。
+    """
+    key = DUTY_FRESHER_BY_FIELD.get(path)
+    if not key:
+        return ""
+    vals = {}
+    for stage, name in (("2", "--ours"), ("3", "--theirs")):
+        out = sh("git", "show", f":{stage}:{path}").stdout
+        try:
+            vals[name] = float(json.loads(out).get(key))
+        except (TypeError, ValueError, json.JSONDecodeError):
+            return ""
+    return "--theirs" if vals["--theirs"] >= vals["--ours"] else "--ours"
+
+
+def _resolve_side(mine: list[str], foreign: list[str], rebasing: bool) -> None:
+    """按归属把未合并文件各归其位：名单内取本机新生成侧，名单外取上游。
+
+    `--ours` 在两种撞车里都是上游那一侧（重放时 = 落下的 base，pop 时 = HEAD），
+    `--theirs` 相应地就是本机那一份，所以两侧方向不用分开写。
+    """
+    if foreign:
+        sh("git", "checkout", "--ours", "--", *foreign)
+        sh("git", "add", "-A", "--", *foreign)
+        log(f"名单外文件冲突，取上游版本不入库: {foreign}")
+    if not mine:
         return
-    files = " ".join(u)
+    done = []
+    for f in [x for x in mine if x in DUTY_FRESHER_BY_FIELD]:
+        side = _fresher_side(f)          # 判不出来（缺字段/坏 JSON）返回空串 → 走下面的常规侧
+        if side and sh("git", "checkout", side, "--", f).returncode == 0:
+            sh("git", "add", "-A", "--", f)
+            log(f"{f} 撞车取更新的一份（{side}）")
+            done.append(f)
+    mine = [f for f in mine if f not in done]
+    if not mine:
+        return
     merged = None
-    if CHALLENGE_STATE in u:
+    if CHALLENGE_STATE in mine:
         head = sh("git", "show", f"HEAD:{CHALLENGE_STATE}").stdout
-        side = sh("git", "show", f"stash@{{0}}:{CHALLENGE_STATE}").stdout
+        side = (sh("git", "show", f":3:{CHALLENGE_STATE}").stdout if rebasing
+                else sh("git", "show", f"stash@{{0}}:{CHALLENGE_STATE}").stdout)
         merged = merge_challenge_state(head, side)
-    sh("sh", "-c", f"git checkout stash@{{0}} -- {files} 2>/dev/null || git checkout --theirs -- {files}")
+        if merged is not None:
+            # 并集只认 dict 形状的注单；对不上形状时它会少算。这份是账本，
+            # 少一条都比「撞车解不开」更糟 —— 宁可退回本机侧交给人看。
+            def _n(txt: str) -> int:
+                try:
+                    recs = json.loads(txt).get("records")
+                    return len(recs) if isinstance(recs, list) else 0
+                except Exception:
+                    return 0
+            got = _n(merged)
+            if got < max(_n(head), _n(side)):
+                log(f"⚠ challenge_state 并集结果比两侧都少（{got} 条），"
+                    f"按本机新生成侧提交，请人工核对注单是否漏记")
+                merged = None
+    if sh("git", "checkout", "--theirs", "--", *mine).returncode != 0:
+        # 没有 stage3（delete/modify 这类撞车）：本机这一份都无从取，退回上游，
+        # 下一轮 duty 会重新生成，不值得为它把仓库钉在中间态上。
+        sh("git", "checkout", "--ours", "--", *mine)
+        log(f"取不到本机侧，退回上游版本: {mine}")
     if merged:
         (ROOT / CHALLENGE_STATE).write_text(merged + "\n", encoding="utf-8")
         log("challenge_state 冲突已按并集合并（不丢对侧注单）")
-    sh("git", "stash", "drop")
     bad = []
-    for f in u:
+    for f in mine:
         if f.endswith(".json"):
             try:
                 json.loads((ROOT / f).read_text(encoding="utf-8"))
@@ -472,9 +745,51 @@ def fix_conflicts() -> None:
         # 坏 JSON 回退到远端版本
         sh("git", "checkout", "origin/main", "--", *bad)
         log(f"坏 JSON 回退远端: {bad}")
-    sh("git", "add", *u)
-    sh("git", "commit", "-m", "duty: state 并发写冲突自愈（取新生成侧）")
-    log(f"冲突已清: {len(u)} 文件")
+    sh("git", "add", "-A", "--", *mine)
+
+
+def fix_conflicts() -> bool:
+    """撞车自愈：分得清是「rebase 停在半路」还是「autostash pop 撞车」，并且**必须收尾**。
+
+    返回「仓库是否已经干净到可以接着提交」。
+
+    2026-12-08（#41）重写。原实现有两个坑，叠起来把这台机器的提交链钉死了 26 小时：
+
+    ① 它对**所有** unmerged 文件一律取新生成侧再 commit，包括
+       `data/djyy_snapshot_status.json` —— 那份状态文件是本机与 daily-forecast
+       交替覆盖的（at / source / base 三行每轮必变），本机那一份永远更旧。
+       12-07 10:05 的 `2b268b40a` 就是这么落进 main 的：它只改这一个文件，
+       而 CI 之后每写一次同一份文件，`git pull --rebase` 就得重放它一次、撞一次车
+       （`error: could not apply 2b268b40a`，19:36→00:07 连刷 8 行）。
+       一个 duty 根本不拥有的文件，让四类快照全部进不了仓。
+    ② 它只在 autostash pop 撞车时成立。轮开头那句 pull 停在 rebase 中间时
+       （HEAD 分离），`git commit` 把解决结果提交到没人指向的 HEAD 上就返回，
+       既不 `rebase --continue` 也不 `--abort` → `.git/rebase-merge` 留给下一轮，
+       下一轮的 pull 直接报「already a rebase-merge directory」，而 ensure_on_main 的
+       `git checkout main` 只挪 HEAD、不清目录 —— 死循环，而且每一轮都要吃掉
+       上一轮的快照提交（见 commit_push 的 reflog 实录）。
+
+    现在的规矩：名单内取本机新生成侧（challenge_state 仍按并集合并，不丢对侧注单）、
+    名单外取上游且不进 duty 的提交；只要 rebase 在进行中，就必须把它 continue 到底。
+    """
+    u = unmerged()
+    if rebase_state() is not None:
+        if not u:
+            return clear_orphan_rebase() in ("abort", "quit")
+        return resolve_rebase_conflict() in ("clean", "skip", "human")
+    if not u:
+        return True
+    mine = [f for f in u if _duty_owns(f)]
+    _resolve_side(mine, [f for f in u if not _duty_owns(f)], rebasing=False)
+    # autostash pop 撞车：stash@{0} 是本轮开头自动存的那一份，解决完就该走掉。
+    # 只认 subject=autostash 的那条 —— 人工 stash 绝不能被 duty 顺手删。
+    if sh("git", "stash", "list", "--format=%gs", "-1").stdout.strip() == "autostash":
+        sh("git", "stash", "drop")
+    if mine and sh("git", "diff", "--cached", "--quiet").returncode != 0:
+        sh("git", "commit", "-m", "duty: state 并发写冲突自愈（取新生成侧）")
+    log(f"冲突已清: {len(mine)} 文件")
+    return not unmerged()
+
 
 
 def _main_rows(rng: str = "", limit: int = 25) -> list[dict]:
@@ -740,6 +1055,17 @@ def ensure_on_main() -> bool:
     干净就切回 main（常见情形：duty 自己的改动都已提交）；不干净绝不硬切，
     停下来报警交给人——硬切会丢掉别人正在做的改动。
     """
+    # 上一轮没收尾的 rebase 先把状态目录清掉。放在最前面是因为下面的
+    # `git checkout main` 只挪 HEAD、不清 .git/rebase-merge —— 那正是 #41 里
+    # 让本机连续 26h 交不出东西的残骸：每一轮开头/每一句 commit_push 里的
+    # `pull --rebase` 都撞在 `already a rebase-merge directory` 上，
+    # 而它随后的 rebase --abort 又把 main 退回到旧位置、吃掉刚提交的快照。
+    cleaned = clear_orphan_rebase()
+    if cleaned in ("abort", "quit"):
+        log(f"⚠ 本轮开头清掉了上一轮遗留的 rebase 中间态（{cleaned}）")
+    elif cleaned == "fail":
+        log("⚠ 上一轮遗留的 rebase 中间态清不掉，本轮不提交，需人工处理")
+        return False
     branch = sh("git", "branch", "--show-current").stdout.strip()
     if branch == "main":
         return True
@@ -776,7 +1102,11 @@ def main() -> int:
     sh("git", "pull", "--rebase", "--autostash", "origin", "main")
     for _line in watch_main_writes():
         log(_line)
-    if sh("git", "diff", "--name-only", "--diff-filter=U").stdout.strip():
+    # 撞车有两种形状，都必须当场收尾（fix_conflicts 自己分辨）：
+    #   · pull 已经完成、autostash pop 撞车 —— 未合并文件在 main 上；
+    #   · pull 停在重放中途 —— HEAD 分离，此时只 git commit 不把 rebase 走完，
+    #     就是把 .git/rebase-merge 留给下一轮（#41 的死循环入口）。
+    if unmerged() or rebase_state() is not None:
         fix_conflicts()
     _minted = mint()
     tok, _code, _msg = _resolve_mint(_minted)
@@ -1320,8 +1650,17 @@ def _maybe_djyy_snapshot() -> None:
         return
     out = (p.stdout or p.stderr).strip().splitlines()
     log(f"djyy({age_h:.1f}h): " + (out[-1] if out else f"无输出 rc={p.returncode}"))
-    if p.returncode == 0:
-        commit_push([DJYY_PATH], "duty: DJYY 快照（本机住宅网络抓取）")
+    # fetch_djyy_ssr.py 无论成败都会写状态文件（_write_status 两边都调），失败那一份
+    # 同样要入库 —— health-check 判「快照通道是否双断」吃的就是它。留在工作区里
+    # 不提交，它就变成每轮 autostash 的固定撞车点（#41 的毒提交由此而来）。
+    if p.returncode != 0:
+        commit_push([DJYY_STATUS_PATH], "duty: DJYY 快照状态（本机抓取失败）")
+        return
+    # 状态文件必须跟本体一起走：fetch_djyy_ssr.py 两个都写，而名单里只有本体，
+    # 于是它每轮都作为脏文件留在工作区被 --autostash 反复搬运。CI 侧同一条
+    # daily-forecast 也在写同一个文件，pop 回来必然撞车 —— #41 的毒提交
+    # （2b268b40a 只改 djyy_snapshot_status.json）就是这么造出来的。
+    commit_push(DJYY_PATHS, "duty: DJYY 快照（本机住宅网络抓取）")
 
 
 # ------------------------------------------------------------------ 并发锁

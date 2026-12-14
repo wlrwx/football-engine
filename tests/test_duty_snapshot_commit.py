@@ -199,7 +199,10 @@ def test_djyy_snapshot_fetched_directly_when_stale(tmp_path, monkeypatch):
     assert runs, "快照陈旧时必须发起抓取"
     assert runs[0]["env"]["DJYY_PROXY"] == "", "必须清空代理走本机直连"
     assert "DJYY_KEY" not in runs[0]["env"], "本机直连不需要也不该带 Worker key"
-    assert commits == [([duty.DJYY_PATH], "duty: DJYY 快照（本机住宅网络抓取）")]
+    # 状态文件必须跟着本体一起提交：fetch_djyy_ssr.py 两个都写，只提交本体
+    # 就等于每轮留一个脏文件在 main 上，下一句 pull 都要搬一次 autostash
+    # ——#41 那条永远重放不上的毒提交就是这么造出来的。
+    assert commits == [(duty.DJYY_PATHS, "duty: DJYY 快照（本机住宅网络抓取）")]
 
 
 def test_djyy_snapshot_fresh_is_skipped(tmp_path, monkeypatch):
@@ -230,7 +233,10 @@ def test_djyy_failed_fetch_is_rate_limited(tmp_path, monkeypatch):
     duty._maybe_djyy_snapshot()
 
     assert len(runs) == 1, "失败后 2h 内不应反复请求上游"
-    assert not commits, "没拿到新数据就不该提交"
+    # 抓不到新数据不能提交快照本体，但失败那一份**状态**要入库：
+    # health-check 判「快照通道是否双断」吃的就是它，而且它已经写在盘上了。
+    assert commits == [[duty.DJYY_STATUS_PATH]], commits
+    assert duty.DJYY_PATH not in commits[0], "抓取失败不该把旧快照当新数据提交"
 
 
 # ---------- 回测策略快照 + 服务端真值空快照（2026-11-08） ----------
