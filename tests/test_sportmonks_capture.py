@@ -94,3 +94,52 @@ def test_main_skips_without_token(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr("engine.sources.sportmonks.load_token", lambda: "")
     rc = cap.main(["--quiet"])
     assert rc == 0
+
+
+def test_capture_cooldown_skips_empty_and_unavailable_repeats(tmp_path, monkeypatch):
+    _seed(tmp_path, n=1)
+    monkeypatch.setattr(cap, "DAILY", tmp_path / "daily")
+    monkeypatch.setattr(cap, "OUT_DIR", tmp_path / "state" / "sportmonks")
+    fc = FakeClient(
+        pinnacle={"error": "pinnacle_bookmaker_not_found"},
+        one_time={"predictions": [], "xg": [], "lineups": [], "injuries": []},
+    )
+    day = "2026-10-12"
+
+    # 首次执行会拉取 1 次 pinnacle + 4 次 one_time
+    s1 = cap.capture_day(fc, day, now_epoch=1000.0)
+    assert s1["api_calls"] == 5
+    assert fc.pinnacle_calls == 1
+    assert len(fc.detail_calls) == 4
+
+    # 30 分钟后再次运行：在 4h 冷却期内，全部跳过，不重复发请求
+    s2 = cap.capture_day(fc, day, now_epoch=1000.0 + 1800.0)
+    assert s2["api_calls"] == 0
+    assert s2["skipped_cooldown"] == 5
+    assert fc.pinnacle_calls == 1
+    assert len(fc.detail_calls) == 4
+
+    # 超过 4h 冷却期：重新尝试拉取
+    s3 = cap.capture_day(fc, day, now_epoch=1000.0 + 4 * 3600 + 10.0)
+    assert s3["api_calls"] == 5
+    assert fc.pinnacle_calls == 2
+    assert len(fc.detail_calls) == 8
+
+
+def test_capture_skips_not_entitled_odds_for_day(tmp_path, monkeypatch):
+    _seed(tmp_path, n=1)
+    monkeypatch.setattr(cap, "DAILY", tmp_path / "daily")
+    monkeypatch.setattr(cap, "OUT_DIR", tmp_path / "state" / "sportmonks")
+    fc = FakeClient(
+        pinnacle={"error": "odds_not_entitled", "detail": "403"},
+        one_time={"predictions": [{"id": 1}], "xg": {"h": 1}, "lineups": [{"id": 1}], "injuries": [{"id": 1}]},
+    )
+    day = "2026-10-12"
+    cap.capture_day(fc, day, now_epoch=1000.0)
+    assert fc.pinnacle_calls == 1
+
+    # 同日即使过 10h 也不再重复请求无权益赔率端点
+    s2 = cap.capture_day(fc, day, now_epoch=1000.0 + 10 * 3600)
+    assert fc.pinnacle_calls == 1
+    assert s2["skipped_cooldown"] == 1
+    assert s2["skipped_done"] == 4

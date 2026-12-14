@@ -30,10 +30,21 @@ from engine.beijing_time import beijing_today  # noqa: E402
 
 DAILY = ROOT / "data" / "daily"
 OUT_DIR = ROOT / "data" / "state" / "sportmonks"
+DEFAULT_EMPTY_COOLDOWN_SEC = 4 * 3600
+DEFAULT_UNAVAILABLE_ODDS_COOLDOWN_SEC = 4 * 3600
 
 
 def _ts() -> str:
     return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+
+def _in_cooldown(last_epoch: int | float | None, now_epoch: float, cooldown_sec: float) -> bool:
+    if last_epoch is None or cooldown_sec <= 0:
+        return False
+    try:
+        return (now_epoch - float(last_epoch)) < cooldown_sec
+    except (TypeError, ValueError):
+        return False
 
 
 def _load_preds(day: str) -> list[dict]:
@@ -47,7 +58,14 @@ def _load_preds(day: str) -> list[dict]:
     return d.get("predictions", d) if isinstance(d, dict) else d
 
 
-def capture_day(client, day: str) -> dict:
+def capture_day(
+    client,
+    day: str,
+    *,
+    one_time_cooldown_sec: float = DEFAULT_EMPTY_COOLDOWN_SEC,
+    odds_cooldown_sec: float = DEFAULT_UNAVAILABLE_ODDS_COOLDOWN_SEC,
+    now_epoch: float | None = None,
+) -> dict:
     preds = _load_preds(day)
     targets = [(p.get("match_id"), p.get("_djyy_id"))
                for p in preds if p.get("_djyy_id")]
@@ -60,32 +78,50 @@ def capture_day(client, day: str) -> dict:
         except Exception:
             manifest = {}
 
+    cur_epoch = time.time() if now_epoch is None else float(now_epoch)
     ONE_TIME = ("predictions", "xg", "lineups", "injuries")
     stats = {"fixtures": len(targets), "odds_appends": 0, "one_time": 0,
-             "skipped_done": 0, "errors": 0, "unavailable": 0}
+             "skipped_done": 0, "skipped_cooldown": 0, "api_calls": 0,
+             "errors": 0, "unavailable": 0}
 
     for match_id, fid in targets:
         fid = int(fid)
         m = manifest.setdefault(str(fid), {"match_id": match_id})
         one = m.setdefault("one_time", {})
+        one_checked = m.setdefault("one_time_checked", {})
+        fixture_called = False
 
-        # 赔率：每次运行追加（价格序列）
-        try:
-            pin = client.pinnacle_1x2(fid)
-        except Exception as e:
-            pin = {"error": f"{type(e).__name__}: {e}"}
-        if isinstance(pin, dict) and pin.get("error"):
-            if "not_entitled" in str(pin.get("error")) or "not_found" in str(pin.get("error")):
-                stats["unavailable"] += 1
-                m["odds_status"] = pin["error"]
+        # 赔率：每次运行追加（价格序列）；无权益直接当日跳过，未挂盘口进入冷却
+        odds_status = str(m.get("odds_status") or "")
+        skip_odds = (
+            odds_status == "odds_not_entitled"
+            or (
+                odds_status == "pinnacle_bookmaker_not_found"
+                and _in_cooldown(m.get("odds_checked_at"), cur_epoch, odds_cooldown_sec)
+            )
+        )
+        if skip_odds:
+            stats["skipped_cooldown"] += 1
         else:
-            row = {"ts": _ts(), "pinnacle_1x2": pin}
-            with open(OUT_DIR / f"{day}_{fid}_odds.jsonl", "a", encoding="utf-8") as f:
-                f.write(json.dumps(row, ensure_ascii=False) + "\n")
-            stats["odds_appends"] += 1
-            m["odds_status"] = "ok"
+            fixture_called = True
+            stats["api_calls"] += 1
+            m["odds_checked_at"] = int(cur_epoch)
+            try:
+                pin = client.pinnacle_1x2(fid)
+            except Exception as e:
+                pin = {"error": f"{type(e).__name__}: {e}"}
+            if isinstance(pin, dict) and pin.get("error"):
+                if "not_entitled" in str(pin.get("error")) or "not_found" in str(pin.get("error")):
+                    stats["unavailable"] += 1
+                    m["odds_status"] = pin["error"]
+            else:
+                row = {"ts": _ts(), "pinnacle_1x2": pin}
+                with open(OUT_DIR / f"{day}_{fid}_odds.jsonl", "a", encoding="utf-8") as f:
+                    f.write(json.dumps(row, ensure_ascii=False) + "\n")
+                stats["odds_appends"] += 1
+                m["odds_status"] = "ok"
 
-        # 一次性数据：成功后不再拉；空/失败次日重试
+        # 一次性数据：成功后不再拉；空/无权益进入冷却避免每轮重打 138s
         details_path = OUT_DIR / f"{day}_{fid}_details.json"
         details = {}
         if details_path.exists():
@@ -93,15 +129,22 @@ def capture_day(client, day: str) -> dict:
                 details = json.loads(details_path.read_text(encoding="utf-8"))
             except Exception:
                 details = {}
+        details_changed = False
         for key in ONE_TIME:
             if one.get(key):
                 stats["skipped_done"] += 1
                 continue
+            if _in_cooldown(one_checked.get(key), cur_epoch, one_time_cooldown_sec):
+                stats["skipped_cooldown"] += 1
+                continue
+            fixture_called = True
+            stats["api_calls"] += 1
             try:
                 getter = getattr(client, key)
                 data = getter(fid)
             except Exception as e:
                 data = {"_error": f"{type(e).__name__}: {e}"}
+            one_checked[key] = int(cur_epoch)
             if data is None:
                 continue
             if isinstance(data, dict) and data.get("_status"):
@@ -109,25 +152,30 @@ def capture_day(client, day: str) -> dict:
                 stats["unavailable"] += 1
                 continue
             if isinstance(data, dict) and data.get("_error"):
-                continue                      # 瞬时错误，下次重试
+                stats["errors"] += 1
+                continue                      # 瞬时错误，冷却后重试
             if isinstance(data, list) and not data:
-                continue                      # 空数据（如阵容未出），下次重试
+                continue                      # 空数据（如阵容未出），冷却后重试
             details[key] = {"fetched_at": _ts(), "data": data}
             one[key] = True
+            details_changed = True
             stats["one_time"] += 1
-        details_path.write_text(json.dumps(details, ensure_ascii=False, indent=1),
-                                encoding="utf-8")
-        m["updated_at"] = _ts()
+        if details_changed:
+            details_path.write_text(json.dumps(details, ensure_ascii=False, indent=1),
+                                    encoding="utf-8")
+        if fixture_called:
+            m["updated_at"] = _ts()
+            time.sleep(0.2)   # 端点间微间隔，叠加客户端自身限流
 
-        time.sleep(0.2)   # 端点间微间隔，叠加客户端自身限流
-
-    mf_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=1),
-                       encoding="utf-8")
     summary_path = OUT_DIR / f"{day}_summary.json"
-    summary = {"generated_at": _ts(), **stats}
-    summary_path.write_text(json.dumps(summary, ensure_ascii=False, indent=1),
-                            encoding="utf-8")
-    return summary
+    if stats["api_calls"] > 0 or not mf_path.exists() or not summary_path.exists():
+        mf_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=1),
+                           encoding="utf-8")
+        summary = {"generated_at": _ts(), **stats}
+        summary_path.write_text(json.dumps(summary, ensure_ascii=False, indent=1),
+                                encoding="utf-8")
+        return summary
+    return {"generated_at": _ts(), **stats}
 
 
 def main(argv: list[str] | None = None) -> int:

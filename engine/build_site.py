@@ -4,6 +4,7 @@ from __future__ import annotations
 展示: 预测概率/赔率对比/价值检测/xG/置信度/冷门风险/三票方案/熔断状态/决策链完整性
 交互式: 点击展开比赛详情, 多Tab分析面板, 响应式布局
 """
+import hashlib
 import os
 import json
 import sys
@@ -100,13 +101,142 @@ def _site_build_stamp() -> str:
     return f"v{now_str} ({sha})" if sha else f"v{now_str}"
 
 
-def build_site(recent_days: int | None = 7, force_all: bool = False):
+_VOLATILE_JSON_KEYS = frozenset({
+    "generated_at",
+    "built_at",
+    "checked_at",
+    "audited_at",
+    "snapshot_updated_at",
+    "at",
+    "at_epoch",
+})
+
+_BUILD_SITE_STATE_OUTPUTS = frozenset({
+    "ev_report.json",
+    "score_prior.json",
+    "handicap_report.json",
+    "plays_report.json",
+    "league_report.json",
+    "parlay_report.json",
+    "parlay_settle.json",
+    "accuracy_trend.json",
+})
+
+
+def _canonicalize_digest_json(obj, rel_path: str = ""):
+    if isinstance(obj, dict):
+        is_review = rel_path.endswith("/review.json") or rel_path == "review.json"
+        has_gen = "generated_at" in obj
+        out = {}
+        for k in sorted(obj.keys()):
+            if k in _VOLATILE_JSON_KEYS:
+                continue
+            if is_review and has_gen and k == "sha256":
+                continue
+            out[k] = _canonicalize_digest_json(obj[k], rel_path)
+        return out
+    if isinstance(obj, list):
+        return [_canonicalize_digest_json(item, rel_path) for item in obj]
+    return obj
+
+
+def _hash_path_into(h, path: Path, rel_path: str, strip_json_volatile: bool = False) -> None:
+    h.update(rel_path.encode("utf-8"))
+    h.update(b"\x00")
+    raw = path.read_bytes()
+    if strip_json_volatile and path.suffix == ".json":
+        try:
+            parsed = json.loads(raw.decode("utf-8"))
+            canon = _canonicalize_digest_json(parsed, rel_path)
+            h.update(json.dumps(canon, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
+            h.update(b"\x00")
+            return
+        except Exception:
+            pass
+    h.update(raw)
+    h.update(b"\x00")
+
+
+def _site_inputs_digest(root: Path, cur_tpl_hash: str) -> str:
+    """计算影响静态站点输出全部输入的确定性摘要（排除纯时间戳字段）。"""
+    h = hashlib.sha256()
+    h.update(f"tpl:{cur_tpl_hash}\x00".encode("utf-8"))
+
+    for fixed_rel in ("engine/build_site.py", "docs/EXPERIMENTS.md"):
+        p = root / fixed_rel
+        if p.is_file():
+            _hash_path_into(h, p, fixed_rel, strip_json_volatile=False)
+
+    cfg_dir = root / "config"
+    if cfg_dir.is_dir():
+        for p in sorted(cfg_dir.glob("*.json")):
+            if p.is_file():
+                _hash_path_into(h, p, p.relative_to(root).as_posix(), strip_json_volatile=True)
+
+    for data_rel in (
+        "data/league_matrix.json",
+        "data/djyy_matches.json",
+        "data/djyy_status.json",
+        "data/djyy_snapshot_status.json",
+    ):
+        p = root / data_rel
+        if p.is_file():
+            _hash_path_into(h, p, data_rel, strip_json_volatile=True)
+
+    daily_dir = root / "data" / "daily"
+    if daily_dir.is_dir():
+        for d in sorted(p for p in daily_dir.iterdir() if p.is_dir()):
+            for f in sorted(p for p in d.glob("*.json") if p.is_file()):
+                _hash_path_into(h, f, f.relative_to(root).as_posix(), strip_json_volatile=True)
+
+    state_dir = root / "data" / "state"
+    if state_dir.is_dir():
+        for f in sorted(p for p in state_dir.iterdir() if p.is_file()):
+            if f.suffix not in (".json", ".jsonl"):
+                continue
+            if f.name in _BUILD_SITE_STATE_OUTPUTS:
+                continue
+            _hash_path_into(h, f, f.relative_to(root).as_posix(), strip_json_volatile=(f.suffix == ".json"))
+        site_odds_dir = state_dir / "njstats" / "site_odds"
+        if site_odds_dir.is_dir():
+            for f in sorted(p for p in site_odds_dir.glob("*.json") if p.is_file()):
+                _hash_path_into(h, f, f.relative_to(root).as_posix(), strip_json_volatile=True)
+
+    return h.hexdigest()[:32]
+
+
+def _can_skip_unchanged_site(web_dir: Path, prev_status: dict, cur_tpl_hash: str, cur_inputs_digest: str) -> bool:
+    if not prev_status:
+        return False
+    if prev_status.get("template_hash") != cur_tpl_hash:
+        return False
+    if prev_status.get("inputs_digest") != cur_inputs_digest:
+        return False
+    if not (web_dir / "index.html").is_file() or not (web_dir / "track-record.html").is_file():
+        return False
+    assets = prev_status.get("assets")
+    if not isinstance(assets, dict) or not assets:
+        return False
+    for rel in assets.values():
+        if not isinstance(rel, str) or not (web_dir / rel).is_file():
+            return False
+    return True
+
+
+def build_site(recent_days: int | None = 7, force_all: bool = False, skip_if_unchanged: bool = False):
     """生成静态 HTML 报告（多日期 · 支持外置哈希资产与近 N 天增量构建）"""
     web_dir = ROOT / "web"
-    web_dir.mkdir(parents=True, exist_ok=True)
-    asset_paths = write_site_assets(web_dir)
     cur_tpl_hash = template_fingerprint()
     prev_status = _load_json(web_dir / "report-status.json", {})
+    cur_inputs_digest = _site_inputs_digest(ROOT, cur_tpl_hash)
+    if skip_if_unchanged and not force_all and _can_skip_unchanged_site(
+        web_dir, prev_status, cur_tpl_hash, cur_inputs_digest
+    ):
+        print("[build_site] ⏭ 输入与模板均无变化，跳过静态站点与状态报告重建")
+        return {"skipped": True, "inputs_digest": cur_inputs_digest}
+
+    web_dir.mkdir(parents=True, exist_ok=True)
+    asset_paths = write_site_assets(web_dir)
     tpl_changed = (prev_status.get("template_hash") != cur_tpl_hash)
     rebuild_all = bool(force_all or tpl_changed or recent_days is None)
 
@@ -229,6 +359,7 @@ def build_site(recent_days: int | None = 7, force_all: bool = False):
         "prediction_count": len(_load_json(daily_root / all_dates[0] / "predictions.json", [])) if all_dates else 0,
         "available_dates": all_dates,
         "template_hash": cur_tpl_hash,
+        "inputs_digest": cur_inputs_digest,
         "assets": asset_paths,
         "rebuilt_pages": rebuilt_count,
         "skipped_pages": skipped_count,
@@ -4536,5 +4667,10 @@ if __name__ == "__main__":
     _ap = argparse.ArgumentParser(description="生成竞彩足球分析静态站点")
     _ap.add_argument("--recent-days", type=int, default=7, help="增量模式重刷最近 N 天（默认 7）")
     _ap.add_argument("--full", action="store_true", help="强制全量重刷全部历史日期页面")
+    _ap.add_argument("--skip-if-unchanged", action="store_true", help="输入与模板摘要未变时跳过重建（防空转）")
     _args = _ap.parse_args()
-    build_site(recent_days=None if _args.full else _args.recent_days, force_all=_args.full)
+    build_site(
+        recent_days=None if _args.full else _args.recent_days,
+        force_all=_args.full,
+        skip_if_unchanged=_args.skip_if_unchanged,
+    )

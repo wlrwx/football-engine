@@ -1,8 +1,17 @@
 # PROJECT.md — football-engine（竞彩足球概率引擎）
 
 > [!IMPORTANT] 交接卡（收工必更新；冷启动只读这块）
-> 状态: doing　更新: 2026-12-08（波胆 `evaluate_crs` 补齐完整 `11×11` 后验矩阵接线 + 更正 E14 登记口径与盈利边界）
-> 本轮(12-08, fix/crs-posterior-and-e14-audit):
+> 状态: doing　更新: 2026-12-14（云端防空转优化 + `launchd` 值守迁移至 Cindy `neohorse-1.5-flash-preview`）
+> 本轮(12-14, feat/anti-idle-cloud-and-cindy-duty):
+>   ① 云端防空转与额度/耗材减负：
+>      - `engine/build_site.py` 新增 `--skip-if-unchanged` 与 `_site_inputs_digest()`（剔除纯时间戳与 `review.json` 自校验噪声后校验摘要），
+>        配合 `scripts/revert_timestamp_only_diffs.py` 回退纯时间戳差异（`data/djyy_snapshot_status.json` 保留 20h 心跳防 `health-check` 误报），
+>        并在 `.github/workflows/daily-forecast.yml` 按 `web/` 实际变更门控 `Deploy to GitHub Pages` + 改用峰谷分频（`:15` 全天 + 17:45~00:45 BJT `:45`，32 次/天）。
+>      - `scripts/sportmonks_capture.py` 增加 4h 冷却跳过空 `one_time` 与 `pinnacle_bookmaker_not_found`、同日跳过 `odds_not_entitled`；
+>        `.github/workflows/ci-sync.yml` 改为 `47 */2 * * *` 并把 `actions/cache@v4` key 从 `fdc-${{ github.run_id }}` 改为北京时间日键，消除每次运行 26MB+ 重复上传。
+>   ② 本机值守迁移 Cindy：停用 `launchd com.football.duty`，迁入 Cindy 定时任务「竞彩预测挑战值守（每小时 :05/:35）」，
+>      模型 `neohorse-1.5-flash-preview`，通过 `scripts/schedule-checks/football-engine-duty.mjs` 确定性跑 `njstats_duty.py`，常态零 token 跳过、异常/新增红线再唤醒模型。
+> 下一步: 继续 E8/E13/E14 前瞻积累与夜间值守运行；观察减频后 `daily-forecast`/`ci-sync`/`Deploy to GitHub Pages` 耗时与提交噪音下降情况。
 >   ① 波胆 EV 接上完整 `11×11` 后验比分矩阵（`engine/strategy/multi_play_ev.py:226`、`engine/main.py:970`）：
 >      - `posterior_xg` 补入 `rho`；`evaluate_crs()` 优先通过 `build_dc_matrix(lh, la, rho)` 取完整 `11×11` 联合概率
 >        （严禁截断重归一化、不再套扭曲的 `calibrate_score_probs`），无 `posterior_xg` 时才回退旧 `top_scores`。

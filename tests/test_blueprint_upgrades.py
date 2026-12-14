@@ -246,6 +246,35 @@ def test_site_v2_svg_visuals_workbench_and_incremental_build(tmp_path, monkeypat
     st = json.loads((web_dir / "report-status.json").read_text(encoding="utf-8"))
     assert st["rebuilt_pages"] == 1
     assert st["skipped_pages"] == 2
+    assert st["inputs_digest"]
+
+    # 防空转跳过：输入与模板未变时完全跳过重写，不刷新 generated_at
+    prev_gen_at = st["generated_at"]
+    res_skip = bs.build_site(recent_days=1, force_all=False, skip_if_unchanged=True)
+    assert isinstance(res_skip, dict) and res_skip.get("skipped") is True
+    st_after_skip = json.loads((web_dir / "report-status.json").read_text(encoding="utf-8"))
+    assert st_after_skip["generated_at"] == prev_gen_at
+
+    # 仅改 review.json 的 generated_at + sha256（无实质内容变化）依然判定可跳过
+    (tmp_path / "data" / "daily" / "2026-12-01" / "review.json").write_text(
+        json.dumps({"total_pnl": 10.0, "generated_at": "2026-12-01T00:00:00", "sha256": "aaa"}, ensure_ascii=False),
+        encoding="utf-8",
+    )
+    res_first_rev = bs.build_site(recent_days=1, force_all=False, skip_if_unchanged=True)
+    assert res_first_rev is None  # review.json 新增，触发构建
+    (tmp_path / "data" / "daily" / "2026-12-01" / "review.json").write_text(
+        json.dumps({"total_pnl": 10.0, "generated_at": "2026-12-01T01:00:00", "sha256": "bbb"}, ensure_ascii=False),
+        encoding="utf-8",
+    )
+    res_volatile = bs.build_site(recent_days=1, force_all=False, skip_if_unchanged=True)
+    assert isinstance(res_volatile, dict) and res_volatile.get("skipped") is True
+
+    # 实质数据变更：predictions.json 变化后必须打破缓存并重建
+    (tmp_path / "data" / "daily" / "2026-12-01" / "predictions.json").write_text(
+        json.dumps([{**pred, "confidence": 0.99}], ensure_ascii=False), encoding="utf-8"
+    )
+    res_rebuild = bs.build_site(recent_days=1, force_all=False, skip_if_unchanged=True)
+    assert res_rebuild is None
 
 
 def test_phase3_sina_reference_cross_market_and_pinnacle_snapshot():
