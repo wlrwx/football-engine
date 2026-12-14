@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-12-14T02:32:46",
+  "generated_at": "2026-12-15T05:45:01",
   "summary": {
-    "total": 11,
-    "critical": 0,
+    "total": 10,
+    "critical": 1,
     "healed": 0
   },
   "findings": [
@@ -33,32 +33,24 @@
     {
       "id": "data/results",
       "layer": "data",
-      "severity": "ok",
-      "detail": "昨日赛果文件在",
-      "healable": false,
+      "severity": "warn",
+      "detail": "昨日(2026-12-14)缺 results_sina.json（补抓失败）",
+      "healable": true,
       "healed": false
     },
     {
       "id": "data/yesterday",
       "layer": "data",
-      "severity": "ok",
-      "detail": "昨日(2026-12-13)已结算",
-      "healable": false,
+      "severity": "critical",
+      "detail": "昨日(2026-12-14) 6 场有赛果但账本未结算（补结算失败，需人工检查）",
+      "healable": true,
       "healed": false
     },
     {
       "id": "source/djyy",
       "layer": "source",
       "severity": "ok",
-      "detail": "DJYY 存活率 2026-12-13:80%、2026-12-12:65%",
-      "healable": false,
-      "healed": false
-    },
-    {
-      "id": "model/draw",
-      "layer": "model",
-      "severity": "ok",
-      "detail": "平局均值 22.8% 在先验带内",
+      "detail": "DJYY 存活率 2026-12-13:80%",
       "healable": false,
       "healed": false
     },
@@ -66,7 +58,7 @@
       "id": "model/weights",
       "layer": "model",
       "severity": "warn",
-      "detail": "融合名义权重和 1825.000 ≠ 1（优化器输出畸变）",
+      "detail": "融合名义权重和 1853.000 ≠ 1（优化器输出畸变）",
       "healable": false,
       "healed": false
     },
