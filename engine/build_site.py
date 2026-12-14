@@ -18,6 +18,8 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from engine.beijing_time import beijing_now, beijing_today
+from engine.review.hit_layers import draw_zone_hint, load_draw_zone_ctx, render_hit_layers_html
+from engine.review.parlay_stats import render_parlay_robustness_html, robust_parlay_stats
 from engine.site import (
     DAILY_STYLES_CSS,
     THEME_TOKENS_CSS,
@@ -599,7 +601,7 @@ def _score_and_signal_section(ledger: list, ref_date: str) -> str:
         return sum(1 for r in _recent if cond(r)) / _rn if _rn else 0
 
     _parts = [f'''
-  <div class="section-title" style="margin-top:8px">比分命中率（全量 {_n} 场 · 近7天 {_rn} 场）</div>
+  <div class="section-title" style="margin-top:8px">比分命中率（全量 {_n} 场 · 近7天 {_rn} 场）<span class="st-note">top1=精确比分；top8 仅表示实际比分落在候选池内，不等于"押中"</span></div>
   <div style="overflow-x:auto">
     <table class="edge-table">
       <tr><th>推荐档</th><th>全量命中</th><th>全量命中率</th><th>近7天命中</th><th>近7天命中率</th><th>说明</th></tr>
@@ -829,6 +831,7 @@ def _render_track_record(state_dir: Path, web_dir: Path, asset_paths: dict[str, 
         </div>"""
 
     _parlay_html = ""
+    _parlay_robust_html = ""
     if ps:
         _pl = ps.get("parlay") or {}
         _sp = ps.get("score_parlay") or {}
@@ -849,6 +852,13 @@ def _render_track_record(state_dir: Path, web_dir: Path, asset_paths: dict[str, 
                 _note_parts.append(
                     f"比分串 {_sp['n_tickets']}张/已结算{_sp.get('n_settled', 0)} · ROI {_sp_roi_txt}"
                 )
+            try:
+                _parlay_robust_html = render_parlay_robustness_html(
+                    robust_parlay_stats(((ps.get("tickets") or {}).get("parlay") or []))
+                )
+            except Exception as _e:
+                print(f"[build_site] ⚠ 串关稳健性统计跳过: {_e}")
+                _parlay_robust_html = ""
             _settle_note = "历史真实出票（非回测）：" + "；".join(_note_parts) + "。2026-08-13 起比分串改为仅官方赔率正 EV 出票。"
             _parlay_html = f'''
   <div class="section-title">串关 / 波胆真实复盘（历史累计 · 非回测）</div>
@@ -856,7 +866,8 @@ def _render_track_record(state_dir: Path, web_dir: Path, asset_paths: dict[str, 
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px">
     {_cards}
   </div>
-  {_verdict_html}'''
+  {_verdict_html}
+  {_parlay_robust_html}'''
 
     # 校准可靠性（2026-08-16 新增；2026-12-01 升级为表格 + 内联 SVG 可靠性校准曲线）
     _rel_html = ""
@@ -953,6 +964,19 @@ def _render_track_record(state_dir: Path, web_dir: Path, asset_paths: dict[str, 
         _ref_date = str(_dr[-1])
 
     _evo_html = _evo_dashboard(state_dir=state_dir)
+    try:
+        _hit_layers_html = render_hit_layers_html(ledger, _ref_date)
+    except Exception as _e:
+        print(f"[build_site] ⚠ 命中率分层跳过: {_e}")
+        _hit_layers_html = ""
+    if _evo_html:
+        _evo_html = (
+            '<details class="deep-fold"><summary>'
+            '<span class="deep-fold-title">🧬 进化诊断（校准层/LGBM/升级效果）</span>'
+            '<span class="deep-fold-meta">截至当前四项均未改变线上预测 · 仅作诊断</span>'
+            '<span class="deep-fold-hint">点击展开 ▾</span></summary>'
+            f'<div class="deep-fold-body">{_evo_html}</div></details>'
+        )
     _trend_html = _accuracy_trend_section(at)
     if not _trend_html and day_rows:
         _trend_html = f'''
@@ -1045,6 +1069,7 @@ def _render_track_record(state_dir: Path, web_dir: Path, asset_paths: dict[str, 
   </div>
 
   <div class="page-tab-panel active" id="tr-overview">
+    {_hit_layers_html}
     {_evo_html}
     {_tr_charts_block}
     <div class="two-col" style="margin-top:14px">
@@ -2546,6 +2571,16 @@ def _match_card(p, value_matches, idx, results_map=None):
             _top3_scores.append(f"{item[0]}-{item[1]}")
     brief_scores_html = f'<span class="pred-score">{" / ".join(_top3_scores)}</span>' if _top3_scores else ""
     brief_hcap_html = _brief_handicap(p)
+    dz_pill_html = ""
+    try:
+        _dz = draw_zone_hint(p, load_draw_zone_ctx(ROOT / "data" / "state" / "review_ledger.jsonl"))
+        if _dz and _dz["zone"]:
+            dz_pill_html = (
+                f'<span class="risk-pill" style="opacity:.85" title="{_esc(_dz["text"], quote=True)}">'
+                f'平局高发区 · 双选 {_dz["double"]}</span>'
+            )
+    except Exception:
+        dz_pill_html = ""
 
     model_tab = _tab_model(p, uid)
     odds_tab = _tab_odds(p, uid)
@@ -2675,7 +2710,7 @@ def _match_card(p, value_matches, idx, results_map=None):
 
       <div class="m-pick">
         <div class="m-pick-top">{_pred_pick(p)}{settled_badge or status_badge_html}{play_ev_html}</div>
-        <div class="m-pick-sub">{brief_scores_html}{brief_hcap_html}{risk_pill_html}</div>
+        <div class="m-pick-sub">{brief_scores_html}{brief_hcap_html}{risk_pill_html}{dz_pill_html}</div>
         <div class="m-pick-sub provenance-inline" title="原始模型是独立统计判断；市场由赔率去水得到；最终是两者按实际权重融合">{provenance_inline}</div>
       </div>
 
@@ -3592,6 +3627,15 @@ def _parlay_section(ticket, predictions, st_index=None):
             f"<tr><td>≥{float(k):.2f}</td><td>{v*100:.0f}%</td></tr>"
             for k, v in sorted(table.items(), key=lambda kv: float(kv[0]))
         )
+        try:
+            _ks = sorted(table.items(), key=lambda kv: float(kv[0]))
+            _tk, _tv = _ks[-1]
+            _cal_top_note = (
+                f"账本实测：模型概率 ≥{float(_tk):.2f} 的腿实际命中 {_tv*100:.0f}%"
+                f"（数据驱动，随账本自动更新）。"
+            )
+        except Exception:
+            _cal_top_note = ""
         cal_html = f"""
   <details style="margin-top:8px;font-size:.75rem;color:var(--text-secondary)">
     <summary>串关为什么难赚钱？账本校准表（{n} 场，整体命中 {overall*100:.0f}%）</summary>
@@ -3600,9 +3644,8 @@ def _parlay_section(ticket, predictions, st_index=None):
       {rows}
       <tr><td style="padding:2px 8px">整体</td><td style="padding:2px 8px;text-align:center">{overall*100:.0f}%</td></tr>
     </table>
-    <div style="margin-top:4px">串关 = 各腿命中率连乘 × 赔率连乘，天然吃双重抽水。模型概率系统性高估
-    （0.70+ 段实际仅 50% 命中）；市场腿实际命中率也低于赔率隐含 → 绝大多数串票期望为负，
-    标 🎯 娱乐串的小注参与即可，⭐ 正EV串才值得重注。</div>
+    <div style="margin-top:4px">串关 = 各腿命中率连乘 × 赔率连乘，天然吃双重抽水。{_cal_top_note}
+    绝大多数串票期望为负，标 🎯 娱乐串的小注参与即可，⭐ 正EV串才值得重注。</div>
   </details>"""
 
     if not parlay:

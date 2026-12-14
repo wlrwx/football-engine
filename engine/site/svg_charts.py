@@ -366,8 +366,8 @@ def render_reliability_curve_svg(reports: dict[str, Any]) -> str:
         pts = []
         circles = ""
         for b in valid_bins:
-            mp = float(getattr(b, "mean_pred", 0.0))
-            ob = float(getattr(b, "observed_freq", 0.0))
+            mp = float(getattr(b, "bin_center", getattr(b, "mean_pred", 0.0)))
+            ob = float(getattr(b, "empirical_freq", getattr(b, "observed_freq", 0.0)))
             cnt = int(getattr(b, "count", 0))
             x, y = _xy(mp, ob)
             pts.append(f"{x:.1f},{y:.1f}")
