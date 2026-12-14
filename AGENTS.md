@@ -47,15 +47,11 @@
 
 ## 调度现状（2026-10-22 重排）
 
-- launchd `com.football.duty` 每小时 :05/:35 **直接**跑
-  `./.venv/bin/python3 scripts/njstats_duty.py`。
-  `harness/run_duty.sh` 壳脚本已退役（DeepSeek 值守 agent 因 key 从未存在而全程降级，是死代码），
-  它里面那把 `mkdir` 并发锁已搬进脚本本身：`~/.football-engine/duty.lock`（固定路径，
-  不随 TMPDIR 变——三个入口的 TMPDIR 不一定相同，路径不一致就等于各锁各的）。
-  **别再回到"只有壳脚本有锁"的状态**：现在 launchd 与 Qoder 自动化会撞车，撞车是常态。
-- Qoder 自动化两个：「竞彩值守 巡检」每日 4 次（补跑 duty + 查日志空缺/快照入库/配额）、
-  「E8 前瞻实验每日对账」每日 22:40。每小时的确定性**留在 launchd**
-  （站方 session 约 60 分钟空闲即死，不适合交给 LLM 一天跑 48 次只为执行一个脚本）。
+- **调度现状（2026-12-14 重排）**：Qoder 自动化已停用，原 `launchd com.football.duty`（每小时 :05/:35 跑 `./.venv/bin/python3 scripts/njstats_duty.py`）
+  也已迁入 **Cindy.app** 定时任务「竞彩预测挑战值守（每小时 :05/:35）」，模型 `neohorse-1.5-flash-preview`。
+  前置钩子 `scripts/schedule-checks/football-engine-duty.mjs` 会在每轮确定性执行 `scripts/njstats_duty.py`（脚本内置并发锁 `~/.football-engine/duty.lock`）：
+  退出码 `0` 且无新增红线时返回 `CINDY_PRECHECK_OK`（exit `2`）零 token 跳过；仅当脚本异常、`rc=20` 需重登（12h 节流）或出现新红线时才唤醒模型分诊。
+- **其余 Cindy 自动化**：CI/PR 修复（`10,40 * * * *`）、每日探索（`15 * * * *`）、每日运维分诊（`22:40`）同样统一运行在 `neohorse-1.5-flash-preview` + 前置防空转钩子上，另有每日 `04:30` 历史清理脚本。
 - 原「两台机器分工」表（主线 Mac `~/Downloads/football-engine` + Mac Air 7×24 挂机）
   已随机器迁移失效：本机路径不是那个，且 2026-10-19 起 Air 的本地 cron 被清过。
   **Air 现在是否还在跑、跑什么，待用户确认后再补回本文件，不要凭记忆写。**

@@ -64,22 +64,16 @@ PROJECT.md 记的「下一步② duty 与 launchd 并发无锁」就是这个。
 | `⚠ 取不到服务端已预测列表` | msgId=11 拿不到 | 本轮退回纯本地 state 去重，重复投注风险升高，看一眼 JWT |
 | 整小时日志空缺 | 机器合盖/未运行 | 站点赔率快照靠这个频率攒样本，漏轮=漏样本；如实报告 |
 
-## 五、调度表现状（2026-10-22）
+## 五、调度表现状（2026-12-14 迁入 Cindy）
 
 | 入口 | 频率 | 干什么 |
 |---|---|---|
-| launchd `com.football.duty` | 每小时 :05/:35 | 直接 `./.venv/bin/python3 scripts/njstats_duty.py`（确定性，不走 LLM） |
-| Qoder 自动化「竞彩值守 巡检（每日 4 次）」 | 03/09/15/21 点 :35 | 补跑一轮 + 按小时统计日志空缺 + 查快照入库 + 查配额 |
-| Qoder 自动化「E8 前瞻实验每日对账」 | 每日 22:40 | 样本量、命中率 vs 打平线、服务端/本地账目对账 |
-| GitHub Actions | 见各 workflow | 预测/结算/采集/体检/Pages（daily-forecast 实际只跑 12/48 次，平台限流） |
+| Cindy「竞彩预测挑战值守」(`neohorse-1.5-flash-preview`) | 每小时 :05/:35 | 前置钩子 `scripts/schedule-checks/football-engine-duty.mjs` 直接跑 `njstats_duty.py`，常态零 token 跳过，异常/新红线再唤醒模型 |
+| Cindy「竞彩运维分诊（每日一次·只读摘要）」(`neohorse-1.5-flash-preview`) | 每日 22:40 | `ops_digest` 汇总、E8 前瞻样本与挑战对账摘要 |
+| Cindy「故障/CI 自动修复」/「每日探索」(`neohorse-1.5-flash-preview`) | `:10/:40` / `:15` | 先过 `scripts/schedule-checks/*.mjs` 防空转钩子，仅在有待办时唤醒模型 |
+| GitHub Actions | 见各 workflow | `daily-forecast` 峰谷分频（32 次/天 + 内容摘要防空转） / `ci-sync`（2h 一轮 + daily cache） / `challenge` / `health-check` |
 
-每小时的确定性为什么留在 launchd：站方 session 约 60 分钟空闲即死，
-降到每天几次就要人工重新播种登录；而让 LLM 一天跑 48 次只为执行一个脚本也不划算。
-代价是**本机合盖就漏轮**（2026-10-21 实测 20:00/21:00 两个整点零日志）——
-漏的是赔率快照样本，不是资金，可接受但要如实报出。
-
-`launchctl unload ~/Library/LaunchAgents/com.football.duty.plist` 停本机值守；
-Qoder 侧在 Automations 里 disable 对应任务。两边都停 = JWT 20h 后死，需人工 `./fe-agent seed`。
+停用/重连说明：本机已卸载原 `launchd com.football.duty`（避免与 Cindy 双跑抢锁）；如需临时停掉值守，可在 Cindy 中暂停对应定时任务。停掉 = JWT 20h 后过期，需人工 `./fe-agent seed`。
 
 ## 六、凭据与文件位置
 

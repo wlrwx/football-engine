@@ -7,7 +7,7 @@
 name: Sync & Research
 on:
   schedule:
-    - cron: '47 * * * *'    # 每小时第47分，避开 daily-forecast(:15/:45)
+    - cron: '47 */2 * * *'    # 每两小时第47分，避开 daily-forecast(:15/:45) 并减半空转
   workflow_dispatch:
 permissions:
   contents: write
@@ -34,13 +34,16 @@ jobs:
         run: python scripts/sportmonks_capture.py --date "$(TZ=Asia/Shanghai date +%F)" --quiet || true
       - name: NJStats（试用 2026-10-15 已到期，收割完结，步骤休眠）
         run: echo "njstats trial expired; archive 150/150 done"
+      - name: 计算 fdc 缓存日键
+        id: fdc_day
+        run: echo "day=$(TZ=Asia/Shanghai date +%F)" >> "$GITHUB_OUTPUT"
       - name: 恢复 fdc 缓存
         # 原始 CSV 与解析表都不再入库（见 .gitignore），用 Actions 缓存在本机之间传递，
-        # 避免每小时重复下载 43 个 CSV；缓存丢失时下面的 date 门控会自动补抓。
+        # 避免重复下载 43 个 CSV；按北京时间天分片复用，每日仅首次上传一次缓存。
         uses: actions/cache@v4
         with:
           path: data/state/fdc
-          key: fdc-${{ github.run_id }}
+          key: fdc-${{ steps.fdc_day.outputs.day }}
           restore-keys: |
             fdc-
       - name: 每日任务（fdc 历史刷新/AUT 纸面跟踪；date 门控）
@@ -81,6 +84,8 @@ jobs:
         run: |
           python -m engine.review.clv --quiet || true
           python -m engine.doctor --check --no-net --quiet || true
+      - name: 回退纯时间戳噪音
+        run: python scripts/revert_timestamp_only_diffs.py
       - name: 提交回仓库
         env:
           GH_TOKEN: ${{ github.token }}

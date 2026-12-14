@@ -2,8 +2,9 @@ name: Daily Forecast
 
 on:
   schedule:
-    # 每30分钟，每次跑都顺便结算昨天（幂等，已结算过会跳过）
-    - cron: '15,45 * * * *'
+    # 峰谷分频：全天每小时 :15 + 北京 17:45~00:45 赛事高峰加跑 :45（32 次/天，减免夜间空转）
+    - cron: '15 * * * *'
+    - cron: '45 9-16 * * *'
   workflow_dispatch:
     inputs:
       date:
@@ -209,8 +210,20 @@ jobs:
           python scripts/fetch_news.py --date "$DATE" \
             || echo "::warning::新闻采集失败（不影响预测/结算）"
 
-      - name: Build site
-        run: python engine/build_site.py
+      - name: Revert timestamp-only noise & build site
+        run: |
+          python scripts/revert_timestamp_only_diffs.py
+          python engine/build_site.py --skip-if-unchanged
+          python scripts/revert_timestamp_only_diffs.py
+
+      - name: Check web changes
+        id: check_web
+        run: |
+          if [ -n "$(git status --porcelain -- web/)" ]; then
+            echo "web_changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "web_changed=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Commit data
         run: |
@@ -292,6 +305,7 @@ jobs:
           fi
 
       - name: Deploy to GitHub Pages
+        if: steps.check_web.outputs.web_changed == 'true' || github.event_name == 'workflow_dispatch'
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
