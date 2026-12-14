@@ -18,7 +18,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from engine.beijing_time import beijing_now, beijing_today
-from engine.review.hit_layers import draw_zone_hint, load_draw_zone_ctx, render_hit_layers_html
+from engine.review.hit_layers import draw_zone_enabled, draw_zone_hint, load_draw_zone_ctx, render_hit_layers_html
 from engine.review.parlay_stats import render_parlay_robustness_html, robust_parlay_stats
 from engine.site import (
     DAILY_STYLES_CSS,
@@ -2573,7 +2573,11 @@ def _match_card(p, value_matches, idx, results_map=None):
     brief_hcap_html = _brief_handicap(p)
     dz_pill_html = ""
     try:
-        _dz = draw_zone_hint(p, load_draw_zone_ctx(ROOT / "data" / "state" / "review_ledger.jsonl"))
+        _dz = (
+            draw_zone_hint(p, load_draw_zone_ctx(ROOT / "data" / "state" / "review_ledger.jsonl"))
+            if draw_zone_enabled(ROOT / "config" / "strategy.json")
+            else None
+        )
         if _dz and _dz["zone"]:
             dz_pill_html = (
                 f'<span class="risk-pill" style="opacity:.85" title="{_esc(_dz["text"], quote=True)}">'

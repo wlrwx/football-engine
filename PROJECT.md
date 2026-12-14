@@ -1,6 +1,15 @@
 # PROJECT.md — football-engine（竞彩足球概率引擎）
 
 > [!IMPORTANT] 交接卡（收工必更新；冷启动只读这块）
+> 状态: doing　更新: 2026-12-14（补齐 E13 历史对照 + `draw_zone_hint` 开关 + E15/E16 前瞻预登记）
+> 本轮(12-14, feat/hit-layers-draw-zone-and-e15-e16):
+>   ① 合入外部补丁相对 PR #160 的剩余增量：
+>      - `config/strategy.json` 增加 `draw_zone_hint` 开关（`enabled=true`, `gap=0.05`, `experiment="E15"`），
+>        `engine/review/hit_layers.py` 新增 `draw_zone_enabled()` 并在 `build_site.py` 按开关门控展示「平局高发区 · 双选」提示，
+>        同时在 `track-record` 命中分层区挂载 E15 前瞻进度条（只读展示，不改预测/选注/EV）。
+>      - `docs/EXPERIMENTS.md` 补充 E13 历史 Pinnacle vs Bet365 收盘对照（`n=30,212`，脚本 `scripts/eval_e13_pinnacle_anchor.py` + `data/state/e13_pinnacle_replay.json`），
+>        并预登记 **E15**（平局高发区提示）与 **E16**（`news.json kind=injury` 伤停新闻影子检验），配前瞻统计模块 `engine/review/experiments_prospective.py` 与 `scripts/eval_prospective_experiments.py`。
+> 下一步: 继续观察 E8/E13/E14 与 2026-12-15 起启算的 E15/E16 前瞻样本积累。
 > 状态: doing　更新: 2026-12-14（云端防空转优化 + `launchd` 值守迁移至 Cindy `neohorse-1.5-flash-preview`）
 > 本轮(12-14, feat/anti-idle-cloud-and-cindy-duty):
 >   ① 云端防空转与额度/耗材减负：
