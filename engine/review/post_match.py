@@ -88,7 +88,7 @@ class MatchReview:
     #   score_rank=1 → top1 命中, 2 → top2, ..., 0 → 未进候选列表
     #   旧账本(8/5前)无此字段 → 默认 0，回填脚本负责补历史
     score_rank: int = 0
-    score_hit: bool = False          # 实际比分在 top_scores 任意位置
+    score_hit: bool = False          # 实际比分落在 top_scores 候选池内（≈ score_top8_hit，非"押中"；精确命中看 score_rank==1）
     score_top3_hit: bool = False     # 命中主推前3（38% 基准）
     score_top5_hit: bool = False     # 命中主推前5（52% 基准）
     score_top8_hit: bool = False     # 命中候选前8（66% 基准）
