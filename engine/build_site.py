@@ -853,13 +853,20 @@ def _render_track_record(state_dir: Path, web_dir: Path, asset_paths: dict[str, 
                     f"比分串 {_sp['n_tickets']}张/已结算{_sp.get('n_settled', 0)} · ROI {_sp_roi_txt}"
                 )
             try:
+                _oos = None
+                try:
+                    _oos = json.loads((ROOT / "data" / "state" / "parlay_walkforward.json").read_text(encoding="utf-8"))
+                except Exception:
+                    _oos = None
                 _parlay_robust_html = render_parlay_robustness_html(
-                    robust_parlay_stats(((ps.get("tickets") or {}).get("parlay") or []))
+                    robust_parlay_stats(((ps.get("tickets") or {}).get("parlay") or [])),
+                    oos=_oos,
+                    latest_date=max((r.get("date") or "" for r in ledger), default=""),
                 )
             except Exception as _e:
                 print(f"[build_site] ⚠ 串关稳健性统计跳过: {_e}")
                 _parlay_robust_html = ""
-            _settle_note = "历史真实出票（非回测）：" + "；".join(_note_parts) + "。2026-08-13 起比分串改为仅官方赔率正 EV 出票。"
+            _settle_note = "历史真实出票（非回测）：" + "；".join(_note_parts) + "。比分串当前<b>已停止出票</b>（<code>exact_score_parlay.enabled=false</code>，历史 0 命中仅作记录；最后一张票 2026-11-28）。"
             _parlay_html = f'''
   <div class="section-title">串关 / 波胆真实复盘（历史累计 · 非回测）</div>
   <div style="padding:6px 2px 10px;font-size:0.68rem;color:var(--dim)">{_settle_note}</div>
@@ -3585,6 +3592,10 @@ def _parlay_section(ticket, predictions, st_index=None):
                      '⚠ 仅参考·竞彩未确认在售</span>')
         elif rec:
             badge = '<span class="pick-val home" style="font-size:.75em">⭐ 正EV 推荐</span>'
+        elif t.get("cal_ev", 0) > 0 and "未验证" in (t.get("note") or ""):
+            badge = ('<span class="pick-val draw" style="font-size:.75em" '
+                     'title="校准EV来自账本分段命中率（样本内估计），走查回放显示入选腿无样本外优势，小注娱乐">'
+                     '🎯 娱乐串·样本外未验证</span>')
         elif src == "market":
             badge = ('<span class="pick-val draw" style="font-size:.75em" '
                      'title="市场热门腿串关，期望为负（水钱），小注娱乐，勿重注">🎯 娱乐串</span>')

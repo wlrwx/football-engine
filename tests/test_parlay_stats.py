@@ -24,3 +24,15 @@ def test_clustering_counts_days_not_tickets():
 def test_empty():
     assert robust_parlay_stats([]) == {"n": 0}
     assert render_parlay_robustness_html({"n": 0}) == ""
+
+
+def test_oos_block_does_not_overwrite_ticket_ci():
+    ts = [_t(f"2026-10-{i + 1:02d}", 2, 0, (("m%d" % i, "home"),)) for i in range(20)] + [_t("2026-10-21", 2, 30, (("m20", "home"),))]
+    st = robust_parlay_stats(ts, n_boot=300)
+    oos = {"selected": {"n": 5, "roi": -0.07, "roi_ci95": [-0.2, 0.1]}, "baseline": {"roi": -0.1},
+           "delta_vs_baseline_ci95": [-0.111, 0.222], "verdict": "NO_SIGNIFICANT_EDGE"}
+    html = render_parlay_robustness_html(st, oos=oos, latest_date="2027-01-01")
+    lo, hi = st["ci"]
+    assert f"{lo:+.0%} ~ {hi:+.0%}" in html            # 票的 ROI 区间保持不变
+    assert "-11%~+22%" in html                          # 差值区间只出现在 OOS 句子里
+    assert "未再出串票" in html

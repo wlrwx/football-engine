@@ -47,7 +47,7 @@ class ParlayConfig:
     max_parlay_stake: float = 30.0  # 串关日总投入上限（strategy.json）
     kelly_discount: float = 0.5     # 串关波动大，Kelly 再打 5 折
     max_tickets: int = 5            # 最多展示几张串票（2026-08-10：3×2串1+1×3串1+1×3串4）
-    cal_min_samples: int = 8        # 校准段最小样本（不足回退整体）
+    cal_min_samples: int = 30       # 校准段最小样本（不足回退整体；8 太小，噪声段会被价值门槛放大）
     cal_overall: float = 0.536      # 整体方向命中率回退值（2026-12 v2 账本 1342 场实测 53.6%；
                                     # 旧值 0.433 来自 8 月 120 场小样本，已过期。校准表样本足够时按账本动态计算）
     cal_table: dict | None = None   # {下限: 命中率} 由账本自动计算
@@ -57,6 +57,11 @@ class ParlayConfig:
     # 用市场段实际命中率算期望，标注娱乐串（期望≈-15%~-40%，水钱）。
     market_min_prob: float = 0.55    # 市场腿最低市场公平概率（去水后）
     market_table: dict | None = None  # {下限: 市场段实际命中率} 账本实测
+    # 样本外未验证前一律不授予 ⭐（2026-12-15）：价值选腿规则 cal_prob×赔率≥value_edge 依赖账本分段命中率，
+    # 小样本段的噪声被"挑最高的"放大（赢家诅咒）。走查回放（校准表只用当日之前数据，2026-08-13~12-14）：
+    # 入选腿 n=239、单腿 ROI −10.6%，与全部同赔率区间方向腿基线 −10.8% 无差异 → 无样本外优势。
+    # 故 recommended 需 edge_validated=True（由 E17 前瞻验证通过后在 config/strategy.json 打开）。
+    edge_validated: bool = False
 
 
 # 市场公平概率段 → 实际命中率（review_ledger 131 场实测，2026-08-08）
@@ -130,8 +135,8 @@ class ParlayTicket:
 
 def load_calibration(
     ledger_path: str | Path = "data/state/review_ledger.jsonl",
-    overall: float = 0.433,
-    min_samples: int = 8,
+    overall: float = 0.536,
+    min_samples: int = 30,
 ) -> dict:
     """从结算账本自动计算概率段→命中率校准表。
 
@@ -152,6 +157,10 @@ def load_calibration(
         return {}
     if len(recs) < 20:
         return {}
+    # 生产链为 v2；旧链(chain=None)概率口径不同。v2 样本足够时只用 v2（2026-12-15）。
+    _v2 = [r for r in recs if r.get("chain") == "v2"]
+    if len(_v2) >= 300:
+        recs = _v2
 
     bins = [(0.35, 0.40), (0.40, 0.45), (0.45, 0.50), (0.50, 0.55),
             (0.55, 0.60), (0.60, 0.65), (0.65, 0.70), (0.70, 1.01)]
@@ -375,7 +384,9 @@ class ParlayBuilder:
         # 推荐 = 校准 EV > 0（2026-08-14 起方向概率已修正，cal_ev 不再虚高）。
         # market_ev 仍落盘展示作"市场口径"参考（几乎必然为负=双重抽水），
         # 但不作为硬性否决——用户要串关，就诚实地把 cal/market 两种口径都摆出来。
-        t.recommended = t.cal_ev > 0
+        t.recommended = t.cal_ev > 0 and self.cfg.edge_validated
+        if t.cal_ev > 0 and not self.cfg.edge_validated:
+            t.note = (t.note + " · " if t.note else "") + "校准EV为样本内估计，样本外未验证(E17)，按娱乐串小注"
         t.source = "calibrated" if all(l.source == "fusion" for l in t.legs) else "market"
         return t
 
@@ -435,7 +446,9 @@ class ParlayBuilder:
         t.cal_roi = exp_return / stake - 1.0
         t.market_ev = market_return - stake
         t.market_roi = market_return / stake - 1.0
-        t.recommended = t.cal_ev > 0
+        t.recommended = t.cal_ev > 0 and self.cfg.edge_validated
+        if t.cal_ev > 0 and not self.cfg.edge_validated:
+            t.note += " · 校准EV为样本内估计，样本外未验证(E17)，按娱乐串小注"
         t.source = "calibrated" if all(l.source == "fusion" for l in t.legs) else "market"
         return t
 
@@ -450,8 +463,10 @@ class ParlayBuilder:
         self.last_pool_n = len(pool)
         if not pool:
             return []
+        # max_legs = 单票最多几腿（受 strategy.json max_parlay_legs 约束）。
+        # 2026-12-15 修复：此前 pool[:max_legs] 把"池大小"也截成 max_legs，max_parlay_legs=2 时
+        # 池只剩 2 腿 → 每日最多 1 张 2串1（与"top6 两两组合取 top3"的设计不符）。
         n = min(len(pool), self.cfg.max_legs)
-        pool = pool[:n]
 
         tickets: list[ParlayTicket] = []
         # 2串1：top6 场两两组合，按实际口径 ROI 取 top3
