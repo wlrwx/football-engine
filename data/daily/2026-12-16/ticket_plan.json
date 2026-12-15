@@ -1,0 +1,135 @@
+{
+  "stable": [],
+  "value": [],
+  "lottery": [],
+  "total_stake": 0,
+  "expected_roi": 0.0,
+  "bankroll": 3664.3059000000003,
+  "breaker_multiplier": 0.5,
+  "parlay": [],
+  "parlay_pool_n": 0,
+  "score_parlay": [],
+  "parlay_stake": 0,
+  "reference_singles": [
+    {
+      "match_id": "2026-12-16_周三004",
+      "home_team": "水晶宫",
+      "away_team": "桑德兰",
+      "competition": "英联赛杯",
+      "selection": "home",
+      "odds": 1.9,
+      "prob": 0.4842,
+      "cal_prob": 0.455,
+      "fair_edge": 0.009,
+      "raw_ev": -0.08,
+      "cal_ev": -0.1355,
+      "had_single": false,
+      "risk_tags": [],
+      "stake": 0.0,
+      "is_reference": true
+    },
+    {
+      "match_id": "2026-12-16_周三006",
+      "home_team": "那不勒斯",
+      "away_team": "佛罗伦萨",
+      "competition": "意大利杯",
+      "selection": "home",
+      "odds": 1.58,
+      "prob": 0.584,
+      "cal_prob": 0.5337,
+      "fair_edge": 0.0059,
+      "raw_ev": -0.0773,
+      "cal_ev": -0.1568,
+      "had_single": false,
+      "risk_tags": [
+        "50-60%段"
+      ],
+      "stake": 0.0,
+      "is_reference": true
+    }
+  ],
+  "reference_parlays": [
+    {
+      "parlay_type": "2串1",
+      "legs": [
+        {
+          "match_id": "2026-12-16_周三004",
+          "home_team": "水晶宫",
+          "away_team": "桑德兰",
+          "competition": "英联赛杯",
+          "selection": "home",
+          "odds": 1.9,
+          "prob": 0.4842,
+          "cal_prob": 0.455
+        },
+        {
+          "match_id": "2026-12-16_周三006",
+          "home_team": "那不勒斯",
+          "away_team": "佛罗伦萨",
+          "competition": "意大利杯",
+          "selection": "home",
+          "odds": 1.58,
+          "prob": 0.584,
+          "cal_prob": 0.5337
+        }
+      ],
+      "combined_odds": 3.0,
+      "combined_prob": 0.2828,
+      "cal_prob": 0.2428,
+      "cal_roi": -0.2716,
+      "stake": 0.0,
+      "recommended": false,
+      "is_reference": true
+    },
+    {
+      "parlay_type": "2串1",
+      "legs": [
+        {
+          "match_id": "2026-12-16_周三004",
+          "home_team": "水晶宫",
+          "away_team": "桑德兰",
+          "competition": "英联赛杯",
+          "selection": "home",
+          "odds": 1.9,
+          "prob": 0.4842,
+          "cal_prob": 0.455
+        },
+        {
+          "match_id": "2026-12-16_周三005",
+          "home_team": "利物浦",
+          "away_team": "伯恩茅斯",
+          "competition": "英联赛杯",
+          "selection": "home",
+          "odds": 1.68,
+          "prob": 0.5384,
+          "cal_prob": 0.4344
+        }
+      ],
+      "combined_odds": 3.19,
+      "combined_prob": 0.2607,
+      "cal_prob": 0.1977,
+      "cal_roi": -0.3693,
+      "stake": 0.0,
+      "recommended": false,
+      "is_reference": true
+    }
+  ],
+  "reference_note": "低损参考方案（含水负EV，2串1抽水会叠乘，建议注额 ¥0，不计入实盘盈亏与熔断）",
+  "total_exposure": 0.0,
+  "_stake_note": "total_stake = Kelly 分配池（stable/value/lottery）；total_exposure = total_stake + parlay_stake，才是真实投注额",
+  "parlay_calibration": {
+    "overall": 0.5443,
+    "n": 1433,
+    "table": {
+      "0.35": 0.4127,
+      "0.4": 0.4167,
+      "0.45": 0.455,
+      "0.5": 0.4344,
+      "0.55": 0.5337,
+      "0.6": 0.6689,
+      "0.65": 0.6531,
+      "0.7": 0.7897
+    },
+    "note": "串关 EV 用账本校准命中率（模型概率高估，0.55-0.60 段仅 31.6% 命中）；推荐=校准EV>0"
+  }
+}
