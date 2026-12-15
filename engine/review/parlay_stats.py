@@ -47,12 +47,14 @@ def robust_parlay_stats(tickets: list[dict], n_boot: int = 3000, seed: int = 202
     top5_share = (sum(float(t.get("return") or 0) for t in top[:5]) / total_ret) if total_ret > 0 else None
     return {
         "n": len(settled), "days": len(days), "unique_matches": len(matches),
+        "first_date": min(days), "last_date": max(days),
         "roi": _roi(settled), "ci": (lo, hi), "p_roi_le_0": p_le0,
         "roi_ex_top": _roi(rest), "drop_top": drop_top, "top5_return_share": top5_share,
     }
 
 
-def render_parlay_robustness_html(stats: dict[str, Any]) -> str:
+def render_parlay_robustness_html(stats: dict[str, Any], oos: dict[str, Any] | None = None,
+                                  latest_date: str = "") -> str:
     if not stats or not stats.get("n"):
         return ""
     ci = stats["ci"]
@@ -61,6 +63,18 @@ def render_parlay_robustness_html(stats: dict[str, Any]) -> str:
     weak = (ci[0] <= 0 <= ci[1]) or (ex is not None and ex <= 0)
     verdict = ("<b style='color:var(--amber)'>统计上不能证明有正期望</b>：区间跨 0 或去掉少数大赢家后转负，"
                "请把账面 ROI 视为运气成分很大的结果。") if weak else "区间整体为正，但仍需更长样本确认。"
+    dormant = ""
+    if latest_date and stats.get("last_date") and latest_date > stats["last_date"]:
+        dormant = (f"<div class='note' style='margin-top:6px'>以上统计区间 {stats['first_date']} ~ {stats['last_date']}；"
+                   f"此后至 {latest_date} 价值池基本为空，<b>未再出串票</b>（账本增长后分段命中率回归，规则筛不出腿）。</div>")
+    oos_html = ""
+    if oos and oos.get("selected", {}).get("n"):
+        sel, base = oos["selected"], oos.get("baseline", {})
+        d_ci = oos.get("delta_vs_baseline_ci95") or [0, 0]
+        oos_html = (f"<div class='note' style='margin-top:6px'>价值选腿样本外走查（校准表只用当日之前数据）："
+                    f"入选腿 n={sel['n']}、单腿 ROI {sel['roi']:+.1%}（区间 {sel['roi_ci95'][0]:+.0%}~{sel['roi_ci95'][1]:+.0%}），"
+                    f"基线（同赔率区间全部方向腿）{base.get('roi', 0):+.1%}，差值区间 {d_ci[0]:+.0%}~{d_ci[1]:+.0%}，"
+                    f"判定 <b>{oos.get('verdict')}</b>。因此串票不授予 ⭐，直至 E17 前瞻验证通过。</div>")
     return f"""
   <div class="card" style="margin-top:10px">
     <div class="section-title" style="margin-top:0">📐 胜平负串 · 稳健性检验 <span class="st-note">按比赛日聚类，非票数</span></div>
@@ -73,5 +87,5 @@ def render_parlay_robustness_html(stats: dict[str, Any]) -> str:
       <tr><td>去掉回报最高 {stats['drop_top']} 张后 ROI</td><td style="font-weight:700;color:{'var(--red)' if (ex is not None and ex<=0) else 'var(--green)'}">{('—' if ex is None else f'{ex:+.1%}')}</td></tr>
       <tr><td>回报最高 5 张占总回报</td><td>{('—' if share is None else f'{share:.0%}')}</td></tr>
     </table>
-    <div class="note" style="margin-top:6px">{verdict} 竞彩 2 串 1 理论 ROI 约 −20%（双重抽水）。</div>
+    <div class="note" style="margin-top:6px">{verdict} 竞彩 2 串 1 理论 ROI 约 −20%（双重抽水）。</div>{dormant}{oos_html}
   </div>"""

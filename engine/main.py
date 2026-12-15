@@ -1464,14 +1464,17 @@ def run_daily_pipeline(target_date: date, predict_only: bool = False):
     parlay_pool_n = 0
     try:
         from engine.strategy.parlay import ParlayBuilder, load_calibration
+        from engine.strategy.parlay import ParlayConfig
+        _pcfg = strat_cfg.get("parlay", {}) or {}
         _cal = load_calibration(
             ROOT / "data" / "state" / "review_ledger.jsonl",
-            overall=0.433,
-            min_samples=8,
+            overall=0.536,
+            min_samples=int(_pcfg.get("min_cal_samples", 30)),
         )
         parlay_builder = ParlayBuilder(
             bankroll=actual_bankroll,
             limits=strat_cfg.get("limits", {}),
+            config=ParlayConfig(edge_validated=bool(_pcfg.get("edge_validated", False))),
             calibration=_cal,
             league_forbid=league_forbid,
         )
