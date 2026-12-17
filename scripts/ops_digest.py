@@ -273,15 +273,37 @@ def snapshot_commit_age_h() -> float | None:
 # 而当天预测真的直到 08:07 才由看门狗补出来。判据仍是 CI 自己报的事实，不猜时钟。
 NOT_DUE_GRACE_H = 2.5
 
+# 「今天这一轮触发过」不等于「那一轮已经回仓」——Actions API 给的是 run 的 created_at，
+# 那一轮还在跑的时候产物本来就不可能进仓库，这一段空窗是必然的，不是故障。
+# 实测尺寸（2026-12-18 issue #48 排查，近 100 轮 daily-forecast 的 created_at→updated_at，
+# conclusion 全为 success）：中位数 2.35 分钟、最长 5.2 分钟；workflow 自己写死
+# `timeout-minutes: 15`（.github/workflows/daily-forecast.yml）。
+# 00:05 那轮 duty 读到的正是 00:03:11 触发、还在跑的那一轮（它本轮的 pull 在 00:05:0x，
+# 而那一轮到 00:06:49 才推上 main）：当天目录空 + forecast_today=True
+# → 旧判据直接落 `hole`（= 唯一会被派成 agent 工单的 `prediction_coverage_gap`），
+# 00:06:09 建了 issue #48，而同一轮 daily-forecast 00:06:49 就把 predictions.json 推了进来。
+# 取 0.5h：既覆盖 15 分钟的 runner 上限，也不多于 duty 的轮距（:05/:35），
+# 真回仓被拦（11-04 分支保护那种）最迟在下一轮照样喊出来，不会被这个窗吞掉。
+FORECAST_LANDING_GRACE_H = 0.5
+# Actions run 里「还没跑完」的状态集合（GitHub Docs: workflow run 的 status 枚举）。
+# 只有落在这个集合里才算「还在路上」；`completed` 与任何没见过的字样一律按「已结束」处理——
+# 方向是宁吵不漏：认错了顶多早一轮喊洞，反过来会把真拦推说成「还在跑」。
+FORECAST_RUN_LIVE_STATES = frozenset(
+    {"queued", "requested", "waiting", "pending", "in_progress"})
+
 
 def daily_products(day_dir: Path, today_iso: str, forecast_last_date: str = "",
                    forecast_age_h: float | None = None,
+                   forecast_run_status: str = "",
                    now: datetime | None = None) -> dict:
     """当天 daily 目录的事实：预测在不在、manifest 在不在、今天这一轮 CI 跑过没有。
 
     `forecast_last_date` 由 duty 传（它本来就为看门狗查这个 API）：最近一次
     daily-forecast **触发**的北京日期。空串 = 取不到 = 未知（见 coverage_state 的 unknown）。
-    `forecast_age_h` 是同一批输入里的「距那次触发过了几小时」，用来给时序空窗划上限。
+    `forecast_age_h` 是同一批输入里的「距那次触发过了几小时」，用来给时序空窗划上限，
+    也用来认「那一轮还在回仓路上」（见 FORECAST_LANDING_GRACE_H）。
+    `forecast_run_status` 是同一轮读到的那次 run 状态（completed / in_progress…）；
+    空串 = 本轮没读到（API 挂了，或只能拿旧缓存）——那就当不知道，默认行为保持保守。
     """
     now = now or datetime.now(BJT)
     return {"predictions": (day_dir / "predictions.json").exists(),
@@ -289,13 +311,17 @@ def daily_products(day_dir: Path, today_iso: str, forecast_last_date: str = "",
             "forecast_today": (forecast_last_date == today_iso) if forecast_last_date else None,
             "forecast_last_date": forecast_last_date,
             "forecast_age_h": forecast_age_h,
+            "forecast_run_status": forecast_run_status,
+            # True = 本轮还在跑（产物不在是应该的）；False = 已跑完；None = 不知道
+            "forecast_running": (forecast_run_status in FORECAST_RUN_LIVE_STATES)
+                                if forecast_run_status else None,
             # 这个北京日已经过了多久：00:35 → 0.58，08:05 → 8.08
             "elapsed_today_h": round(now.hour + now.minute / 60.0, 2)}
 
 
 def coverage_state(daily: dict | None) -> str:
     """「匹配0」在 daily 产物侧的形状：
-    overlap / pending / not_due / not_generated / unknown / hole。
+    overlap / pending / not_due / not_generated / landing / stuck / unknown / hole。
 
     只有 **hole**（今天这一轮 CI 跑过了却什么都没落库）才够格说「回仓被拦」——
     2026-12-03 那张工单就是栽在这里：Actions 状态读不到时旧判据把「看不见」
@@ -313,12 +339,36 @@ def coverage_state(daily: dict | None) -> str:
         elapsed = d.get("elapsed_today_h")
         # 没有 elapsed 输入（旧的调用方）时保持 #101 的老行为：算时序空窗，不喊洞
         return "not_due" if elapsed is None or elapsed < NOT_DUE_GRACE_H else "not_generated"
-    return "hole"
+    age = d.get("forecast_age_h")
+    running = d.get("forecast_running")
+    has_age = isinstance(age, (int, float))
+    if running is True:
+        # CI 自己说那一轮还没结束：产物本来就不该已经回仓。runner 上限 15 分钟，
+        # 拖过 NOT_DUE_GRACE_H（2.5h）还在「跑」就是队列/runner 卡住了——那是另一件事
+        # （今天没产出、且不是拦推），单独成类喊人，不派 agent 去查一条没坏的 push。
+        return "landing" if not has_age or age < NOT_DUE_GRACE_H else "stuck"
+    if running is False:
+        # CI 说这一轮已经结束：只给一个「runner 已推、本机本轮 pull 在后头」的落地窗口，
+        # 超窗就是 11-04 那种「绿了（或红了）而东西就是没进仓」。
+        return "landing" if has_age and age < FORECAST_LANDING_GRACE_H else "hole"
+    # 状态未知（旧调用方，或 duty 本轮只吃到旧缓存）：保持改判前的行为，
+    # 只拿时间窗软化；没 age 就照旧喊洞——宁吵不漏。
+    return "landing" if has_age and age < FORECAST_LANDING_GRACE_H else "hole"
 
 
 def coverage_note(daily: dict | None) -> str:
-    """not_due 只写进正文、不占红线位：派单器按 code 派单，模型只在有红线时才被叫醒。"""
-    if coverage_state(daily) != "not_due":
+    """not_due / landing 只写进正文、不占红线位：派单器按 code 派单，模型只在有红线时才被叫醒。"""
+    state = coverage_state(daily)
+    if state == "landing":
+        d = daily or {}
+        age = d.get("forecast_age_h")
+        since = f"{age:.2f}h 前" if isinstance(age, (int, float)) else "刚"
+        why = (f"还在跑（status={d.get('forecast_run_status')}）"
+               if d.get("forecast_running") is True else "刚结束，还没到本机这一轮的 pull")
+        return (f"当天 data/daily/ 两个产物还不在，但 daily-forecast 最近一轮是 "
+                f"{d.get('forecast_last_date') or '?'} {since}触发的，{why}"
+                f"——产物本来就不该已经回仓，不是回仓被拦；下一轮 duty 再认")
+    if state != "not_due":
         return ""
     return (f"当天 data/daily/ 两个产物都不在，但 daily-forecast 今天这一轮还没跑过"
             f"（上次 {daily.get('forecast_last_date') or '?'}）——新北京日的首轮最早 00:15，"
@@ -352,7 +402,8 @@ def build_red_flags(rounds: dict, errors: dict, attr: dict | None, st: dict,
         # 两个都缺 + 今天没跑过 = 新日 :0x 那几轮的时序空窗（not_due），
         #   空窗超过 NOT_DUE_GRACE_H 就是「未生成」（2026-12-03 实测空窗 8.5h 无人报）；
         # 两个都缺 + Actions 状态读不到 = 「看不见」（unknown），不能替 CI 断言回仓被拦；
-        # 两个都缺 + 今天已经跑过 = 没产出/没回仓，那才是 11-04 那种数据洞。
+        # 两个都缺 + 今天刚触发 = 那一轮还在跑/刚推完还没 pull（landing），也不喊洞；
+        # 两个都缺 + 今天这一轮**已经结束且超窗** = 没产出/没回仓，那才是 11-04 那种数据洞。
         state = coverage_state(daily)
         d = daily or {}
         if state == "overlap":
@@ -365,6 +416,21 @@ def build_red_flags(rounds: dict, errors: dict, attr: dict | None, st: dict,
                 "当天预测未产出：daily 已跑（import_manifest 在）但没有 predictions.json",
                 "先查体彩当天是否有在售（编号日期==今天）：无在售=当日无机会，属正常；"
                 "有在售却没产出，才查那一轮 CI 是否红/回仓是否被拦")
+        elif state == "stuck":
+            add("prediction_run_stuck",
+                (f"当天 data/daily/ 两个产物都不在，而今天这一轮 daily-forecast 触发已 "
+                 f"{d.get('forecast_age_h'):.1f}h 还在「{d.get('forecast_run_status') or '?'}」"
+                 "（runner 上限 15 分钟）" if isinstance(d.get("forecast_age_h"), (int, float)) else
+                 f"当天产物都不在，而今天这一轮 daily-forecast 迟迟不结束"
+                 f"（status={d.get('forecast_run_status') or '?'}）"),
+                "是那一轮自己卡住了（排队/runner），不是回仓被拦：先看 gh run list 里它的 status，"
+                "必要时在 Actions 页面 cancel 掉等下一轮；duty 看门狗会在 4h 后补触发。"
+                "不要改提交链、不要改门槛")
+        elif state == "landing":
+            # 2026-12-18 issue #48：这一类和 not_due 一样只是时序（触发的瞬间必然没有产物），
+            # 只是形状相反——not_due 是「今天还没触发」，landing 是「今天刚触发、还没跑完」。
+            # 超窗（≥ FORECAST_LANDING_GRACE_H）仍落回下面的 hole，真拦推不会被藏住。
+            pass
         elif state == "not_due":
             # 2026-11-16：每天北京 00:00 后的第一轮 duty（:05）必然看到「两个都缺」——
             # daily-forecast 是新日 00:15 之后才跑，产物那时还不存在是应该的。
@@ -473,7 +539,7 @@ def render(ctx: dict) -> list[str]:
 
 
 def collect(now: datetime | None = None, forecast_last_date: str = "",
-            forecast_age_h: float | None = None) -> dict:
+            forecast_age_h: float | None = None, forecast_run_status: str = "") -> dict:
     now = now or datetime.now(BJT)
     text = DUTY_LOG.read_text(encoding="utf-8", errors="replace") if DUTY_LOG.exists() else ""
     rows = recent(parse_log(text), now)
@@ -494,7 +560,8 @@ def collect(now: datetime | None = None, forecast_last_date: str = "",
     }
     day_dir = ROOT / "data" / "daily" / today.isoformat()
     daily = daily_products(day_dir, today.isoformat(), forecast_last_date,
-                           forecast_age_h=forecast_age_h, now=now)
+                           forecast_age_h=forecast_age_h, now=now,
+                           forecast_run_status=forecast_run_status)
     ctx["daily"] = daily
     # 时序空窗（not_due）不进红线，只进正文，所以这行得单独算——红线列表里没有它。
     ctx["coverage_note"] = (coverage_note(daily)
@@ -520,13 +587,18 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--forecast-age-h", default="",
                     help="距那次触发过了几小时（同一个 API 给的，duty 传）；"
                          "留空/非数字=不参与判定")
+    ap.add_argument("--forecast-run-status", default="",
+                    help="那次触发对应的 run 状态（completed / in_progress / queued…，"
+                         "同一个 API 本轮读到的，duty 传）；留空=不知道，"
+                         "此时只拿时间窗判定（保持改前的保守行为）")
     args = ap.parse_args(argv)
     try:
         age_h = float(args.forecast_age_h) if args.forecast_age_h else None
     except ValueError:
         age_h = None
     try:
-        ctx = collect(forecast_last_date=args.forecast_last_date, forecast_age_h=age_h)
+        ctx = collect(forecast_last_date=args.forecast_last_date, forecast_age_h=age_h,
+                      forecast_run_status=args.forecast_run_status.strip())
     except Exception as exc:
         print(f"ops_digest 自身出错: {type(exc).__name__}: {exc}")
         return 2
