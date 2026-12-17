@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-12-17T16:57:05",
+  "generated_at": "2026-12-18T01:02:18",
   "summary": {
     "total": 10,
-    "critical": 0,
+    "critical": 1,
     "healed": 0
   },
   "findings": [
@@ -33,24 +33,24 @@
     {
       "id": "data/results",
       "layer": "data",
-      "severity": "ok",
-      "detail": "昨日赛果文件在",
-      "healable": false,
+      "severity": "warn",
+      "detail": "昨日(2026-12-17)缺 results_sina.json（补抓失败）",
+      "healable": true,
       "healed": false
     },
     {
       "id": "data/yesterday",
       "layer": "data",
-      "severity": "ok",
-      "detail": "昨日(2026-12-16)已结算",
-      "healable": false,
+      "severity": "critical",
+      "detail": "昨日(2026-12-17) 8 场有赛果但账本未结算（补结算失败，需人工检查）",
+      "healable": true,
       "healed": false
     },
     {
       "id": "model/draw",
       "layer": "model",
       "severity": "ok",
-      "detail": "平局均值 17.6% 在先验带内",
+      "detail": "平局均值 21.9% 在先验带内",
       "healable": false,
       "healed": false
     },
