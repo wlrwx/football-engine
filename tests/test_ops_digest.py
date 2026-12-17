@@ -152,9 +152,11 @@ def test_cli_forwards_forecast_last_date_and_age(monkeypatch):
     monkeypatch.setattr(ops, "collect",
                         lambda **kw: seen.update(kw) or {"red_flags": [], "report": []})
     assert ops.main(["--quiet", "--forecast-last-date", "2026-11-15", "--forecast-age-h", "8.50"]) == 0
-    assert seen == {"forecast_last_date": "2026-11-15", "forecast_age_h": 8.5}, seen
+    assert seen == {"forecast_last_date": "2026-11-15", "forecast_age_h": 8.5,
+                    "forecast_run_status": ""}, seen
     assert ops.main(["--quiet"]) == 0
     assert seen["forecast_last_date"] == "" and seen["forecast_age_h"] is None, seen
+    assert seen["forecast_run_status"] == "", seen
     # 传进来的是命令行文本，坏值只能当「没有这个输入」，不能让摘要自身出错（退出码 2）
     assert ops.main(["--quiet", "--forecast-age-h", "abc"]) == 0
     assert seen["forecast_age_h"] is None, seen
@@ -559,7 +561,8 @@ def test_no_session_flag_when_healthy():
 # 上面每条都只喂手搭的 dict，这里改成真造仓库骨架 + 真 duty.log 跑 collect()：
 # 00:35 那 16 轮与 08:05 那 1 轮是同一个症状的两种错法，只有整条链路才看得出区别。
 
-def _replay(tmp_path, monkeypatch, now, forecast_last_date, forecast_age_h):
+def _replay(tmp_path, monkeypatch, now, forecast_last_date, forecast_age_h, forecast_run_status=""):
+    """整条 collect() 的回放：forecast_run_status 就是 duty 从同一个 API 捎来的那次 run 状态。"""
     root = tmp_path / "repo"
     (root / "data" / "daily" / now.strftime("%Y-%m-%d")).mkdir(parents=True)   # 空目录：两个产物都不在
     state = root / "data" / "state"
@@ -575,7 +578,8 @@ def _replay(tmp_path, monkeypatch, now, forecast_last_date, forecast_age_h):
     monkeypatch.setattr(ops, "ROOT", root)
     monkeypatch.setattr(ops.cr, "STATE", state)
     monkeypatch.setattr(ops, "DUTY_LOG", log)
-    return ops.collect(now=now, forecast_last_date=forecast_last_date, forecast_age_h=forecast_age_h)
+    return ops.collect(now=now, forecast_last_date=forecast_last_date, forecast_age_h=forecast_age_h,
+                       forecast_run_status=forecast_run_status)
 
 
 def test_collect_replays_the_nightly_false_alarm_as_unknown_not_a_blocked_push(tmp_path, monkeypatch):
@@ -624,3 +628,127 @@ def test_collect_flags_the_real_blocked_push(tmp_path, monkeypatch):
     ctx = _replay(tmp_path, monkeypatch, now, "2026-12-03", 0.6)
     codes = {f["code"] for f in ctx["red_flags"]}
     assert "prediction_coverage_gap" in codes, codes
+
+
+# ---------- 「那一轮还没跑完」不是回仓被拦（2026-12-18 issue #48） ----------
+#
+# 实录（全部取自上游 Actions API、上游 git 历史与本机 duty.log）：
+#   16:03:11Z  daily-forecast 触发 = 北京 12-18 00:03:11（新北京日的第一轮）
+#   00:05:0x   duty 本轮 `git pull --rebase`（在 main 上还看不到当天产物）
+#   00:05:29   摘要读到 forecast_last_date=2026-12-18（今天）、age≈0.04h、当天目录两个产物都不在
+#              → 旧判据落 `hole` → 红线 prediction_coverage_gap
+#   00:06:09   派单机照这条红线在 fork 建了工单 #48，让 agent 去查「回仓 push 是否被拦」
+#   16:06:49Z  同一轮把 `67aa8b941 daily: forecast 2026-12-18` 推上 main（predictions.json 120KB +
+#              import_manifest.json 都在），比工单还晚 40 秒；该 run conclusion=success，
+#              updated_at=16:07:00Z——摘要跑起来时它根本还没结束。
+# 形状与 11-04 真拦推的差别只在一个字：那一轮**跑完了没有**。旧链路里 duty 只把
+# created_at（触发时刻）传给摘要，摘要没条件区分「刚触发」与「跑完没落库」，
+# 于是每晚新北京日头几轮都可能替 CI 抢答一次「回仓被拦」。
+# 修法：duty 把同一个 API 已经带回来的 run.status 一起传过来，摘要据此分
+# landing（还在跑 / 刚跑完还没到本轮 pull）与 hole（那一轮已结束而产物仍不在）。
+
+def _ad_48():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("ad_48", ROOT / "scripts" / "agent_dispatch.py")
+    ad = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(ad)
+    return ad
+
+
+def test_in_flight_forecast_round_is_not_reported_as_a_blocked_push(tmp_path, monkeypatch):
+    """issue #48 那一轮整条 collect() 回放：00:03 刚触发（还在跑），00:05 审计。"""
+    now = datetime(2026, 12, 18, 0, 5, 29, tzinfo=BJT)
+    ctx = _replay(tmp_path, monkeypatch, now, "2026-12-18", 0.04, "in_progress")
+    codes = {f["code"] for f in ctx["red_flags"]}
+    assert "prediction_coverage_gap" not in codes, ctx["red_flags"]
+    assert ctx["daily"]["forecast_today"] is True, ctx["daily"]        # 前提没变：今天确实触发过
+    assert ops.coverage_state(ctx["daily"]) == "landing"
+    text = "\n".join(ctx["report"])
+    assert "不是回仓被拦" in text and "in_progress" in text, text      # 不占红线位，但要留痕
+    ad = _ad_48()
+    gap_keys = [c["key"] for c in ad.candidates_from_flags(ctx["red_flags"])
+                if c["key"].startswith("flag:prediction_")]
+    assert gap_keys == [], f"这一形状不该变成 agent 工单，却派出了 {gap_keys}"
+
+
+def test_run_still_marked_running_days_later_is_stuck_not_a_blocked_push(tmp_path, monkeypatch):
+    """触发 3h 后还写着 in_progress（runner 上限 15 分钟）= 卡住，另开一类、不派 agent。"""
+    now = datetime(2026, 12, 18, 3, 5, tzinfo=BJT)
+    ctx = _replay(tmp_path, monkeypatch, now, "2026-12-18", 3.0, "queued")
+    codes = {f["code"] for f in ctx["red_flags"]}
+    assert "prediction_run_stuck" in codes, ctx["red_flags"]
+    assert "prediction_coverage_gap" not in codes
+    ad = _ad_48()
+    gap_keys = [c["key"] for c in ad.candidates_from_flags(ctx["red_flags"])
+                if c["key"].startswith("flag:prediction_")]
+    assert gap_keys == [], f"卡住的 run 不该派 agent 去查提交链，却派出了 {gap_keys}"
+    assert "prediction_run_stuck" in ad.HUMAN_ONLY, "这一类只报给人"
+
+
+def test_just_finished_run_gets_one_round_to_reach_the_local_repo(tmp_path, monkeypatch):
+    """那一轮刚结束（本机 pull 发生在它推之前）：算 landing，不算洞。"""
+    now = datetime(2026, 12, 18, 0, 35, tzinfo=BJT)
+    ctx = _replay(tmp_path, monkeypatch, now, "2026-12-18", 0.4, "completed")
+    codes = {f["code"] for f in ctx["red_flags"]}
+    assert "prediction_coverage_gap" not in codes, ctx["red_flags"]
+    assert ops.coverage_state(ctx["daily"]) == "landing"
+
+
+def test_completed_run_with_nothing_landed_is_still_the_real_hole(tmp_path, monkeypatch):
+    """11-04 的回归闸：那一轮已经跑完、且过了回仓窗口而产物仍不在 = 照旧喊洞、照旧派单。"""
+    now = datetime(2026, 12, 18, 0, 35, tzinfo=BJT)
+    ctx = _replay(tmp_path, monkeypatch, now, "2026-12-18", 0.53, "completed")
+    codes = {f["code"] for f in ctx["red_flags"]}
+    assert "prediction_coverage_gap" in codes, ctx["red_flags"]
+    assert ops.coverage_state(ctx["daily"]) == "hole"
+    got = [c["key"] for c in _ad_48().candidates_from_flags(ctx["red_flags"])]
+    assert "flag:prediction_coverage_gap" in got, got
+
+
+def test_landing_window_does_not_swallow_the_hole_at_its_edge():
+    """判定只在窗口内软化，边界与窗口外一律按真故障算（不许把窗口开成一整天）。"""
+    base = {"predictions": False, "manifest": False, "forecast_today": True,
+            "forecast_last_date": "2026-12-18", "forecast_running": False}
+    inside = dict(base, forecast_age_h=ops.FORECAST_LANDING_GRACE_H - 0.01)
+    at_edge = dict(base, forecast_age_h=ops.FORECAST_LANDING_GRACE_H)
+    after = dict(base, forecast_age_h=ops.FORECAST_LANDING_GRACE_H + 1.0)
+    assert ops.coverage_state(inside) == "landing"
+    assert ops.coverage_state(at_edge) == "hole"
+    assert ops.coverage_state(after) == "hole"
+    assert ops.FORECAST_LANDING_GRACE_H <= 0.5, "窗口不能超过 duty 轮距，否则真拦推会被拖没"
+
+
+def test_missing_run_status_keeps_the_conservative_hole():
+    """没拿到状态（旧调用方、或 duty 本轮只吃到旧缓存）时不许拿「未知」当「还在跑」。"""
+    legacy = {"predictions": False, "manifest": False, "forecast_today": True,
+              "forecast_last_date": "2026-12-18", "forecast_age_h": 1.0}
+    assert ops.coverage_state(legacy) == "hole"          # 无 forecast_running 键 = 老形状
+    assert ops.coverage_state(dict(legacy, forecast_running=None)) == "hole"
+    assert ops.coverage_state(dict(legacy, forecast_running=True)) == "landing"
+
+
+def test_daily_products_reads_the_run_status_into_a_boolean_fact(tmp_path):
+    """duty 传来的状态字符串要变成能判定的事实；空串必须是「不知道」而不是「没在跑」。"""
+    d_live = ops.daily_products(tmp_path, "2026-12-18", "2026-12-18",
+                                forecast_age_h=0.04, forecast_run_status="in_progress")
+    d_done = ops.daily_products(tmp_path, "2026-12-18", "2026-12-18",
+                                forecast_age_h=1.0, forecast_run_status="completed")
+    d_none = ops.daily_products(tmp_path, "2026-12-18", "2026-12-18", forecast_age_h=1.0)
+    assert d_live["forecast_running"] is True and d_live["forecast_run_status"] == "in_progress"
+    assert d_done["forecast_running"] is False
+    assert d_none["forecast_running"] is None, "取不到状态时不许猜成「已结束」或「还在跑」"
+
+
+def test_cli_forwards_forecast_run_status(monkeypatch):
+    """duty → 摘要的唯一通道是命令行；这一环漏了，判据就拿不到那个事实。"""
+    seen = {}
+
+    def cap(**kw):
+        seen.update(kw)
+        return {"red_flags": [], "report": ["x"]}
+    monkeypatch.setattr(ops, "collect", cap)
+    assert ops.main(["--quiet", "--forecast-last-date", "2026-12-18", "--forecast-age-h", "0.04",
+                     "--forecast-run-status", "in_progress"]) == 0
+    assert seen["forecast_run_status"] == "in_progress", seen
+    ops.main(["--quiet"])
+    assert seen["forecast_run_status"] == "", seen

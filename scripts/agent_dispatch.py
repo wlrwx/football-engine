@@ -73,6 +73,10 @@ HUMAN_ONLY = {
     # api.github.com 的链路，agent 改不了，也不该让它去动提交链。
     "prediction_not_generated",
     "prediction_status_unknown",
+    # 今天这一轮触发后 2.5h 还在 queued/in_progress（runner 上限 15 分钟）：卡的是队列/runner，
+    # 不是提交链。agent 既 cancel 不了别人的 run，也不该去动提交链或门槛（2026-12-18 #48
+    # 同一族的另一种错法），所以同样只报给人。
+    "prediction_run_stuck",
     # 登录态无法自动续期：修法是用户择机播种，agent 不能登录也不该碰凭据
     "njstats_session_expiring",
     # 有预测但站点池零命中：多半是译名/覆盖问题，改匹配要人判断，别让 agent 动

@@ -591,6 +591,10 @@ def _maybe_ops_digest() -> None:
         # 日期 + 距今小时数一起给：只给日期的话「今天没跑过」这一类没有尽头，
         # 2026-12-03 就是这么在 08:05 还写着「时序空窗，不是回仓被拦」。
         args += ["--forecast-last-date", _daily[1], "--forecast-age-h", f"{_daily[0]:.2f}"]
+        # 那一轮跑完了没有（同一个 API 本轮读到的）：取不到就不传，摘要那边保持保守判。
+        _status = _last_run_cache_status(DAILY_WORKFLOW_ID)
+        if _status:
+            args += ["--forecast-run-status", _status]
     try:
         p = subprocess.run(args, cwd=ROOT, capture_output=True, text=True,
                            encoding="utf-8", errors="replace", check=False, timeout=180)
@@ -876,10 +880,16 @@ def _last_run_cache_file() -> Path:
     return HOME / ".football-engine" / "actions_last_run.json"
 
 
-def _last_run_cache_put(workflow_id: int, ts_epoch: float, date: str) -> None:
+def _last_run_cache_put(workflow_id: int, ts_epoch: float, date: str, status: str = "") -> None:
     p = _last_run_cache_file()
     data = _last_run_cache_read()
-    data[str(workflow_id)] = {"ts": ts_epoch, "date": date}
+    entry = {"ts": ts_epoch, "date": date}
+    if status:
+        entry["status"] = status
+    # 写盘时刻（不是 run 的触发时刻）：下游只认「本轮刚读到的 run 状态」——
+    # 拿一轮前的 in_progress 去软化真红线，比多喊一声糟得多。
+    entry["written_ts"] = time.time()
+    data[str(workflow_id)] = entry
     try:
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
@@ -916,6 +926,27 @@ def _last_run_cache_get(workflow_id: int) -> tuple[float, str] | None:
     return age_h, date
 
 
+def _last_run_cache_status(workflow_id: int) -> str:
+    """本轮刚读到的那次 run 状态（queued / in_progress / completed…）；不是本轮的 → ""。
+
+    为什么要把状态单独抖出来：Actions 端点只给 created_at，而「今天触发过」不等于
+    「那一轮已经回仓」——daily-forecast 实测要跑 2~5 分钟（写死上限 15 分钟）。2026-12-18
+    00:05 那轮 duty 就是拿「00:03 刚触发」当成了「回仓被拦」，自动派了 issue #48，
+    而同一轮 00:06:49 就把当天预测推上去了。判据留在摘要那边，这里只多抬一个事实。
+    只认 `written_ts` 距今 <900s 的条目（duty 每轮一个进程、30 分钟一轮，15 分钟
+    足够隔开「本轮」与「上一轮」），免得拿一个陈旧的 in_progress 把真故障说没。
+    """
+    entry = _last_run_cache_read().get(str(workflow_id))
+    if not isinstance(entry, dict):
+        return ""
+    try:
+        if time.time() - float(entry["written_ts"]) > 900:
+            return ""
+        return str(entry.get("status") or "")
+    except (KeyError, TypeError, ValueError):
+        return ""
+
+
 def _fetch_last_run(workflow_id: int, tok: str) -> tuple[tuple[float, str] | None, str]:
     """问一次 Actions API。成功 → ((age_h, 北京日期), "")；失败 → (None, 原因)。
 
@@ -943,7 +974,9 @@ def _fetch_last_run(workflow_id: int, tok: str) -> tuple[tuple[float, str] | Non
         return None, "created_at 解析失败"
     age_h = (datetime.now(timezone.utc) - ts).total_seconds() / 3600.0
     date = ts.astimezone(BJT).strftime("%Y-%m-%d")
-    _last_run_cache_put(workflow_id, ts.timestamp(), date)
+    # 形状变了（没这个字段）就当不知道，不能编一个 completed 出来把红线说没
+    status = str(runs[0].get("status") or "") if isinstance(runs[0], dict) else ""
+    _last_run_cache_put(workflow_id, ts.timestamp(), date, status)
     return (age_h, date), ""
 
 
