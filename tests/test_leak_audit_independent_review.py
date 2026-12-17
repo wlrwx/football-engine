@@ -328,7 +328,10 @@ def test_claim4_no_settlement_reader_of_series():
 
 
 def test_claim4_series_consumed_by_build_site_display():
-    assert _reads_key(_tree("engine/build_site.py"), "series")
+    # 2026-12 build_site.py 拆分后，页面展示代码分布在 engine/build_site.py + engine/site/*.py；
+    # 判定结论不变："series 的消费者是页面展示"。
+    files = [ROOT / "engine" / "build_site.py", *sorted((ROOT / "engine" / "site").glob("*.py"))]
+    assert any(_reads_key(ast.parse(f.read_text(encoding="utf-8")), "series") for f in files)
 
 
 # ---------------------------------------------------------------- 结论 5
