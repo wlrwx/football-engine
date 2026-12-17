@@ -625,6 +625,22 @@ tr:last-child td { border-bottom:none; }
   padding:10px 12px; font-size:0.74rem; white-space:pre-wrap; line-height:1.55; color:var(--text);
 }
 
+/* ===== 首屏预测质量区 / 同档历史标签 / 新数据提示（2026-12 重构） ===== */
+.hero-wrap { margin:12px 0; border:1px solid var(--border); border-radius:var(--radius); background:var(--surface); box-shadow:var(--shadow); overflow:hidden; }
+.hero-grid { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); }
+.hero-cell { padding:12px 14px; border-right:1px solid var(--border); min-width:0; }
+.hero-cell:last-child { border-right:0; }
+.hero-foot { display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center; padding:8px 14px; border-top:1px solid var(--border); font-size:0.72rem; color:var(--dim); background:var(--surface2); }
+.hero-note { opacity:.8; }
+.money-fold { margin:8px 0 12px; }
+.money-fold > summary { font-size:0.78rem; color:var(--dim); }
+.conf-chip { display:inline-block; font-size:0.68rem; font-weight:700; padding:1px 7px; border-radius:10px; border:1px solid var(--border); background:var(--surface2); color:var(--dim); }
+.conf-chip.conf-hi { color:var(--green); border-color:var(--green); }
+.conf-chip.conf-mid { color:var(--amber); }
+.fresh-toast { position:fixed; left:50%; transform:translateX(-50%); bottom:18px; z-index:60; background:var(--text); color:var(--surface); padding:8px 14px; border-radius:20px; font-size:0.8rem; box-shadow:var(--shadow); cursor:pointer; }
+.fresh-toast[hidden] { display:none; }
+@media (max-width:780px) { .hero-grid { grid-template-columns:repeat(2, minmax(0,1fr)); } .hero-cell:nth-child(2n) { border-right:0; } .hero-cell:nth-child(-n+2) { border-bottom:1px solid var(--border); } }
+
 /* ===== RESPONSIVE MEDIA QUERIES (MUST STAY AT BOTTOM TO WIN CASCADE) ===== */
 @media (max-width:900px) {
   .summary-strip { grid-template-columns:repeat(3, minmax(0, 1fr)); }
@@ -634,14 +650,15 @@ tr:last-child td { border-bottom:none; }
 @media (max-width:780px) {
   .match-board-head { display:none; }
   .match-header {
-    grid-template-columns:1fr auto; grid-template-areas:"meta chev" "teams pick" "probs probs";
+    grid-template-columns:1fr auto; grid-template-areas:"meta chev" "teams teams" "pick pick" "probs probs";
     gap:8px 10px; padding:12px 14px;
   }
   .m-meta { grid-area:meta; flex-direction:row; align-items:center; flex-wrap:wrap; gap:6px; }
   .m-chevron { grid-area:chev; }
   .m-teams { grid-area:teams; }
-  .m-pick { grid-area:pick; align-items:flex-end; text-align:right; }
-  .m-pick-top, .m-pick-sub { justify-content:flex-end; }
+  .m-pick { grid-area:pick; align-items:flex-start; text-align:left; }
+  .m-pick-top, .m-pick-sub { justify-content:flex-start; }
+  .m-team-name { font-size:0.95rem; }
   .m-probs { grid-area:probs; }
   .odd-cell { min-height:40px; padding:6px 3px; }
   .focus-strip { grid-template-columns:1fr; }

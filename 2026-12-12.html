@@ -30,7 +30,7 @@
   --shadow:0 1px 3px rgba(0,0,0,.35);
   --shadow-lift:0 8px 24px rgba(0,0,0,.55);
 }</style>
-<link rel="stylesheet" href="assets/daily.b7e96fa1af.css">
+<link rel="stylesheet" href="assets/daily.db6ee27adf.css">
 </head>
 <body>
 <div class="page">
@@ -69,6 +69,35 @@
 
   <!-- UNIFIED DECISION SUMMARY -->
   
+  
+  <div class="hero-wrap">
+    <div class="hero-grid">
+      <div class="hero-cell">
+        <div class="sum-label">今日场次</div>
+        <div class="sum-val">20</div>
+        <div class="sum-sub">双选覆盖 80.3%</div>
+      </div>
+      <div class="hero-cell">
+        <div class="sum-label">高置信 ≥0.60</div>
+        <div class="sum-val" style="color:var(--green)">6</div>
+        <div class="sum-sub">历史同档命中 71.5%（n=515）</div>
+      </div>
+      <div class="hero-cell">
+        <div class="sum-label">接近抛硬币 &lt;0.50</div>
+        <div class="sum-val" style="color:var(--amber)">8</div>
+        <div class="sum-sub">首选方向历史约 45%，建议看双选</div>
+      </div>
+      <div class="hero-cell">
+        <div class="sum-label">平局高发区</div>
+        <div class="sum-val">2</div>
+        <div class="sum-sub">仅提示 · E15 前瞻验证中</div>
+      </div>
+    </div>
+    <div class="hero-foot"><span class="provenance-inline" title="方向是否与去水市场一致，以及本场实际用于融合的市场权重">最终跟随市场 20/20 场 · 平均市场权重 89%</span><span class="hero-note">首屏数字均来自 v2 洁净账本分层，区间与细节见「全量战绩」</span></div>
+  </div>
+  <details class="deep-fold money-fold" >
+    <summary><span class="deep-fold-title">💰 资金与风控</span>
+      <span class="deep-fold-meta">系统处于 shadow 模式 · 敞口 ¥0 · T0</span></summary>
   <div class="summary-wrap">
     <div class="summary-strip">
       <div class="sum-cell">
@@ -102,19 +131,20 @@
       <span style="font-size:0.68rem;color:var(--dim)">资金与敞口统一口径（含串关）</span>
     </div>
   </div>
+  </details>
 
   <!-- TAB: 今日决策 -->
   <div class="page-tab-panel active" id="tab-decision">
     
   <div class="focus-strip">
-    <button type="button" class="focus-col clickable focus-ev" data-target-mid="2026-12-12_周六004" title="点击定位并展开该场比赛"><div class="focus-kicker"><span>最佳玩法机会</span><span>EV 雷达 ↗</span></div><div class="focus-main">周六004 · 墨尔本胜利 vs 纽卡斯尔喷气机</div><div class="focus-sub">总进球·0球 @25.00 (概率4.6%·博冷高赔) · 期望收益 +16% · 可单关</div></button>
+    <button type="button" class="focus-col clickable focus-ev" data-target-mid="2026-12-12_周六004" title="点击定位并展开该场比赛"><div class="focus-kicker"><span>最佳玩法机会</span><span>EV 雷达·未验证 ↗</span></div><div class="focus-main">周六004 · 墨尔本胜利 vs 纽卡斯尔喷气机</div><div class="focus-sub">总进球·0球 @25.00 (概率4.6%·博冷高赔) · 模型估计EV +16%（未经前瞻验证）· 可单关</div></button>
     <div class="focus-col focus-stable"><div class="focus-kicker"><span>低损稳胆参考</span><span>高胜率优先</span></div><div class="focus-main">暂无无风险稳胆</div><div class="focus-sub">当前赛程均含平局或禁投风险，建议观望</div></div>
     <button type="button" class="focus-col clickable focus-risk" data-target-mid="2026-12-12_周六019" title="点击定位并展开该场比赛"><div class="focus-kicker"><span>头号防冷避坑</span><span>风险雷达 ↗</span></div><div class="focus-main">周六019 · 吉维森特 vs 葡萄牙体育</div><div class="focus-sub">禁投联赛 · 平局预警 · 热门易爆冷(60%+段)</div></button>
   </div>
     <div class="section-head">
       <div class="section-title">今日赛程与预测 <span class="st-note">点击胜平负/让球/全玩法格子选号串关 · 点击空白处展开归因抽屉</span></div>
     </div>
-    <div class="league-nav"><button class="league-btn active" data-league="all">全部</button><button class="league-btn" data-league="英超">英超<span class="cnt">4</span></button><button class="league-btn" data-league="德甲">德甲<span class="cnt">3</span></button><button class="league-btn" data-league="日职">日职<span class="cnt">2</span></button><button class="league-btn" data-league="澳超">澳超<span class="cnt">2</span></button><button class="league-btn" data-league="意甲">意甲<span class="cnt">2</span></button><button class="league-btn" data-league="英冠">英冠<span class="cnt">1</span></button><button class="league-btn" data-league="西甲">西甲<span class="cnt">1</span></button><button class="league-btn" data-league="法甲">法甲<span class="cnt">1</span></button><button class="league-btn" data-league="杯赛">杯赛<span class="cnt">1</span></button><button class="league-btn" data-league="荷甲">荷甲<span class="cnt">1</span></button><button class="league-btn" data-league="葡超">葡超<span class="cnt">1</span></button><button class="league-btn" data-league="美职">美职<span class="cnt">1</span></button></div><div class="board-toolbar"><div class="qf-group"><input type="search" id="match-search" class="search-input" placeholder="搜队名 / 联赛 / 编号..."><button type="button" class="qf-btn active" data-qf="all">全部<span class="cnt">20</span></button><button type="button" class="qf-btn" data-qf="single">单关<span class="cnt">1</span></button><button type="button" class="qf-btn" data-qf="ev">正EV/全玩法<span class="cnt">4</span></button><button type="button" class="qf-btn" data-qf="steady">高稳胆<span class="cnt">0</span></button><button type="button" class="qf-btn" data-qf="risk">防冷避坑<span class="cnt">20</span></button><button type="button" class="qf-btn" data-qf="starred">★ 关注<span class="cnt" id="qf-star-cnt">0</span></button><button type="button" class="qf-btn" data-qf="settled">已完赛<span class="cnt">20</span></button></div><div class="sort-group"><button type="button" class="sort-btn active" data-sort="time">按时间</button><button type="button" class="sort-btn" data-sort="num">按编号</button><button type="button" class="sort-btn" data-sort="ev">按EV</button></div></div><div class="match-board" id="match-board"><div class="match-board-head"><div>时间 / 编号</div><div>对阵与预期</div><div style="text-align:center">胜平负 · 让球（点击选号串关）</div><div>主推结论</div><div></div></div><div class="league-section" data-league="日职" data-mid="2026-12-12_周六001" data-search="周六001 日职 清水鼓动 神户胜利" data-starred="0" data-value="0" data-time-order="0" data-num-order="1" data-best-ev="0.0000" data-max-prob="0.5277" data-single="0" data-risk="1" data-settled="1" data-has-ev="0">
+    <div class="league-nav"><button class="league-btn active" data-league="all">全部</button><button class="league-btn" data-league="英超">英超<span class="cnt">4</span></button><button class="league-btn" data-league="德甲">德甲<span class="cnt">3</span></button><button class="league-btn" data-league="日职">日职<span class="cnt">2</span></button><button class="league-btn" data-league="澳超">澳超<span class="cnt">2</span></button><button class="league-btn" data-league="意甲">意甲<span class="cnt">2</span></button><button class="league-btn" data-league="英冠">英冠<span class="cnt">1</span></button><button class="league-btn" data-league="西甲">西甲<span class="cnt">1</span></button><button class="league-btn" data-league="法甲">法甲<span class="cnt">1</span></button><button class="league-btn" data-league="杯赛">杯赛<span class="cnt">1</span></button><button class="league-btn" data-league="荷甲">荷甲<span class="cnt">1</span></button><button class="league-btn" data-league="葡超">葡超<span class="cnt">1</span></button><button class="league-btn" data-league="美职">美职<span class="cnt">1</span></button></div><div class="board-toolbar"><div class="qf-group"><input type="search" id="match-search" class="search-input" placeholder="搜队名 / 联赛 / 编号..."><button type="button" class="qf-btn active" data-qf="all">全部<span class="cnt">20</span></button><button type="button" class="qf-btn" data-qf="conf">高置信≥0.60<span class="cnt">6</span></button><button type="button" class="qf-btn" data-qf="risk">防冷避坑<span class="cnt">20</span></button><button type="button" class="qf-btn" data-qf="draw">平局高发<span class="cnt">2</span></button><button type="button" class="qf-btn" data-qf="single">单关<span class="cnt">1</span></button><button type="button" class="qf-btn" data-qf="ev" title="EV 为模型估计，尚未经前瞻验证">有EV信号<span class="cnt">4</span></button><button type="button" class="qf-btn" data-qf="starred">★ 关注<span class="cnt" id="qf-star-cnt">0</span></button><button type="button" class="qf-btn" data-qf="settled">已完赛<span class="cnt">20</span></button></div><div class="sort-group"><button type="button" class="sort-btn active" data-sort="time">按时间</button><button type="button" class="sort-btn" data-sort="num">按编号</button><button type="button" class="sort-btn" data-sort="conf">按置信</button><button type="button" class="sort-btn" data-sort="ev">按EV</button></div></div><div class="match-board" id="match-board"><div class="match-board-head"><div>时间 / 编号</div><div>对阵与预期</div><div style="text-align:center">胜平负 · 让球（点击选号串关）</div><div>主推结论</div><div></div></div><div class="league-section" data-league="日职" data-mid="2026-12-12_周六001" data-search="周六001 日职 清水鼓动 神户胜利" data-starred="0" data-value="0" data-time-order="0" data-num-order="1" data-best-ev="0.0000" data-max-prob="0.5277" data-single="0" data-risk="1" data-drawzone="0" data-settled="1" data-has-ev="0">
   <div class="match ">
     <div class="match-header">
       <div class="m-meta" title="2026-12-12 13:00:00">
@@ -149,13 +179,13 @@
 
       <div class="m-pick">
         <div class="m-pick-top"><span class="pick-label">预测</span> <span class="pick-val away">客胜 53%</span><span class="ar-hit miss" title="赛果 3-2">✗</span></div>
-        <div class="m-pick-sub"><span class="pred-score">0-1 / 0-0 / 1-1</span><span class="hcap-label">让+1 主53%</span><span class="risk-pill" title="平局预警: 冷门平局：一方被看好但平局风险偏高 | 50-60%盲点: 50-60%概率段=平局盲点区，已降档 | 数据新鲜度: 数据新鲜度风险（watch/alert）">⚠ 3项提醒</span></div>
+        <div class="m-pick-sub"><span class="conf-chip conf-mid" title="最终概率 0.45–0.55 档：历史 412 场，方向命中 44.7%（95% 区间 40%–49%）。这是历史分层，不是对本场的保证。">同档历史 45%</span><span class="pred-score">0-1 / 0-0 / 1-1</span><span class="hcap-label" title="让球盘最终概率（与右侧赔率格、展开抽屉同源）；让+1：主队先让/受让后的胜平负">让+1 主47%</span><span class="risk-pill" title="平局预警: 冷门平局：一方被看好但平局风险偏高 | 50-60%盲点: 50-60%概率段=平局盲点区，已降档 | 数据新鲜度: 数据新鲜度风险（watch/alert）">⚠ 3项提醒</span></div>
         <div class="m-pick-sub provenance-inline" title="原始模型是独立统计判断；市场由赔率去水得到；最终是两者按实际权重融合">模型 客胜 47% · 市场 客胜 53% · 最终 客胜 53%</div>
       </div>
 
       <div class="m-chevron">&#9662;</div>
     </div>
-    <div class="match-detail">
+    <div class="match-detail"><template class="detail-tpl">
       <div class="tab-bar">
         <button class="tab-btn active" data-tab="m0-model">模型与归因</button>
         <button class="tab-btn" data-tab="m0-odds">赔率与边际</button>
@@ -163,7 +193,7 @@
       </div>
       <div class="tab-content active" id="m0-model"><div style="font-size:0.68rem;color:var(--dim);margin:0 0 6px;padding:6px 8px;background:var(--surface2);border-radius:6px"><b style="color:var(--text-secondary)">融合归因链</b> base_model &rarr; fuse_three_way<span style="margin-left:8px">末态 H0.217 D0.256 A0.528</span></div>
       <div class="risk-banner"><b>⚠ 平局预警</b>：冷门平局：一方被看好但平局风险偏高<br><b>⚠ 50-60%盲点</b>：50-60%概率段=平局盲点区，已降档<br><b>⚠ 数据新鲜度</b>：数据新鲜度风险（watch/alert）</div>
-      <div class="signal-strip"><span class="info-chip">置信度 <b>21%</b></span><span class="info-chip" style="color:var(--purple)">赔率变动 主3.13→3.25↑ 平3.33→3.23↓</span><span class="info-chip" style="color:var(--teal, #14b8a6)">水位监控 6次 · 跨1890min</span><span class="info-chip"><span class="pick-label hcap-label" title="让球玩法（市场盘口观点）：主队让1球后的胜平负概率，与上方模型预测不同源">让球盘 +1</span> <span class="pick-val home" style="border-color:var(--green)">主胜 53%</span></span></div>
+      <div class="signal-strip"><span class="info-chip">置信度 <b>21%</b></span><span class="info-chip" style="color:var(--purple)">赔率变动 主3.13→3.25↑ 平3.33→3.23↓</span><span class="info-chip" style="color:var(--teal, #14b8a6)">水位监控 6次 · 跨1890min</span><span class="info-chip"><span class="pick-label hcap-label" title="让球玩法（市场盘口观点）：主队让1球后的胜平负概率，与上方模型预测不同源">让球盘 +1</span> <span class="pick-val home" style="border-color:var(--green)">主胜 47%</span></span></div>
       <div class="provenance-box"><div class="provenance-grid"><div><span>原始模型</span><strong>客胜 47%</strong></div><div><span>市场</span><strong>客胜 53%</strong></div><div><span>最终</span><strong>客胜 53%</strong></div></div><p>最终倾向与市场基本一致</p><p>实际权重：模型 6% · 市场 94% · DJYY 0%</p></div>
       <div class="waterfall-card"><div class="wf-head"><span>融合归因瀑布图 · 聚焦 <b>客胜</b></span><span class="wf-sub">共 2 步可审计追踪</span></div><div class="wf-row"><span class="wf-label" title="base_model">原始统计模型 (DC+MC)</span><div class="wf-track"><div class="wf-bar away" style="width:47.1%"></div></div><span class="wf-val">47.1%</span><span class="wf-delta base">起点</span></div><div class="wf-row"><span class="wf-label" title="fuse_three_way">三源融合 (模型+市场+DJYY)</span><div class="wf-track"><div class="wf-bar away" style="width:52.8%"></div></div><span class="wf-val">52.8%</span><span class="wf-delta pos">+5.7pp</span></div></div>
       <table class="model-table">
@@ -325,8 +355,8 @@
           <div class="xg-bar-track"><div class="xg-bar-fill away" style="width:77%">1.44</div></div>
         </div>
       </div></div>
-    </div>
-  </div></div><div class="league-section" data-league="澳超" data-mid="2026-12-12_周六002" data-search="周六002 澳超 中央海岸 布里斯班" data-starred="0" data-value="0" data-time-order="1" data-num-order="2" data-best-ev="0.0000" data-max-prob="0.4664" data-single="0" data-risk="1" data-settled="1" data-has-ev="0">
+    </template></div>
+  </div></div><div class="league-section" data-league="澳超" data-mid="2026-12-12_周六002" data-search="周六002 澳超 中央海岸 布里斯班" data-starred="0" data-value="0" data-time-order="1" data-num-order="2" data-best-ev="0.0000" data-max-prob="0.4664" data-single="0" data-risk="1" data-drawzone="0" data-settled="1" data-has-ev="0">
   <div class="match ">
     <div class="match-header">
       <div class="m-meta" title="2026-12-12 14:00:00">
@@ -361,13 +391,13 @@
 
       <div class="m-pick">
         <div class="m-pick-top"><span class="pick-label">预测</span> <span class="pick-val away">客胜 47%</span><span class="ar-hit hit" title="赛果 0-1">✓</span> <span class="ar-hit hit" title="比分命中候选第1位">🎯1</span></div>
-        <div class="m-pick-sub"><span class="pred-score">0-1 / 1-1 / 1-0</span><span class="hcap-label">让+1 主47%</span><span class="risk-pill" title="数据新鲜度风险（watch/alert）">⚠ 数据新鲜度</span></div>
+        <div class="m-pick-sub"><span class="conf-chip conf-lo" title="最终概率 0.45–0.55 档：历史 412 场，方向命中 44.7%（95% 区间 40%–49%）。这是历史分层，不是对本场的保证。">同档历史 45%</span><span class="pred-score">0-1 / 1-1 / 1-0</span><span class="hcap-label" title="让球盘最终概率（与右侧赔率格、展开抽屉同源）；让+1：主队先让/受让后的胜平负">让+1 主53%</span><span class="risk-pill" title="数据新鲜度风险（watch/alert）">⚠ 数据新鲜度</span></div>
         <div class="m-pick-sub provenance-inline" title="原始模型是独立统计判断；市场由赔率去水得到；最终是两者按实际权重融合">模型 客胜 53% · 市场 客胜 46% · 最终 客胜 47%</div>
       </div>
 
       <div class="m-chevron">&#9662;</div>
     </div>
-    <div class="match-detail">
+    <div class="match-detail"><template class="detail-tpl">
       <div class="tab-bar">
         <button class="tab-btn active" data-tab="m1-model">模型与归因</button>
         <button class="tab-btn" data-tab="m1-odds">赔率与边际</button>
@@ -375,7 +405,7 @@
       </div>
       <div class="tab-content active" id="m1-model"><div style="font-size:0.68rem;color:var(--dim);margin:0 0 6px;padding:6px 8px;background:var(--surface2);border-radius:6px"><b style="color:var(--text-secondary)">融合归因链</b> base_model &rarr; fuse_three_way<span style="margin-left:8px">末态 H0.276 D0.258 A0.466</span></div>
       <div class="risk-banner"><b>⚠ 数据新鲜度</b>：数据新鲜度风险（watch/alert）</div>
-      <div class="signal-strip"><span class="info-chip">置信度 <b>24%</b></span><span class="info-chip" style="color:var(--purple)">赔率变动 主2.91→2.82↓</span><span class="info-chip" style="color:var(--teal, #14b8a6)">水位监控 6次 · 跨1423min</span><span class="info-chip" style="color:var(--dim)">裁判 丹尼尔·埃尔德</span><span class="info-chip"><span class="pick-label hcap-label" title="让球玩法（市场盘口观点）：主队让1球后的胜平负概率，与上方模型预测不同源">让球盘 +1</span> <span class="pick-val home" style="border-color:var(--green)">主胜 47%</span></span></div>
+      <div class="signal-strip"><span class="info-chip">置信度 <b>24%</b></span><span class="info-chip" style="color:var(--purple)">赔率变动 主2.91→2.82↓</span><span class="info-chip" style="color:var(--teal, #14b8a6)">水位监控 6次 · 跨1423min</span><span class="info-chip" style="color:var(--dim)">裁判 丹尼尔·埃尔德</span><span class="info-chip"><span class="pick-label hcap-label" title="让球玩法（市场盘口观点）：主队让1球后的胜平负概率，与上方模型预测不同源">让球盘 +1</span> <span class="pick-val home" style="border-color:var(--green)">主胜 53%</span></span></div>
       <div class="provenance-box"><div class="provenance-grid"><div><span>原始模型</span><strong>客胜 53%</strong></div><div><span>市场</span><strong>客胜 46%</strong></div><div><span>最终</span><strong>客胜 47%</strong></div></div><p>最终倾向与市场基本一致</p><p>实际权重：模型 6% · 市场 94% · DJYY 0%</p></div>
       <div class="waterfall-card"><div class="wf-head"><span>融合归因瀑布图 · 聚焦 <b>客胜</b></span><span class="wf-sub">共 2 步可审计追踪</span></div><div class="wf-row"><span class="wf-label" title="base_model">原始统计模型 (DC+MC)</span><div class="wf-track"><div class="wf-bar away" style="width:53.4%"></div></div><span class="wf-val">53.4%</span><span class="wf-delta base">起点</span></div><div class="wf-row"><span class="wf-label" title="fuse_three_way">三源融合 (模型+市场+DJYY)</span><div class="wf-track"><div class="wf-bar away" style="width:46.6%"></div></div><span class="wf-val">46.6%</span><span class="wf-delta neg">-6.8pp</span></div></div>
       <table class="model-table">
@@ -537,8 +567,8 @@
           <div class="xg-bar-track"><div class="xg-bar-fill away" style="width:77%">1.83</div></div>
         </div>
       </div></div>
-    </div>
-  </div></div><div class="league-section" data-league="日职" data-mid="2026-12-12_周六003" data-search="周六003 日职 大阪钢巴 东京绿茵" data-starred="0" data-value="0" data-time-order="2" data-num-order="3" data-best-ev="0.0000" data-max-prob="0.5461" data-single="0" data-risk="1" data-settled="1" data-has-ev="0">
+    </template></div>
+  </div></div><div class="league-section" data-league="日职" data-mid="2026-12-12_周六003" data-search="周六003 日职 大阪钢巴 东京绿茵" data-starred="0" data-value="0" data-time-order="2" data-num-order="3" data-best-ev="0.0000" data-max-prob="0.5461" data-single="0" data-risk="1" data-drawzone="0" data-settled="1" data-has-ev="0">
   <div class="match ">
     <div class="match-header">
       <div class="m-meta" title="2026-12-12 15:00:00">
@@ -573,13 +603,13 @@
 
       <div class="m-pick">
         <div class="m-pick-top"><span class="pick-label">预测</span> <span class="pick-val home">主胜 55%</span><span class="ar-hit hit" title="赛果 1-0">✓</span> <span class="ar-hit hit" title="比分命中候选第1位">🎯1</span></div>
-        <div class="m-pick-sub"><span class="pred-score">1-0 / 1-1 / 0-0</span><span class="hcap-label">让-1 客55%</span><span class="risk-pill" title="平局预警: 冷门平局：一方被看好但平局风险偏高 | 50-60%盲点: 50-60%概率段=平局盲点区，已降档">⚠ 2项提醒</span></div>
+        <div class="m-pick-sub"><span class="conf-chip conf-mid" title="最终概率 0.45–0.55 档：历史 412 场，方向命中 44.7%（95% 区间 40%–49%）。这是历史分层，不是对本场的保证。">同档历史 45%</span><span class="pred-score">1-0 / 1-1 / 0-0</span><span class="hcap-label" title="让球盘最终概率（与右侧赔率格、展开抽屉同源）；让-1：主队先让/受让后的胜平负">让-1 客45%</span><span class="risk-pill" title="平局预警: 冷门平局：一方被看好但平局风险偏高 | 50-60%盲点: 50-60%概率段=平局盲点区，已降档">⚠ 2项提醒</span></div>
         <div class="m-pick-sub provenance-inline" title="原始模型是独立统计判断；市场由赔率去水得到；最终是两者按实际权重融合">模型 主胜 45% · 市场 主胜 55% · 最终 主胜 55%</div>
       </div>
 
       <div class="m-chevron">&#9662;</div>
     </div>
-    <div class="match-detail">
+    <div class="match-detail"><template class="detail-tpl">
       <div class="tab-bar">
         <button class="tab-btn active" data-tab="m2-model">模型与归因</button>
         <button class="tab-btn" data-tab="m2-odds">赔率与边际</button>
@@ -587,7 +617,7 @@
       </div>
       <div class="tab-content active" id="m2-model"><div style="font-size:0.68rem;color:var(--dim);margin:0 0 6px;padding:6px 8px;background:var(--surface2);border-radius:6px"><b style="color:var(--text-secondary)">融合归因链</b> base_model &rarr; fuse_two_way<span style="margin-left:8px">末态 H0.546 D0.260 A0.194</span></div>
       <div class="risk-banner"><b>⚠ 平局预警</b>：冷门平局：一方被看好但平局风险偏高<br><b>⚠ 50-60%盲点</b>：50-60%概率段=平局盲点区，已降档</div>
-      <div class="signal-strip"><span class="info-chip">置信度 <b>20%</b></span><span class="info-chip" style="color:var(--purple)">赔率变动 主1.57→1.83↑ 平3.80→3.40↓ 客4.70→3.68↓</span><span class="info-chip" style="color:var(--teal, #14b8a6)">水位监控 7次 · 主↑1.1% · 客↓3.4% · 跨2049min</span><span class="info-chip" style="color:var(--amber)">分歧 <b>10%</b></span><span class="info-chip"><span class="pick-label hcap-label" title="让球玩法（市场盘口观点）：主队让-1球后的胜平负概率，与上方模型预测不同源">让球盘 -1</span> <span class="pick-val away" style="border-color:var(--red)">客胜 55%</span></span></div>
+      <div class="signal-strip"><span class="info-chip">置信度 <b>20%</b></span><span class="info-chip" style="color:var(--purple)">赔率变动 主1.57→1.83↑ 平3.80→3.40↓ 客4.70→3.68↓</span><span class="info-chip" style="color:var(--teal, #14b8a6)">水位监控 7次 · 主↑1.1% · 客↓3.4% · 跨2049min</span><span class="info-chip" style="color:var(--amber)">分歧 <b>10%</b></span><span class="info-chip"><span class="pick-label hcap-label" title="让球玩法（市场盘口观点）：主队让-1球后的胜平负概率，与上方模型预测不同源">让球盘 -1</span> <span class="pick-val away" style="border-color:var(--red)">客胜 45%</span></span></div>
       <div class="provenance-box"><div class="provenance-grid"><div><span>原始模型</span><strong>主胜 45%</strong></div><div><span>市场</span><strong>主胜 55%</strong></div><div><span>最终</span><strong>主胜 55%</strong></div></div><p>最终倾向与市场基本一致</p><p>实际权重：模型 6% · 市场 94% · DJYY 0%</p></div>
       <div class="waterfall-card"><div class="wf-head"><span>融合归因瀑布图 · 聚焦 <b>主胜</b></span><span class="wf-sub">共 2 步可审计追踪</span></div><div class="wf-row"><span class="wf-label" title="base_model">原始统计模型 (DC+MC)</span><div class="wf-track"><div class="wf-bar home" style="width:45.3%"></div></div><span class="wf-val">45.3%</span><span class="wf-delta base">起点</span></div><div class="wf-row"><span class="wf-label" title="fuse_two_way">双源融合 (模型+市场)</span><div class="wf-track"><div class="wf-bar home" style="width:54.6%"></div></div><span class="wf-val">54.6%</span><span class="wf-delta pos">+9.3pp</span></div></div>
       <table class="model-table">
@@ -743,8 +773,8 @@
           <div class="xg-bar-track"><div class="xg-bar-fill away" style="width:57%">1.09</div></div>
         </div>
       </div></div>
-    </div>
-  </div></div><div class="league-section" data-league="澳超" data-mid="2026-12-12_周六004" data-search="周六004 澳超 墨尔本胜利 纽卡斯尔喷气机" data-starred="0" data-value="0" data-time-order="3" data-num-order="4" data-best-ev="0.1556" data-max-prob="0.5383" data-single="0" data-risk="1" data-settled="1" data-has-ev="1">
+    </template></div>
+  </div></div><div class="league-section" data-league="澳超" data-mid="2026-12-12_周六004" data-search="周六004 澳超 墨尔本胜利 纽卡斯尔喷气机" data-starred="0" data-value="0" data-time-order="3" data-num-order="4" data-best-ev="0.1556" data-max-prob="0.5383" data-single="0" data-risk="1" data-drawzone="0" data-settled="1" data-has-ev="1">
   <div class="match ">
     <div class="match-header">
       <div class="m-meta" title="2026-12-12 16:40:00">
@@ -779,13 +809,13 @@
 
       <div class="m-pick">
         <div class="m-pick-top"><span class="pick-label">预测</span> <span class="pick-val home">主胜 54%</span><span class="ar-hit hit" title="赛果 2-1">✓</span> <span class="ar-hit hit" title="比分命中候选第4位">🎯4</span><span class="play-ev-pill" title="体彩全玩法检测到正EV">总进球 +16%</span></div>
-        <div class="m-pick-sub"><span class="pred-score">2-0 / 3-0 / 1-0</span><span class="hcap-label">让-1 主50%</span><span class="risk-pill" title="50-60%概率段=平局盲点区，已降档">⚠ 50-60%盲点</span></div>
+        <div class="m-pick-sub"><span class="conf-chip conf-mid" title="最终概率 0.45–0.55 档：历史 412 场，方向命中 44.7%（95% 区间 40%–49%）。这是历史分层，不是对本场的保证。">同档历史 45%</span><span class="pred-score">2-0 / 3-0 / 1-0</span><span class="hcap-label" title="让球盘最终概率（与右侧赔率格、展开抽屉同源）；让-1：主队先让/受让后的胜平负">让-1 客48%</span><span class="risk-pill" title="50-60%概率段=平局盲点区，已降档">⚠ 50-60%盲点</span></div>
         <div class="m-pick-sub provenance-inline" title="原始模型是独立统计判断；市场由赔率去水得到；最终是两者按实际权重融合">模型 主胜 69% · 市场 主胜 53% · 最终 主胜 54%</div>
       </div>
 
       <div class="m-chevron">&#9662;</div>
     </div>
-    <div class="match-detail">
+    <div class="match-detail"><template class="detail-tpl">
       <div class="tab-bar">
         <button class="tab-btn active" data-tab="m3-model">模型与归因</button>
         <button class="tab-btn" data-tab="m3-odds">赔率与边际</button>
@@ -793,7 +823,7 @@
       </div>
       <div class="tab-content active" id="m3-model"><div style="font-size:0.68rem;color:var(--dim);margin:0 0 6px;padding:6px 8px;background:var(--surface2);border-radius:6px"><b style="color:var(--text-secondary)">融合归因链</b> base_model &rarr; fuse_two_way<span style="margin-left:8px">末态 H0.538 D0.223 A0.238</span></div>
       <div class="risk-banner"><b>⚠ 50-60%盲点</b>：50-60%概率段=平局盲点区，已降档</div>
-      <div class="signal-strip"><span class="info-chip">置信度 <b>44%</b></span><span class="info-chip" style="color:var(--purple)">赔率变动 主1.97→1.86↓ 平3.71→3.83↑ 客2.87→3.05↑</span><span class="info-chip" style="color:var(--teal, #14b8a6)">水位监控 7次 · 主↓8.4% · 客↑13.8% · 跨1684min</span><span class="info-chip" style="color:var(--red)">模型vs市场分歧 <b>16%</b></span><span class="info-chip"><span class="pick-label hcap-label" title="让球玩法（市场盘口观点）：主队让-1球后的胜平负概率，与上方模型预测不同源">让球盘 -1</span> <span class="pick-val home" style="border-color:var(--green)">主胜 50%</span></span></div>
+      <div class="signal-strip"><span class="info-chip">置信度 <b>44%</b></span><span class="info-chip" style="color:var(--purple)">赔率变动 主1.97→1.86↓ 平3.71→3.83↑ 客2.87→3.05↑</span><span class="info-chip" style="color:var(--teal, #14b8a6)">水位监控 7次 · 主↓8.4% · 客↑13.8% · 跨1684min</span><span class="info-chip" style="color:var(--red)">模型vs市场分歧 <b>16%</b></span><span class="info-chip"><span class="pick-label hcap-label" title="让球玩法（市场盘口观点）：主队让-1球后的胜平负概率，与上方模型预测不同源">让球盘 -1</span> <span class="pick-val away" style="border-color:var(--red)">客胜 48%</span></span></div>
       <div class="provenance-box"><div class="provenance-grid"><div><span>原始模型</span><strong>主胜 69%</strong></div><div><span>市场</span><strong>主胜 53%</strong></div><div><span>最终</span><strong>主胜 54%</strong></div></div><p>最终倾向与市场基本一致</p><p>实际权重：模型 6% · 市场 94% · DJYY 0%</p></div>
       <div class="waterfall-card"><div class="wf-head"><span>融合归因瀑布图 · 聚焦 <b>主胜</b></span><span class="wf-sub">共 2 步可审计追踪</span></div><div class="wf-row"><span class="wf-label" title="base_model">原始统计模型 (DC+MC)</span><div class="wf-track"><div class="wf-bar home" style="width:68.7%"></div></div><span class="wf-val">68.7%</span><span class="wf-delta base">起点</span></div><div class="wf-row"><span class="wf-label" title="fuse_two_way">双源融合 (模型+市场)</span><div class="wf-track"><div class="wf-bar home" style="width:53.8%"></div></div><span class="wf-val">53.8%</span><span class="wf-delta neg">-14.8pp</span></div></div>
       <table class="model-table">
@@ -949,8 +979,8 @@
           <div class="xg-bar-track"><div class="xg-bar-fill away" style="width:36%">1.39</div></div>
         </div>
       </div></div>
-    </div>
-  </div></div><div class="league-section" data-league="英冠" data-mid="2026-12-12_周六005" data-search="周六005 英冠 斯托克城 西布罗姆" data-starred="0" data-value="0" data-time-order="4" data-num-order="5" data-best-ev="0.0000" data-max-prob="0.3596" data-single="0" data-risk="1" data-settled="1" data-has-ev="0">
+    </template></div>
+  </div></div><div class="league-section" data-league="英冠" data-mid="2026-12-12_周六005" data-search="周六005 英冠 斯托克城 西布罗姆" data-starred="0" data-value="0" data-time-order="4" data-num-order="5" data-best-ev="0.0000" data-max-prob="0.3596" data-single="0" data-risk="1" data-drawzone="1" data-settled="1" data-has-ev="0">
   <div class="match ">
     <div class="match-header">
       <div class="m-meta" title="2026-12-12 20:30:00">
@@ -985,13 +1015,13 @@
 
       <div class="m-pick">
         <div class="m-pick-top"><span class="pick-label">预测</span> <span class="pick-val away">客胜 36%</span><span class="ar-hit miss" title="赛果 1-0">✗</span> <span class="ar-hit hit" title="比分命中候选第2位">🎯2</span></div>
-        <div class="m-pick-sub"><span class="pred-score">1-1 / 1-0 / 2-1</span><span class="hcap-label">让+1 主78%</span><span class="risk-pill" title="平局预警: 均势平局：双方接近，平局被低估 | 数据新鲜度: 数据新鲜度风险（watch/alert）">⚠ 2项提醒</span><span class="risk-pill" style="opacity:.85" title="两队实力接近：历史同类 86 场平局率 34%（区间 25%–44%，基线 24%）。仅为提示，不改变预测方向；可考虑双选 客/主。">平局高发区 · 双选 客/主</span></div>
+        <div class="m-pick-sub"><span class="conf-chip conf-lo" title="最终概率 0.00–0.45 档：历史 350 场，方向命中 41.4%（95% 区间 36%–47%）。这是历史分层，不是对本场的保证。">同档历史 41%</span><span class="pred-score">1-1 / 1-0 / 2-1</span><span class="hcap-label" title="让球盘最终概率（与右侧赔率格、展开抽屉同源）；让+1：主队先让/受让后的胜平负">让+1 主62%</span><span class="risk-pill" title="平局预警: 均势平局：双方接近，平局被低估 | 数据新鲜度: 数据新鲜度风险（watch/alert）">⚠ 2项提醒</span><span class="risk-pill" style="opacity:.85" title="两队实力接近：历史同类 86 场平局率 34%（区间 25%–44%，基线 24%）。仅为提示，不改变预测方向；可考虑双选 客/主。">平局高发区 · 双选 客/主</span></div>
         <div class="m-pick-sub provenance-inline" title="原始模型是独立统计判断；市场由赔率去水得到；最终是两者按实际权重融合">模型 主胜 57% · 市场 客胜 37% · 最终 客胜 36%</div>
       </div>
 
       <div class="m-chevron">&#9662;</div>
     </div>
-    <div class="match-detail">
+    <div class="match-detail"><template class="detail-tpl">
       <div class="tab-bar">
         <button class="tab-btn active" data-tab="m4-model">模型与归因</button>
         <button class="tab-btn" data-tab="m4-odds">赔率与边际</button>
@@ -999,7 +1029,7 @@
       </div>
       <div class="tab-content active" id="m4-model"><div style="font-size:0.68rem;color:var(--dim);margin:0 0 6px;padding:6px 8px;background:var(--surface2);border-radius:6px"><b style="color:var(--text-secondary)">融合归因链</b> base_model &rarr; fuse_three_way<span style="margin-left:8px">末态 H0.323 D0.317 A0.360</span></div>
       <div class="risk-banner"><b>⚠ 平局预警</b>：均势平局：双方接近，平局被低估<br><b>⚠ 数据新鲜度</b>：数据新鲜度风险（watch/alert）</div>
-      <div class="signal-strip"><span class="info-chip">置信度 <b>26%</b></span><span class="info-chip" style="color:var(--purple)">赔率变动 平3.32→3.11↓ 客2.32→2.40↑</span><span class="info-chip" style="color:var(--teal, #14b8a6)">水位监控 9次 · 主↓3.0% · 客↑4.3% · 跨2100min</span><span class="info-chip" style="color:var(--red)">模型vs市场分歧 <b>26%</b></span><span class="info-chip" style="color:var(--dim)">裁判 约翰·巴斯比</span><span class="info-chip"><span class="pick-label hcap-label" title="让球玩法（市场盘口观点）：主队让1球后的胜平负概率，与上方模型预测不同源">让球盘 +1</span> <span class="pick-val home" style="border-color:var(--green)">主胜 78%</span></span></div>
+      <div class="signal-strip"><span class="info-chip">置信度 <b>26%</b></span><span class="info-chip" style="color:var(--purple)">赔率变动 平3.32→3.11↓ 客2.32→2.40↑</span><span class="info-chip" style="color:var(--teal, #14b8a6)">水位监控 9次 · 主↓3.0% · 客↑4.3% · 跨2100min</span><span class="info-chip" style="color:var(--red)">模型vs市场分歧 <b>26%</b></span><span class="info-chip" style="color:var(--dim)">裁判 约翰·巴斯比</span><span class="info-chip"><span class="pick-label hcap-label" title="让球玩法（市场盘口观点）：主队让1球后的胜平负概率，与上方模型预测不同源">让球盘 +1</span> <span class="pick-val home" style="border-color:var(--green)">主胜 62%</span></span></div>
       <div class="provenance-box"><div class="provenance-grid"><div><span>原始模型</span><strong>主胜 57%</strong></div><div><span>市场</span><strong>客胜 37%</strong></div><div><span>最终</span><strong>客胜 36%</strong></div></div><p>最终倾向与市场基本一致</p><p>实际权重：模型 6% · 市场 94% · DJYY 0%</p></div>
       <div class="waterfall-card"><div class="wf-head"><span>融合归因瀑布图 · 聚焦 <b>客胜</b></span><span class="wf-sub">共 2 步可审计追踪</span></div><div class="wf-row"><span class="wf-label" title="base_model">原始统计模型 (DC+MC)</span><div class="wf-track"><div class="wf-bar away" style="width:21.8%"></div></div><span class="wf-val">21.8%</span><span class="wf-delta base">起点</span></div><div class="wf-row"><span class="wf-label" title="fuse_three_way">三源融合 (模型+市场+DJYY)</span><div class="wf-track"><div class="wf-bar away" style="width:36.0%"></div></div><span class="wf-val">36.0%</span><span class="wf-delta pos">+14.1pp</span></div></div>
       <table class="model-table">
@@ -1161,8 +1191,8 @@
           <div class="xg-bar-track"><div class="xg-bar-fill away" style="width:44%">1.22</div></div>
         </div>
       </div></div>
-    </div>
-  </div></div><div class="league-section" data-league="西甲" data-mid="2026-12-12_周六006" data-search="周六006 西甲 莱万特 阿拉维斯" data-starred="0" data-value="0" data-time-order="5" data-num-order="6" data-best-ev="0.0000" data-max-prob="0.3839" data-single="0" data-risk="1" data-settled="1" data-has-ev="0">
+    </template></div>
+  </div></div><div class="league-section" data-league="西甲" data-mid="2026-12-12_周六006" data-search="周六006 西甲 莱万特 阿拉维斯" data-starred="0" data-value="0" data-time-order="5" data-num-order="6" data-best-ev="0.0000" data-max-prob="0.3839" data-single="0" data-risk="1" data-drawzone="0" data-settled="1" data-has-ev="0">
   <div class="match ">
     <div class="match-header">
       <div class="m-meta" title="2026-12-12 21:00:00">
@@ -1197,13 +1227,13 @@
 
       <div class="m-pick">
         <div class="m-pick-top"><span class="pick-label">预测</span> <span class="pick-val away">客胜 38%</span><span class="ar-hit miss" title="赛果 3-3">✗</span></div>
-        <div class="m-pick-sub"><span class="pred-score">1-1 / 0-1 / 1-2</span><span class="hcap-label">让-1 客77%</span><span class="risk-pill" title="均势平局：双方接近，平局被低估">⚠ 平局预警</span></div>
+        <div class="m-pick-sub"><span class="conf-chip conf-lo" title="最终概率 0.00–0.45 档：历史 350 场，方向命中 41.4%（95% 区间 36%–47%）。这是历史分层，不是对本场的保证。">同档历史 41%</span><span class="pred-score">1-1 / 0-1 / 1-2</span><span class="hcap-label" title="让球盘最终概率（与右侧赔率格、展开抽屉同源）；让-1：主队先让/受让后的胜平负">让-1 客65%</span><span class="risk-pill" title="均势平局：双方接近，平局被低估">⚠ 平局预警</span></div>
         <div class="m-pick-sub provenance-inline" title="原始模型是独立统计判断；市场由赔率去水得到；最终是两者按实际权重融合">模型 客胜 55% · 市场 客胜 37% · 最终 客胜 38%</div>
       </div>
 
       <div class="m-chevron">&#9662;</div>
     </div>
-    <div class="match-detail">
+    <div class="match-detail"><template class="detail-tpl">
       <div class="tab-bar">
         <button class="tab-btn active" data-tab="m5-model">模型与归因</button>
         <button class="tab-btn" data-tab="m5-odds">赔率与边际</button>
@@ -1211,7 +1241,7 @@
       </div>
       <div class="tab-content active" id="m5-model"><div style="font-size:0.68rem;color:var(--dim);margin:0 0 6px;padding:6px 8px;background:var(--surface2);border-radius:6px"><b style="color:var(--text-secondary)">融合归因链</b> base_model &rarr; fuse_three_way<span style="margin-left:8px">末态 H0.334 D0.282 A0.384</span></div>
       <div class="risk-banner"><b>⚠ 平局预警</b>：均势平局：双方接近，平局被低估</div>
-      <div class="signal-strip"><span class="info-chip">置信度 <b>25%</b></span><span class="info-chip" style="color:var(--purple)">赔率变动 主2.38→2.48↑ 客2.48→2.35↓</span><span class="info-chip" style="color:var(--teal, #14b8a6)">水位监控 6次 · 主↓0.8% · 跨1514min</span><span class="info-chip" style="color:var(--red)">模型vs市场分歧 <b>18%</b></span><span class="info-chip" style="color:var(--dim)">裁判 马特奥·布斯克茨</span><span class="info-chip"><span class="pick-label hcap-label" title="让球玩法（市场盘口观点）：主队让-1球后的胜平负概率，与上方模型预测不同源">让球盘 -1</span> <span class="pick-val away" style="border-color:var(--red)">客胜 77%</span></span></div>
+      <div class="signal-strip"><span class="info-chip">置信度 <b>25%</b></span><span class="info-chip" style="color:var(--purple)">赔率变动 主2.38→2.48↑ 客2.48→2.35↓</span><span class="info-chip" style="color:var(--teal, #14b8a6)">水位监控 6次 · 主↓0.8% · 跨1514min</span><span class="info-chip" style="color:var(--red)">模型vs市场分歧 <b>18%</b></span><span class="info-chip" style="color:var(--dim)">裁判 马特奥·布斯克茨</span><span class="info-chip"><span class="pick-label hcap-label" title="让球玩法（市场盘口观点）：主队让-1球后的胜平负概率，与上方模型预测不同源">让球盘 -1</span> <span class="pick-val away" style="border-color:var(--red)">客胜 65%</span></span></div>
       <div class="provenance-box"><div class="provenance-grid"><div><span>原始模型</span><strong>客胜 55%</strong></div><div><span>市场</span><strong>客胜 37%</strong></div><div><span>最终</span><strong>客胜 38%</strong></div></div><p>最终倾向与市场基本一致</p><p>实际权重：模型 6% · 市场 94% · DJYY 0%</p></div>
       <div class="waterfall-card"><div class="wf-head"><span>融合归因瀑布图 · 聚焦 <b>客胜</b></span><span class="wf-sub">共 2 步可审计追踪</span></div><div class="wf-row"><span class="wf-label" title="base_model">原始统计模型 (DC+MC)</span><div class="wf-track"><div class="wf-bar away" style="width:55.4%"></div></div><span class="wf-val">55.4%</span><span class="wf-delta base">起点</span></div><div class="wf-row"><span class="wf-label" title="fuse_three_way">三源融合 (模型+市场+DJYY)</span><div class="wf-track"><div class="wf-bar away" style="width:38.4%"></div></div><span class="wf-val">38.4%</span><span class="wf-delta neg">-17.0pp</span></div></div>
       <table class="model-table">
@@ -1373,8 +1403,8 @@
           <div class="xg-bar-track"><div class="xg-bar-fill away" style="width:77%">1.98</div></div>
         </div>
       </div></div>
-    </div>
-  </div></div><div class="league-section" data-league="意甲" data-mid="2026-12-12_周六007" data-search="周六007 意甲 卡利亚里 威尼斯" data-starred="0" data-value="0" data-time-order="6" data-num-order="7" data-best-ev="0.0000" data-max-prob="0.3617" data-single="0" data-risk="1" data-settled="1" data-has-ev="0">
+    </template></div>
+  </div></div><div class="league-section" data-league="意甲" data-mid="2026-12-12_周六007" data-search="周六007 意甲 卡利亚里 威尼斯" data-starred="0" data-value="0" data-time-order="6" data-num-order="7" data-best-ev="0.0000" data-max-prob="0.3617" data-single="0" data-risk="1" data-drawzone="1" data-settled="1" data-has-ev="0">
   <div class="match ">
     <div class="match-header">
       <div class="m-meta" title="2026-12-12 22:00:00">
@@ -1409,13 +1439,13 @@
 
       <div class="m-pick">
         <div class="m-pick-top"><span class="pick-label">预测</span> <span class="pick-val away">客胜 36%</span><span class="ar-hit miss" title="赛果 0-0">✗</span> <span class="ar-hit hit" title="比分命中候选第4位">🎯4</span></div>
-        <div class="m-pick-sub"><span class="pred-score">1-1 / 1-0 / 0-1</span><span class="hcap-label">让-1 客72%</span><span class="risk-pill" title="均势平局：双方接近，平局被低估">⚠ 平局预警</span><span class="risk-pill" style="opacity:.85" title="两队实力接近：历史同类 86 场平局率 34%（区间 25%–44%，基线 24%）。仅为提示，不改变预测方向；可考虑双选 客/主。">平局高发区 · 双选 客/主</span></div>
+        <div class="m-pick-sub"><span class="conf-chip conf-lo" title="最终概率 0.00–0.45 档：历史 350 场，方向命中 41.4%（95% 区间 36%–47%）。这是历史分层，不是对本场的保证。">同档历史 41%</span><span class="pred-score">1-1 / 1-0 / 0-1</span><span class="hcap-label" title="让球盘最终概率（与右侧赔率格、展开抽屉同源）；让-1：主队先让/受让后的胜平负">让-1 客64%</span><span class="risk-pill" title="均势平局：双方接近，平局被低估">⚠ 平局预警</span><span class="risk-pill" style="opacity:.85" title="两队实力接近：历史同类 86 场平局率 34%（区间 25%–44%，基线 24%）。仅为提示，不改变预测方向；可考虑双选 客/主。">平局高发区 · 双选 客/主</span></div>
         <div class="m-pick-sub provenance-inline" title="原始模型是独立统计判断；市场由赔率去水得到；最终是两者按实际权重融合">模型 客胜 47% · 市场 客胜 35% · 最终 客胜 36%</div>
       </div>
 
       <div class="m-chevron">&#9662;</div>
     </div>
-    <div class="match-detail">
+    <div class="match-detail"><template class="detail-tpl">
       <div class="tab-bar">
         <button class="tab-btn active" data-tab="m6-model">模型与归因</button>
         <button class="tab-btn" data-tab="m6-odds">赔率与边际</button>
@@ -1423,7 +1453,7 @@
       </div>
       <div class="tab-content active" id="m6-model"><div style="font-size:0.68rem;color:var(--dim);margin:0 0 6px;padding:6px 8px;background:var(--surface2);border-radius:6px"><b style="color:var(--text-secondary)">融合归因链</b> base_model &rarr; fuse_three_way<span style="margin-left:8px">末态 H0.342 D0.297 A0.362</span></div>
       <div class="risk-banner"><b>⚠ 平局预警</b>：均势平局：双方接近，平局被低估</div>
-      <div class="signal-strip"><span class="info-chip">置信度 <b>21%</b></span><span class="info-chip" style="color:var(--purple)">赔率变动 主2.31→2.65↑ 平3.42→3.28↓ 客2.60→2.33↓</span><span class="info-chip" style="color:var(--teal, #14b8a6)">水位监控 7次 · 主↑0.8% · 客↓0.8% · 跨1893min</span><span class="info-chip" style="color:var(--amber)">分歧 <b>11%</b></span><span class="info-chip" style="color:var(--dim)">裁判 埃尔曼诺·费利恰</span><span class="info-chip"><span class="pick-label hcap-label" title="让球玩法（市场盘口观点）：主队让-1球后的胜平负概率，与上方模型预测不同源">让球盘 -1</span> <span class="pick-val away" style="border-color:var(--red)">客胜 72%</span></span></div>
+      <div class="signal-strip"><span class="info-chip">置信度 <b>21%</b></span><span class="info-chip" style="color:var(--purple)">赔率变动 主2.31→2.65↑ 平3.42→3.28↓ 客2.60→2.33↓</span><span class="info-chip" style="color:var(--teal, #14b8a6)">水位监控 7次 · 主↑0.8% · 客↓0.8% · 跨1893min</span><span class="info-chip" style="color:var(--amber)">分歧 <b>11%</b></span><span class="info-chip" style="color:var(--dim)">裁判 埃尔曼诺·费利恰</span><span class="info-chip"><span class="pick-label hcap-label" title="让球玩法（市场盘口观点）：主队让-1球后的胜平负概率，与上方模型预测不同源">让球盘 -1</span> <span class="pick-val away" style="border-color:var(--red)">客胜 64%</span></span></div>
       <div class="provenance-box"><div class="provenance-grid"><div><span>原始模型</span><strong>客胜 47%</strong></div><div><span>市场</span><strong>客胜 35%</strong></div><div><span>最终</span><strong>客胜 36%</strong></div></div><p>最终倾向与市场基本一致</p><p>实际权重：模型 6% · 市场 94% · DJYY 0%</p></div>
       <div class="waterfall-card"><div class="wf-head"><span>融合归因瀑布图 · 聚焦 <b>客胜</b></span><span class="wf-sub">共 2 步可审计追踪</span></div><div class="wf-row"><span class="wf-label" title="base_model">原始统计模型 (DC+MC)</span><div class="wf-track"><div class="wf-bar away" style="width:46.7%"></div></div><span class="wf-val">46.7%</span><span class="wf-delta base">起点</span></div><div class="wf-row"><span class="wf-label" title="fuse_three_way">三源融合 (模型+市场+DJYY)</span><div class="wf-track"><div class="wf-bar away" style="width:36.2%"></div></div><span class="wf-val">36.2%</span><span class="wf-delta neg">-10.5pp</span></div></div>
       <table class="model-table">
@@ -1585,8 +1615,8 @@
           <div class="xg-bar-track"><div class="xg-bar-fill away" style="width:77%">1.57</div></div>
         </div>
       </div></div>
-    </div>
-  </div></div><div class="league-section" data-league="德甲" data-mid="2026-12-12_周六008" data-search="周六008 德甲 多特蒙德 奥格斯堡" data-starred="0" data-value="0" data-time-order="7" data-num-order="8" data-best-ev="0.0000" data-max-prob="0.6284" data-single="0" data-risk="1" data-settled="1" data-has-ev="0">
+    </template></div>
+  </div></div><div class="league-section" data-league="德甲" data-mid="2026-12-12_周六008" data-search="周六008 德甲 多特蒙德 奥格斯堡" data-starred="0" data-value="0" data-time-order="7" data-num-order="8" data-best-ev="0.0000" data-max-prob="0.6284" data-single="0" data-risk="1" data-drawzone="0" data-settled="1" data-has-ev="0">
   <div class="match ">
     <div class="match-header">
       <div class="m-meta" title="2026-12-12 22:30:00">
@@ -1621,13 +1651,13 @@
 
       <div class="m-pick">
         <div class="m-pick-top"><span class="pick-label">预测</span> <span class="pick-val home">主胜 63%</span><span class="ar-hit hit" title="赛果 4-2">✓</span></div>
-        <div class="m-pick-sub"><span class="pred-score">1-1 / 1-0 / 2-0</span><span class="hcap-label">让-1 客46%</span><span class="risk-pill" title="该联赛高置信反向样本≥2场，60%+段已降档">⚠ 60%+反向风险</span></div>
+        <div class="m-pick-sub"><span class="conf-chip conf-hi" title="最终概率 0.55–0.65 档：历史 316 场，方向命中 59.5%（95% 区间 54%–65%）。这是历史分层，不是对本场的保证。">同档历史 59%</span><span class="pred-score">1-1 / 1-0 / 2-0</span><span class="hcap-label" title="让球盘最终概率（与右侧赔率格、展开抽屉同源）；让-1：主队先让/受让后的胜平负">让-1 主39%</span><span class="risk-pill" title="该联赛高置信反向样本≥2场，60%+段已降档">⚠ 60%+反向风险</span></div>
         <div class="m-pick-sub provenance-inline" title="原始模型是独立统计判断；市场由赔率去水得到；最终是两者按实际权重融合">模型 主胜 54% · 市场 主胜 65% · 最终 主胜 63%</div>
       </div>
 
       <div class="m-chevron">&#9662;</div>
     </div>
-    <div class="match-detail">
+    <div class="match-detail"><template class="detail-tpl">
       <div class="tab-bar">
         <button class="tab-btn active" data-tab="m7-model">模型与归因</button>
         <button class="tab-btn" data-tab="m7-odds">赔率与边际</button>
@@ -1635,7 +1665,7 @@
       </div>
       <div class="tab-content active" id="m7-model"><div style="font-size:0.68rem;color:var(--dim);margin:0 0 6px;padding:6px 8px;background:var(--surface2);border-radius:6px"><b style="color:var(--text-secondary)">融合归因链</b> base_model &rarr; fuse_three_way<span style="margin-left:8px">末态 H0.628 D0.192 A0.179</span></div>
       <div class="risk-banner"><b>⚠ 60%+反向风险</b>：该联赛高置信反向样本≥2场，60%+段已降档</div>
-      <div class="signal-strip"><span class="info-chip">置信度 <b>24%</b></span><span class="info-chip" style="color:var(--purple)">赔率变动 主1.42→1.51↑ 平4.90→4.65↓ 客5.00→4.30↓</span><span class="info-chip" style="color:var(--teal, #14b8a6)">水位监控 5次 · 主↑2.0% · 客↓4.4% · 跨2520min</span><span class="info-chip" style="color:var(--amber)">分歧 <b>11%</b></span><span class="info-chip" style="color:var(--dim)">裁判 巴斯蒂安·丹克特</span><span class="info-chip"><span class="pick-label hcap-label" title="让球玩法（市场盘口观点）：主队让-1球后的胜平负概率，与上方模型预测不同源">让球盘 -1</span> <span class="pick-val away" style="border-color:var(--red)">客胜 46%</span></span></div>
+      <div class="signal-strip"><span class="info-chip">置信度 <b>24%</b></span><span class="info-chip" style="color:var(--purple)">赔率变动 主1.42→1.51↑ 平4.90→4.65↓ 客5.00→4.30↓</span><span class="info-chip" style="color:var(--teal, #14b8a6)">水位监控 5次 · 主↑2.0% · 客↓4.4% · 跨2520min</span><span class="info-chip" style="color:var(--amber)">分歧 <b>11%</b></span><span class="info-chip" style="color:var(--dim)">裁判 巴斯蒂安·丹克特</span><span class="info-chip"><span class="pick-label hcap-label" title="让球玩法（市场盘口观点）：主队让-1球后的胜平负概率，与上方模型预测不同源">让球盘 -1</span> <span class="pick-val home" style="border-color:var(--green)">主胜 39%</span></span></div>
       <div class="provenance-box"><div class="provenance-grid"><div><span>原始模型</span><strong>主胜 54%</strong></div><div><span>市场</span><strong>主胜 65%</strong></div><div><span>最终</span><strong>主胜 63%</strong></div></div><p>最终倾向与市场基本一致</p><p>实际权重：模型 5% · 市场 75% · DJYY 20%</p></div>
       <div class="waterfall-card"><div class="wf-head"><span>融合归因瀑布图 · 聚焦 <b>主胜</b></span><span class="wf-sub">共 2 步可审计追踪</span></div><div class="wf-row"><span class="wf-label" title="base_model">原始统计模型 (DC+MC)</span><div class="wf-track"><div class="wf-bar home" style="width:54.0%"></div></div><span class="wf-val">54.0%</span><span class="wf-delta base">起点</span></div><div class="wf-row"><span class="wf-label" title="fuse_three_way">三源融合 (模型+市场+DJYY)</span><div class="wf-track"><div class="wf-bar home" style="width:62.8%"></div></div><span class="wf-val">62.8%</span><span class="wf-delta pos">+8.8pp</span></div></div>
       <table class="model-table">
@@ -1797,8 +1827,8 @@
           <div class="xg-bar-track"><div class="xg-bar-fill away" style="width:48%">1.29</div></div>
         </div>
       </div></div>
-    </div>
-  </div></div><div class="league-section" data-league="德甲" data-mid="2026-12-12_周六009" data-search="周六009 德甲 帕德博恩 埃沃斯堡" data-starred="0" data-value="0" data-time-order="8" data-num-order="9" data-best-ev="0.0000" data-max-prob="0.4434" data-single="0" data-risk="1" data-settled="1" data-has-ev="0">
+    </template></div>
+  </div></div><div class="league-section" data-league="德甲" data-mid="2026-12-12_周六009" data-search="周六009 德甲 帕德博恩 埃沃斯堡" data-starred="0" data-value="0" data-time-order="8" data-num-order="9" data-best-ev="0.0000" data-max-prob="0.4434" data-single="0" data-risk="1" data-drawzone="0" data-settled="1" data-has-ev="0">
   <div class="match ">
     <div class="match-header">
       <div class="m-meta" title="2026-12-12 22:30:00">
@@ -1833,13 +1863,13 @@
 
       <div class="m-pick">
         <div class="m-pick-top"><span class="pick-label">预测</span> <span class="pick-val home">主胜 44%</span><span class="ar-hit miss" title="赛果 1-4">✗</span></div>
-        <div class="m-pick-sub"><span class="pred-score">1-0 / 1-1 / 2-0</span><span class="hcap-label">让-1 客43%</span><span class="risk-pill" title="数据新鲜度风险（watch/alert）">⚠ 数据新鲜度</span></div>
+        <div class="m-pick-sub"><span class="conf-chip conf-lo" title="最终概率 0.00–0.45 档：历史 350 场，方向命中 41.4%（95% 区间 36%–47%）。这是历史分层，不是对本场的保证。">同档历史 41%</span><span class="pred-score">1-0 / 1-1 / 2-0</span><span class="hcap-label" title="让球盘最终概率（与右侧赔率格、展开抽屉同源）；让-1：主队先让/受让后的胜平负">让-1 客57%</span><span class="risk-pill" title="数据新鲜度风险（watch/alert）">⚠ 数据新鲜度</span></div>
         <div class="m-pick-sub provenance-inline" title="原始模型是独立统计判断；市场由赔率去水得到；最终是两者按实际权重融合">模型 主胜 57% · 市场 主胜 44% · 最终 主胜 44%</div>
       </div>
 
       <div class="m-chevron">&#9662;</div>
     </div>
-    <div class="match-detail">
+    <div class="match-detail"><template class="detail-tpl">
       <div class="tab-bar">
         <button class="tab-btn active" data-tab="m8-model">模型与归因</button>
         <button class="tab-btn" data-tab="m8-odds">赔率与边际</button>
@@ -1847,7 +1877,7 @@
       </div>
       <div class="tab-content active" id="m8-model"><div style="font-size:0.68rem;color:var(--dim);margin:0 0 6px;padding:6px 8px;background:var(--surface2);border-radius:6px"><b style="color:var(--text-secondary)">融合归因链</b> base_model &rarr; fuse_two_way<span style="margin-left:8px">末态 H0.443 D0.234 A0.323</span></div>
       <div class="risk-banner"><b>⚠ 数据新鲜度</b>：数据新鲜度风险（watch/alert）</div>
-      <div class="signal-strip"><span class="info-chip">置信度 <b>25%</b></span><span class="info-chip" style="color:var(--purple)">赔率变动 客2.55→2.43↓</span><span class="info-chip" style="color:var(--teal, #14b8a6)">水位监控 4次 · 主↓1.3% · 客↓0.8% · 跨1138min</span><span class="info-chip" style="color:var(--amber)">分歧 <b>13%</b></span><span class="info-chip"><span class="pick-label hcap-label" title="让球玩法（市场盘口观点）：主队让-1球后的胜平负概率，与上方模型预测不同源">让球盘 -1</span> <span class="pick-val away" style="border-color:var(--red)">客胜 43%</span></span></div>
+      <div class="signal-strip"><span class="info-chip">置信度 <b>25%</b></span><span class="info-chip" style="color:var(--purple)">赔率变动 客2.55→2.43↓</span><span class="info-chip" style="color:var(--teal, #14b8a6)">水位监控 4次 · 主↓1.3% · 客↓0.8% · 跨1138min</span><span class="info-chip" style="color:var(--amber)">分歧 <b>13%</b></span><span class="info-chip"><span class="pick-label hcap-label" title="让球玩法（市场盘口观点）：主队让-1球后的胜平负概率，与上方模型预测不同源">让球盘 -1</span> <span class="pick-val away" style="border-color:var(--red)">客胜 57%</span></span></div>
       <div class="provenance-box"><div class="provenance-grid"><div><span>原始模型</span><strong>主胜 57%</strong></div><div><span>市场</span><strong>主胜 44%</strong></div><div><span>最终</span><strong>主胜 44%</strong></div></div><p>最终倾向与市场基本一致</p><p>实际权重：模型 6% · 市场 94% · DJYY 0%</p></div>
       <div class="waterfall-card"><div class="wf-head"><span>融合归因瀑布图 · 聚焦 <b>主胜</b></span><span class="wf-sub">共 2 步可审计追踪</span></div><div class="wf-row"><span class="wf-label" title="base_model">原始统计模型 (DC+MC)</span><div class="wf-track"><div class="wf-bar home" style="width:56.5%"></div></div><span class="wf-val">56.5%</span><span class="wf-delta base">起点</span></div><div class="wf-row"><span class="wf-label" title="fuse_two_way">双源融合 (模型+市场)</span><div class="wf-track"><div class="wf-bar home" style="width:44.3%"></div></div><span class="wf-val">44.3%</span><span class="wf-delta neg">-12.2pp</span></div></div>
       <table class="model-table">
@@ -2003,8 +2033,8 @@
           <div class="xg-bar-track"><div class="xg-bar-fill away" style="width:42%">1.05</div></div>
         </div>
       </div></div>
-    </div>
-  </div></div><div class="league-section" data-league="英超" data-mid="2026-12-12_周六010" data-search="周六010 英超 伊普斯维奇 纽卡斯尔联" data-starred="0" data-value="0" data-time-order="9" data-num-order="10" data-best-ev="0.0000" data-max-prob="0.5435" data-single="0" data-risk="1" data-settled="1" data-has-ev="0">
+    </template></div>
+  </div></div><div class="league-section" data-league="英超" data-mid="2026-12-12_周六010" data-search="周六010 英超 伊普斯维奇 纽卡斯尔联" data-starred="0" data-value="0" data-time-order="9" data-num-order="10" data-best-ev="0.0000" data-max-prob="0.5435" data-single="0" data-risk="1" data-drawzone="0" data-settled="1" data-has-ev="0">
   <div class="match ">
     <div class="match-header">
       <div class="m-meta" title="2026-12-12 23:00:00">
@@ -2039,13 +2069,13 @@
 
       <div class="m-pick">
         <div class="m-pick-top"><span class="pick-label">预测</span> <span class="pick-val away">客胜 54%</span><span class="ar-hit hit" title="赛果 0-3">✓</span> <span class="ar-hit hit" title="比分命中候选第5位">🎯5</span></div>
-        <div class="m-pick-sub"><span class="pred-score">0-2 / 0-1 / 1-1</span><span class="hcap-label">让+1 客46%</span><span class="risk-pill" title="50-60%概率段=平局盲点区，已降档">⚠ 50-60%盲点</span></div>
+        <div class="m-pick-sub"><span class="conf-chip conf-mid" title="最终概率 0.45–0.55 档：历史 412 场，方向命中 44.7%（95% 区间 40%–49%）。这是历史分层，不是对本场的保证。">同档历史 45%</span><span class="pred-score">0-2 / 0-1 / 1-1</span><span class="hcap-label" title="让球盘最终概率（与右侧赔率格、展开抽屉同源）；让+1：主队先让/受让后的胜平负">让+1 主48%</span><span class="risk-pill" title="50-60%概率段=平局盲点区，已降档">⚠ 50-60%盲点</span></div>
         <div class="m-pick-sub provenance-inline" title="原始模型是独立统计判断；市场由赔率去水得到；最终是两者按实际权重融合">模型 客胜 67% · 市场 客胜 54% · 最终 客胜 54%</div>
       </div>
 
       <div class="m-chevron">&#9662;</div>
     </div>
-    <div class="match-detail">
+    <div class="match-detail"><template class="detail-tpl">
       <div class="tab-bar">
         <button class="tab-btn active" data-tab="m9-model">模型与归因</button>
         <button class="tab-btn" data-tab="m9-odds">赔率与边际</button>
@@ -2053,7 +2083,7 @@
       </div>
       <div class="tab-content active" id="m9-model"><div style="font-size:0.68rem;color:var(--dim);margin:0 0 6px;padding:6px 8px;background:var(--surface2);border-radius:6px"><b style="color:var(--text-secondary)">融合归因链</b> base_model &rarr; fuse_three_way<span style="margin-left:8px">末态 H0.226 D0.230 A0.543</span></div>
       <div class="risk-banner"><b>⚠ 50-60%盲点</b>：50-60%概率段=平局盲点区，已降档</div>
-      <div class="signal-strip"><span class="info-chip">置信度 <b>43%</b></span><span class="info-chip" style="color:var(--teal, #14b8a6)">水位监控 8次 · 跨1893min</span><span class="info-chip" style="color:var(--amber)">分歧 <b>13%</b></span><span class="info-chip" style="color:var(--dim)">裁判 彼得·班克斯</span><span class="info-chip"><span class="pick-label hcap-label" title="让球玩法（市场盘口观点）：主队让1球后的胜平负概率，与上方模型预测不同源">让球盘 +1</span> <span class="pick-val away" style="border-color:var(--red)">客胜 46%</span></span></div>
+      <div class="signal-strip"><span class="info-chip">置信度 <b>43%</b></span><span class="info-chip" style="color:var(--teal, #14b8a6)">水位监控 8次 · 跨1893min</span><span class="info-chip" style="color:var(--amber)">分歧 <b>13%</b></span><span class="info-chip" style="color:var(--dim)">裁判 彼得·班克斯</span><span class="info-chip"><span class="pick-label hcap-label" title="让球玩法（市场盘口观点）：主队让1球后的胜平负概率，与上方模型预测不同源">让球盘 +1</span> <span class="pick-val home" style="border-color:var(--green)">主胜 48%</span></span></div>
       <div class="provenance-box"><div class="provenance-grid"><div><span>原始模型</span><strong>客胜 67%</strong></div><div><span>市场</span><strong>客胜 54%</strong></div><div><span>最终</span><strong>客胜 54%</strong></div></div><p>最终倾向与市场基本一致</p><p>实际权重：模型 6% · 市场 94% · DJYY 0%</p></div>
       <div class="waterfall-card"><div class="wf-head"><span>融合归因瀑布图 · 聚焦 <b>客胜</b></span><span class="wf-sub">共 2 步可审计追踪</span></div><div class="wf-row"><span class="wf-label" title="base_model">原始统计模型 (DC+MC)</span><div class="wf-track"><div class="wf-bar away" style="width:66.7%"></div></div><span class="wf-val">66.7%</span><span class="wf-delta base">起点</span></div><div class="wf-row"><span class="wf-label" title="fuse_three_way">三源融合 (模型+市场+DJYY)</span><div class="wf-track"><div class="wf-bar away" style="width:54.4%"></div></div><span class="wf-val">54.4%</span><span class="wf-delta neg">-12.3pp</span></div></div>
       <table class="model-table">
@@ -2215,8 +2245,8 @@
           <div class="xg-bar-track"><div class="xg-bar-fill away" style="width:77%">2.44</div></div>
         </div>
       </div></div>
-    </div>
-  </div></div><div class="league-section" data-league="英超" data-mid="2026-12-12_周六011" data-search="周六011 英超 富勒姆 布伦特福德" data-starred="0" data-value="0" data-time-order="10" data-num-order="11" data-best-ev="0.0000" data-max-prob="0.4677" data-single="0" data-risk="1" data-settled="1" data-has-ev="0">
+    </template></div>
+  </div></div><div class="league-section" data-league="英超" data-mid="2026-12-12_周六011" data-search="周六011 英超 富勒姆 布伦特福德" data-starred="0" data-value="0" data-time-order="10" data-num-order="11" data-best-ev="0.0000" data-max-prob="0.4677" data-single="0" data-risk="1" data-drawzone="0" data-settled="1" data-has-ev="0">
   <div class="match ">
     <div class="match-header">
       <div class="m-meta" title="2026-12-12 23:00:00">
@@ -2251,13 +2281,13 @@
 
       <div class="m-pick">
         <div class="m-pick-top"><span class="pick-label">预测</span> <span class="pick-val away">客胜 47%</span><span class="ar-hit hit" title="赛果 0-2">✓</span> <span class="ar-hit hit" title="比分命中候选第2位">🎯2</span></div>
-        <div class="m-pick-sub"><span class="pred-score">0-1 / 0-2 / 1-1</span><span class="hcap-label">让+1 客44%</span></div>
+        <div class="m-pick-sub"><span class="conf-chip conf-lo" title="最终概率 0.45–0.55 档：历史 412 场，方向命中 44.7%（95% 区间 40%–49%）。这是历史分层，不是对本场的保证。">同档历史 45%</span><span class="pred-score">0-1 / 0-2 / 1-1</span><span class="hcap-label" title="让球盘最终概率（与右侧赔率格、展开抽屉同源）；让+1：主队先让/受让后的胜平负">让+1 主54%</span></div>
         <div class="m-pick-sub provenance-inline" title="原始模型是独立统计判断；市场由赔率去水得到；最终是两者按实际权重融合">模型 客胜 66% · 市场 客胜 45% · 最终 客胜 47%</div>
       </div>
 
       <div class="m-chevron">&#9662;</div>
     </div>
-    <div class="match-detail">
+    <div class="match-detail"><template class="detail-tpl">
       <div class="tab-bar">
         <button class="tab-btn active" data-tab="m10-model">模型与归因</button>
         <button class="tab-btn" data-tab="m10-odds">赔率与边际</button>
@@ -2265,7 +2295,7 @@
       </div>
       <div class="tab-content active" id="m10-model"><div style="font-size:0.68rem;color:var(--dim);margin:0 0 6px;padding:6px 8px;background:var(--surface2);border-radius:6px"><b style="color:var(--text-secondary)">融合归因链</b> base_model &rarr; fuse_three_way<span style="margin-left:8px">末态 H0.261 D0.272 A0.468</span></div>
       
-      <div class="signal-strip"><span class="info-chip">置信度 <b>42%</b></span><span class="info-chip" style="color:var(--purple)">赔率变动 主2.53→2.77↑ 平3.63→3.47↓ 客2.27→2.16↓</span><span class="info-chip" style="color:var(--teal, #14b8a6)">水位监控 8次 · 主↑0.7% · 跨1649min</span><span class="info-chip" style="color:var(--red)">模型vs市场分歧 <b>21%</b></span><span class="info-chip" style="color:var(--dim)">裁判 克里斯·卡瓦纳</span><span class="info-chip"><span class="pick-label hcap-label" title="让球玩法（市场盘口观点）：主队让1球后的胜平负概率，与上方模型预测不同源">让球盘 +1</span> <span class="pick-val away" style="border-color:var(--red)">客胜 44%</span></span></div>
+      <div class="signal-strip"><span class="info-chip">置信度 <b>42%</b></span><span class="info-chip" style="color:var(--purple)">赔率变动 主2.53→2.77↑ 平3.63→3.47↓ 客2.27→2.16↓</span><span class="info-chip" style="color:var(--teal, #14b8a6)">水位监控 8次 · 主↑0.7% · 跨1649min</span><span class="info-chip" style="color:var(--red)">模型vs市场分歧 <b>21%</b></span><span class="info-chip" style="color:var(--dim)">裁判 克里斯·卡瓦纳</span><span class="info-chip"><span class="pick-label hcap-label" title="让球玩法（市场盘口观点）：主队让1球后的胜平负概率，与上方模型预测不同源">让球盘 +1</span> <span class="pick-val home" style="border-color:var(--green)">主胜 54%</span></span></div>
       <div class="provenance-box"><div class="provenance-grid"><div><span>原始模型</span><strong>客胜 66%</strong></div><div><span>市场</span><strong>客胜 45%</strong></div><div><span>最终</span><strong>客胜 47%</strong></div></div><p>最终倾向与市场基本一致</p><p>实际权重：模型 6% · 市场 94% · DJYY 0%</p></div>
       <div class="waterfall-card"><div class="wf-head"><span>融合归因瀑布图 · 聚焦 <b>客胜</b></span><span class="wf-sub">共 2 步可审计追踪</span></div><div class="wf-row"><span class="wf-label" title="base_model">原始统计模型 (DC+MC)</span><div class="wf-track"><div class="wf-bar away" style="width:66.5%"></div></div><span class="wf-val">66.5%</span><span class="wf-delta base">起点</span></div><div class="wf-row"><span class="wf-label" title="fuse_three_way">三源融合 (模型+市场+DJYY)</span><div class="wf-track"><div class="wf-bar away" style="width:46.8%"></div></div><span class="wf-val">46.8%</span><span class="wf-delta neg">-19.7pp</span></div></div>
       <table class="model-table">
@@ -2427,8 +2457,8 @@
           <div class="xg-bar-track"><div class="xg-bar-fill away" style="width:77%">2.23</div></div>
         </div>
       </div></div>
-    </div>
-  </div></div><div class="league-section" data-league="英超" data-mid="2026-12-12_周六012" data-search="周六012 英超 利物浦 利兹联" data-starred="0" data-value="0" data-time-order="11" data-num-order="12" data-best-ev="0.0000" data-max-prob="0.5186" data-single="0" data-risk="1" data-settled="1" data-has-ev="0">
+    </template></div>
+  </div></div><div class="league-section" data-league="英超" data-mid="2026-12-12_周六012" data-search="周六012 英超 利物浦 利兹联" data-starred="0" data-value="0" data-time-order="11" data-num-order="12" data-best-ev="0.0000" data-max-prob="0.5186" data-single="0" data-risk="1" data-drawzone="0" data-settled="1" data-has-ev="0">
   <div class="match ">
     <div class="match-header">
       <div class="m-meta" title="2026-12-12 23:00:00">
@@ -2463,13 +2493,13 @@
 
       <div class="m-pick">
         <div class="m-pick-top"><span class="pick-label">预测</span> <span class="pick-val home">主胜 52%</span><span class="ar-hit miss" title="赛果 0-0">✗</span> <span class="ar-hit " title="比分命中候选第6位">🎯6</span></div>
-        <div class="m-pick-sub"><span class="pred-score">1-1 / 0-1 / 1-0</span><span class="hcap-label">让-1 客77%</span><span class="risk-pill" title="平局预警: 冷门平局：一方被看好但平局风险偏高 | 50-60%盲点: 50-60%概率段=平局盲点区，已降档">⚠ 2项提醒</span></div>
+        <div class="m-pick-sub"><span class="conf-chip conf-mid" title="最终概率 0.45–0.55 档：历史 412 场，方向命中 44.7%（95% 区间 40%–49%）。这是历史分层，不是对本场的保证。">同档历史 45%</span><span class="pred-score">1-1 / 0-1 / 1-0</span><span class="hcap-label" title="让球盘最终概率（与右侧赔率格、展开抽屉同源）；让-1：主队先让/受让后的胜平负">让-1 客49%</span><span class="risk-pill" title="平局预警: 冷门平局：一方被看好但平局风险偏高 | 50-60%盲点: 50-60%概率段=平局盲点区，已降档">⚠ 2项提醒</span></div>
         <div class="m-pick-sub provenance-inline" title="原始模型是独立统计判断；市场由赔率去水得到；最终是两者按实际权重融合">模型 客胜 56% · 市场 主胜 52% · 最终 主胜 52%</div>
       </div>
 
       <div class="m-chevron">&#9662;</div>
     </div>
-    <div class="match-detail">
+    <div class="match-detail"><template class="detail-tpl">
       <div class="tab-bar">
         <button class="tab-btn active" data-tab="m11-model">模型与归因</button>
         <button class="tab-btn" data-tab="m11-odds">赔率与边际</button>
@@ -2477,7 +2507,7 @@
       </div>
       <div class="tab-content active" id="m11-model"><div style="font-size:0.68rem;color:var(--dim);margin:0 0 6px;padding:6px 8px;background:var(--surface2);border-radius:6px"><b style="color:var(--text-secondary)">融合归因链</b> base_model &rarr; fuse_three_way<span style="margin-left:8px">末态 H0.519 D0.241 A0.241</span></div>
       <div class="risk-banner"><b>⚠ 平局预警</b>：冷门平局：一方被看好但平局风险偏高<br><b>⚠ 50-60%盲点</b>：50-60%概率段=平局盲点区，已降档</div>
-      <div class="signal-strip"><span class="info-chip">置信度 <b>25%</b></span><span class="info-chip" style="color:var(--purple)">赔率变动 主1.67→1.98↑ 平3.93→3.55↓ 客3.91→3.05↓</span><span class="info-chip" style="color:var(--teal, #14b8a6)">水位监控 10次 · 客↓1.0% · 跨2360min</span><span class="info-chip" style="color:var(--red)">模型vs市场分歧 <b>33%</b></span><span class="info-chip" style="color:var(--dim)">裁判 斯图尔特·阿特维</span><span class="info-chip"><span class="pick-label hcap-label" title="让球玩法（市场盘口观点）：主队让-1球后的胜平负概率，与上方模型预测不同源">让球盘 -1</span> <span class="pick-val away" style="border-color:var(--red)">客胜 77%</span></span></div>
+      <div class="signal-strip"><span class="info-chip">置信度 <b>25%</b></span><span class="info-chip" style="color:var(--purple)">赔率变动 主1.67→1.98↑ 平3.93→3.55↓ 客3.91→3.05↓</span><span class="info-chip" style="color:var(--teal, #14b8a6)">水位监控 10次 · 客↓1.0% · 跨2360min</span><span class="info-chip" style="color:var(--red)">模型vs市场分歧 <b>33%</b></span><span class="info-chip" style="color:var(--dim)">裁判 斯图尔特·阿特维</span><span class="info-chip"><span class="pick-label hcap-label" title="让球玩法（市场盘口观点）：主队让-1球后的胜平负概率，与上方模型预测不同源">让球盘 -1</span> <span class="pick-val away" style="border-color:var(--red)">客胜 49%</span></span></div>
       <div class="provenance-box"><div class="provenance-grid"><div><span>原始模型</span><strong>客胜 56%</strong></div><div><span>市场</span><strong>主胜 52%</strong></div><div><span>最终</span><strong>主胜 52%</strong></div></div><p>最终倾向与市场基本一致</p><p>实际权重：模型 5% · 市场 75% · DJYY 20%</p></div>
       <div class="waterfall-card"><div class="wf-head"><span>融合归因瀑布图 · 聚焦 <b>主胜</b></span><span class="wf-sub">共 2 步可审计追踪</span></div><div class="wf-row"><span class="wf-label" title="base_model">原始统计模型 (DC+MC)</span><div class="wf-track"><div class="wf-bar home" style="width:23.4%"></div></div><span class="wf-val">23.4%</span><span class="wf-delta base">起点</span></div><div class="wf-row"><span class="wf-label" title="fuse_three_way">三源融合 (模型+市场+DJYY)</span><div class="wf-track"><div class="wf-bar home" style="width:51.9%"></div></div><span class="wf-val">51.9%</span><span class="wf-delta pos">+28.5pp</span></div></div>
       <table class="model-table">
@@ -2639,8 +2669,8 @@
           <div class="xg-bar-track"><div class="xg-bar-fill away" style="width:77%">2.06</div></div>
         </div>
       </div></div>
-    </div>
-  </div></div><div class="league-section" data-league="法甲" data-mid="2026-12-12_周六013" data-search="周六013 法甲 巴黎圣日耳曼 巴黎FC" data-starred="0" data-value="0" data-time-order="12" data-num-order="13" data-best-ev="0.0819" data-max-prob="0.6882" data-single="0" data-risk="1" data-settled="1" data-has-ev="1">
+    </template></div>
+  </div></div><div class="league-section" data-league="法甲" data-mid="2026-12-12_周六013" data-search="周六013 法甲 巴黎圣日耳曼 巴黎FC" data-starred="0" data-value="0" data-time-order="12" data-num-order="13" data-best-ev="0.0819" data-max-prob="0.6882" data-single="0" data-risk="1" data-drawzone="0" data-settled="1" data-has-ev="1">
   <div class="match ">
     <div class="match-header">
       <div class="m-meta" title="2026-12-13 00:15:00">
@@ -2675,13 +2705,13 @@
 
       <div class="m-pick">
         <div class="m-pick-top"><span class="pick-label">预测</span> <span class="pick-val home">主胜 69%</span><span class="ar-hit hit" title="赛果 2-0">✓</span> <span class="ar-hit hit" title="比分命中候选第1位">🎯1</span><span class="play-ev-pill" title="体彩全玩法检测到正EV">比分 +8%</span></div>
-        <div class="m-pick-sub"><span class="pred-score">2-0 / 1-0 / 3-0</span><span class="hcap-label">让-1 主48%</span><span class="risk-pill" title="该联赛高置信反向样本≥2场，60%+段已降档">⚠ 60%+反向风险</span></div>
+        <div class="m-pick-sub"><span class="conf-chip conf-hi" title="最终概率 0.65–0.75 档：历史 272 场，方向命中 69.9%（95% 区间 64%–75%）。这是历史分层，不是对本场的保证。">同档历史 70%</span><span class="pred-score">2-0 / 1-0 / 3-0</span><span class="hcap-label" title="让球盘最终概率（与右侧赔率格、展开抽屉同源）；让-1：主队先让/受让后的胜平负">让-1 主41%</span><span class="risk-pill" title="该联赛高置信反向样本≥2场，60%+段已降档">⚠ 60%+反向风险</span></div>
         <div class="m-pick-sub provenance-inline" title="原始模型是独立统计判断；市场由赔率去水得到；最终是两者按实际权重融合">模型 主胜 69% · 市场 主胜 69% · 最终 主胜 69%</div>
       </div>
 
       <div class="m-chevron">&#9662;</div>
     </div>
-    <div class="match-detail">
+    <div class="match-detail"><template class="detail-tpl">
       <div class="tab-bar">
         <button class="tab-btn active" data-tab="m12-model">模型与归因</button>
         <button class="tab-btn" data-tab="m12-odds">赔率与边际</button>
@@ -2689,7 +2719,7 @@
       </div>
       <div class="tab-content active" id="m12-model"><div style="font-size:0.68rem;color:var(--dim);margin:0 0 6px;padding:6px 8px;background:var(--surface2);border-radius:6px"><b style="color:var(--text-secondary)">融合归因链</b> base_model &rarr; fuse_two_way<span style="margin-left:8px">末态 H0.688 D0.172 A0.140</span></div>
       <div class="risk-banner"><b>⚠ 60%+反向风险</b>：该联赛高置信反向样本≥2场，60%+段已降档</div>
-      <div class="signal-strip"><span class="info-chip">置信度 <b>44%</b></span><span class="info-chip" style="color:var(--purple)">赔率变动 主1.35→1.43↑ 平4.90→4.65↓ 客6.00→5.15↓</span><span class="info-chip" style="color:var(--teal, #14b8a6)">水位监控 6次 · 主↑3.6% · 客↓6.4% · 跨1755min</span><span class="info-chip"><span class="pick-label hcap-label" title="让球玩法（市场盘口观点）：主队让-1球后的胜平负概率，与上方模型预测不同源">让球盘 -1</span> <span class="pick-val home" style="border-color:var(--green)">主胜 48%</span></span></div>
+      <div class="signal-strip"><span class="info-chip">置信度 <b>44%</b></span><span class="info-chip" style="color:var(--purple)">赔率变动 主1.35→1.43↑ 平4.90→4.65↓ 客6.00→5.15↓</span><span class="info-chip" style="color:var(--teal, #14b8a6)">水位监控 6次 · 主↑3.6% · 客↓6.4% · 跨1755min</span><span class="info-chip"><span class="pick-label hcap-label" title="让球玩法（市场盘口观点）：主队让-1球后的胜平负概率，与上方模型预测不同源">让球盘 -1</span> <span class="pick-val home" style="border-color:var(--green)">主胜 41%</span></span></div>
       <div class="provenance-box"><div class="provenance-grid"><div><span>原始模型</span><strong>主胜 69%</strong></div><div><span>市场</span><strong>主胜 69%</strong></div><div><span>最终</span><strong>主胜 69%</strong></div></div><p>最终倾向与市场基本一致</p><p>实际权重：模型 6% · 市场 94% · DJYY 0%</p></div>
       <div class="waterfall-card"><div class="wf-head"><span>融合归因瀑布图 · 聚焦 <b>主胜</b></span><span class="wf-sub">共 2 步可审计追踪</span></div><div class="wf-row"><span class="wf-label" title="base_model">原始统计模型 (DC+MC)</span><div class="wf-track"><div class="wf-bar home" style="width:69.1%"></div></div><span class="wf-val">69.1%</span><span class="wf-delta base">起点</span></div><div class="wf-row"><span class="wf-label" title="fuse_two_way">双源融合 (模型+市场)</span><div class="wf-track"><div class="wf-bar home" style="width:68.8%"></div></div><span class="wf-val">68.8%</span><span class="wf-delta neg">-0.3pp</span></div></div>
       <table class="model-table">
@@ -2845,8 +2875,8 @@
           <div class="xg-bar-track"><div class="xg-bar-fill away" style="width:31%">1.00</div></div>
         </div>
       </div></div>
-    </div>
-  </div></div><div class="league-section" data-league="杯赛" data-mid="2026-12-12_周六014" data-search="周六014 杯赛 帕尔梅拉斯 马姆洛迪" data-starred="0" data-value="0" data-time-order="13" data-num-order="14" data-best-ev="0.0408" data-max-prob="0.7103" data-single="0" data-risk="1" data-settled="1" data-has-ev="1">
+    </template></div>
+  </div></div><div class="league-section" data-league="杯赛" data-mid="2026-12-12_周六014" data-search="周六014 杯赛 帕尔梅拉斯 马姆洛迪" data-starred="0" data-value="0" data-time-order="13" data-num-order="14" data-best-ev="0.0408" data-max-prob="0.7103" data-single="0" data-risk="1" data-drawzone="0" data-settled="1" data-has-ev="1">
   <div class="match ">
     <div class="match-header">
       <div class="m-meta" title="2026-12-13 01:00:00">
@@ -2881,13 +2911,13 @@
 
       <div class="m-pick">
         <div class="m-pick-top"><span class="pick-label">预测</span> <span class="pick-val home">主胜 71%</span><span class="ar-hit miss" title="赛果 0-0">✗</span><span class="play-ev-pill" title="体彩全玩法检测到正EV">比分 +4%</span></div>
-        <div class="m-pick-sub"><span class="pred-score">2-0 / 3-0 / 1-0</span><span class="hcap-label">让-1 主52%</span><span class="risk-pill" title="数据新鲜度风险（watch/alert）">⚠ 数据新鲜度</span></div>
+        <div class="m-pick-sub"><span class="conf-chip conf-hi" title="最终概率 0.65–0.75 档：历史 272 场，方向命中 69.9%（95% 区间 64%–75%）。这是历史分层，不是对本场的保证。">同档历史 70%</span><span class="pred-score">2-0 / 3-0 / 1-0</span><span class="hcap-label" title="让球盘最终概率（与右侧赔率格、展开抽屉同源）；让-1：主队先让/受让后的胜平负">让-1 主40%</span><span class="risk-pill" title="数据新鲜度风险（watch/alert）">⚠ 数据新鲜度</span></div>
         <div class="m-pick-sub provenance-inline" title="原始模型是独立统计判断；市场由赔率去水得到；最终是两者按实际权重融合">模型 主胜 72% · 市场 主胜 71% · 最终 主胜 71%</div>
       </div>
 
       <div class="m-chevron">&#9662;</div>
     </div>
-    <div class="match-detail">
+    <div class="match-detail"><template class="detail-tpl">
       <div class="tab-bar">
         <button class="tab-btn active" data-tab="m13-model">模型与归因</button>
         <button class="tab-btn" data-tab="m13-odds">赔率与边际</button>
@@ -2895,7 +2925,7 @@
       </div>
       <div class="tab-content active" id="m13-model"><div style="font-size:0.68rem;color:var(--dim);margin:0 0 6px;padding:6px 8px;background:var(--surface2);border-radius:6px"><b style="color:var(--text-secondary)">融合归因链</b> base_model &rarr; fuse_two_way<span style="margin-left:8px">末态 H0.710 D0.193 A0.097</span></div>
       <div class="risk-banner"><b>⚠ 数据新鲜度</b>：数据新鲜度风险（watch/alert）</div>
-      <div class="signal-strip"><span class="info-chip">置信度 <b>46%</b></span><span class="info-chip" style="color:var(--purple)">赔率变动 平4.05→4.20↑ 客6.00→6.50↑</span><span class="info-chip" style="color:var(--teal, #14b8a6)">水位监控 3次 · 跨450min</span><span class="info-chip"><span class="pick-label hcap-label" title="让球玩法（市场盘口观点）：主队让-1球后的胜平负概率，与上方模型预测不同源">让球盘 -1</span> <span class="pick-val home" style="border-color:var(--green)">主胜 52%</span></span></div>
+      <div class="signal-strip"><span class="info-chip">置信度 <b>46%</b></span><span class="info-chip" style="color:var(--purple)">赔率变动 平4.05→4.20↑ 客6.00→6.50↑</span><span class="info-chip" style="color:var(--teal, #14b8a6)">水位监控 3次 · 跨450min</span><span class="info-chip"><span class="pick-label hcap-label" title="让球玩法（市场盘口观点）：主队让-1球后的胜平负概率，与上方模型预测不同源">让球盘 -1</span> <span class="pick-val home" style="border-color:var(--green)">主胜 40%</span></span></div>
       <div class="provenance-box"><div class="provenance-grid"><div><span>原始模型</span><strong>主胜 72%</strong></div><div><span>市场</span><strong>主胜 71%</strong></div><div><span>最终</span><strong>主胜 71%</strong></div></div><p>最终倾向与市场基本一致</p><p>实际权重：模型 6% · 市场 94% · DJYY 0%</p></div>
       <div class="waterfall-card"><div class="wf-head"><span>融合归因瀑布图 · 聚焦 <b>主胜</b></span><span class="wf-sub">共 2 步可审计追踪</span></div><div class="wf-row"><span class="wf-label" title="base_model">原始统计模型 (DC+MC)</span><div class="wf-track"><div class="wf-bar home" style="width:71.7%"></div></div><span class="wf-val">71.7%</span><span class="wf-delta base">起点</span></div><div class="wf-row"><span class="wf-label" title="fuse_two_way">双源融合 (模型+市场)</span><div class="wf-track"><div class="wf-bar home" style="width:71.0%"></div></div><span class="wf-val">71.0%</span><span class="wf-delta neg">-0.7pp</span></div></div>
       <table class="model-table">
@@ -3051,8 +3081,8 @@
           <div class="xg-bar-track"><div class="xg-bar-fill away" style="width:30%">1.12</div></div>
         </div>
       </div></div>
-    </div>
-  </div></div><div class="league-section" data-league="英超" data-mid="2026-12-12_周六015" data-search="周六015 英超 曼彻斯特城 切尔西" data-starred="0" data-value="0" data-time-order="14" data-num-order="15" data-best-ev="0.0000" data-max-prob="0.5745" data-single="1" data-risk="1" data-settled="1" data-has-ev="0">
+    </template></div>
+  </div></div><div class="league-section" data-league="英超" data-mid="2026-12-12_周六015" data-search="周六015 英超 曼彻斯特城 切尔西" data-starred="0" data-value="0" data-time-order="14" data-num-order="15" data-best-ev="0.0000" data-max-prob="0.5745" data-single="1" data-risk="1" data-drawzone="0" data-settled="1" data-has-ev="0">
   <div class="match ">
     <div class="match-header">
       <div class="m-meta" title="2026-12-13 01:30:00">
@@ -3087,13 +3117,13 @@
 
       <div class="m-pick">
         <div class="m-pick-top"><span class="pick-label">预测</span> <span class="pick-val home">主胜 57%</span><span class="ar-hit miss" title="赛果 3-3">✗</span></div>
-        <div class="m-pick-sub"><span class="pred-score">1-1 / 2-1 / 1-0</span><span class="hcap-label">让-1 客60%</span><span class="risk-pill" title="50-60%概率段=平局盲点区，已降档">⚠ 50-60%盲点</span></div>
+        <div class="m-pick-sub"><span class="conf-chip conf-mid" title="最终概率 0.55–0.65 档：历史 316 场，方向命中 59.5%（95% 区间 54%–65%）。这是历史分层，不是对本场的保证。">同档历史 59%</span><span class="pred-score">1-1 / 2-1 / 1-0</span><span class="hcap-label" title="让球盘最终概率（与右侧赔率格、展开抽屉同源）；让-1：主队先让/受让后的胜平负">让-1 客43%</span><span class="risk-pill" title="50-60%概率段=平局盲点区，已降档">⚠ 50-60%盲点</span></div>
         <div class="m-pick-sub provenance-inline" title="原始模型是独立统计判断；市场由赔率去水得到；最终是两者按实际权重融合">模型 主胜 40% · 市场 主胜 59% · 最终 主胜 57%</div>
       </div>
 
       <div class="m-chevron">&#9662;</div>
     </div>
-    <div class="match-detail">
+    <div class="match-detail"><template class="detail-tpl">
       <div class="tab-bar">
         <button class="tab-btn active" data-tab="m14-model">模型与归因</button>
         <button class="tab-btn" data-tab="m14-odds">赔率与边际</button>
@@ -3101,7 +3131,7 @@
       </div>
       <div class="tab-content active" id="m14-model"><div style="font-size:0.68rem;color:var(--dim);margin:0 0 6px;padding:6px 8px;background:var(--surface2);border-radius:6px"><b style="color:var(--text-secondary)">融合归因链</b> base_model &rarr; fuse_two_way<span style="margin-left:8px">末态 H0.575 D0.216 A0.210</span></div>
       <div class="risk-banner"><b>⚠ 50-60%盲点</b>：50-60%概率段=平局盲点区，已降档</div>
-      <div class="signal-strip"><span class="info-chip">置信度 <b>16%</b></span><span class="info-chip" style="color:var(--purple)">赔率变动 主1.42→1.53↑ 平4.75→4.35↓ 客5.10→4.35↓</span><span class="info-chip" style="color:var(--teal, #14b8a6)">水位监控 10次 · 跨2761min</span><span class="info-chip" style="color:var(--red)">模型vs市场分歧 <b>18%</b></span><span class="info-chip"><span class="pick-label hcap-label" title="让球玩法（市场盘口观点）：主队让-1球后的胜平负概率，与上方模型预测不同源">让球盘 -1</span> <span class="pick-val away" style="border-color:var(--red)">客胜 60%</span></span></div>
+      <div class="signal-strip"><span class="info-chip">置信度 <b>16%</b></span><span class="info-chip" style="color:var(--purple)">赔率变动 主1.42→1.53↑ 平4.75→4.35↓ 客5.10→4.35↓</span><span class="info-chip" style="color:var(--teal, #14b8a6)">水位监控 10次 · 跨2761min</span><span class="info-chip" style="color:var(--red)">模型vs市场分歧 <b>18%</b></span><span class="info-chip"><span class="pick-label hcap-label" title="让球玩法（市场盘口观点）：主队让-1球后的胜平负概率，与上方模型预测不同源">让球盘 -1</span> <span class="pick-val away" style="border-color:var(--red)">客胜 43%</span></span></div>
       <div class="provenance-box"><div class="provenance-grid"><div><span>原始模型</span><strong>主胜 40%</strong></div><div><span>市场</span><strong>主胜 59%</strong></div><div><span>最终</span><strong>主胜 57%</strong></div></div><p>最终倾向与市场基本一致</p><p>实际权重：模型 6% · 市场 94% · DJYY 0%</p></div>
       <div class="waterfall-card"><div class="wf-head"><span>融合归因瀑布图 · 聚焦 <b>主胜</b></span><span class="wf-sub">共 2 步可审计追踪</span></div><div class="wf-row"><span class="wf-label" title="base_model">原始统计模型 (DC+MC)</span><div class="wf-track"><div class="wf-bar home" style="width:40.3%"></div></div><span class="wf-val">40.3%</span><span class="wf-delta base">起点</span></div><div class="wf-row"><span class="wf-label" title="fuse_two_way">双源融合 (模型+市场)</span><div class="wf-track"><div class="wf-bar home" style="width:57.5%"></div></div><span class="wf-val">57.5%</span><span class="wf-delta pos">+17.1pp</span></div></div>
       <table class="model-table">
@@ -3257,8 +3287,8 @@
           <div class="xg-bar-track"><div class="xg-bar-fill away" style="width:73%">1.71</div></div>
         </div>
       </div></div>
-    </div>
-  </div></div><div class="league-section" data-league="德甲" data-mid="2026-12-12_周六016" data-search="周六016 德甲 门兴格拉德巴赫 法兰克福" data-starred="0" data-value="0" data-time-order="15" data-num-order="16" data-best-ev="0.0000" data-max-prob="0.4952" data-single="0" data-risk="1" data-settled="1" data-has-ev="0">
+    </template></div>
+  </div></div><div class="league-section" data-league="德甲" data-mid="2026-12-12_周六016" data-search="周六016 德甲 门兴格拉德巴赫 法兰克福" data-starred="0" data-value="0" data-time-order="15" data-num-order="16" data-best-ev="0.0000" data-max-prob="0.4952" data-single="0" data-risk="1" data-drawzone="0" data-settled="1" data-has-ev="0">
   <div class="match ">
     <div class="match-header">
       <div class="m-meta" title="2026-12-13 01:30:00">
@@ -3293,13 +3323,13 @@
 
       <div class="m-pick">
         <div class="m-pick-top"><span class="pick-label">预测</span> <span class="pick-val away">客胜 50%</span><span class="ar-hit miss" title="赛果 2-2">✗</span></div>
-        <div class="m-pick-sub"><span class="pred-score">0-2 / 0-1 / 1-2</span><span class="hcap-label">让+1 客49%</span></div>
+        <div class="m-pick-sub"><span class="conf-chip conf-lo" title="最终概率 0.45–0.55 档：历史 412 场，方向命中 44.7%（95% 区间 40%–49%）。这是历史分层，不是对本场的保证。">同档历史 45%</span><span class="pred-score">0-2 / 0-1 / 1-2</span><span class="hcap-label" title="让球盘最终概率（与右侧赔率格、展开抽屉同源）；让+1：主队先让/受让后的胜平负">让+1 主52%</span></div>
         <div class="m-pick-sub provenance-inline" title="原始模型是独立统计判断；市场由赔率去水得到；最终是两者按实际权重融合">模型 客胜 67% · 市场 客胜 48% · 最终 客胜 50%</div>
       </div>
 
       <div class="m-chevron">&#9662;</div>
     </div>
-    <div class="match-detail">
+    <div class="match-detail"><template class="detail-tpl">
       <div class="tab-bar">
         <button class="tab-btn active" data-tab="m15-model">模型与归因</button>
         <button class="tab-btn" data-tab="m15-odds">赔率与边际</button>
@@ -3307,7 +3337,7 @@
       </div>
       <div class="tab-content active" id="m15-model"><div style="font-size:0.68rem;color:var(--dim);margin:0 0 6px;padding:6px 8px;background:var(--surface2);border-radius:6px"><b style="color:var(--text-secondary)">融合归因链</b> base_model &rarr; fuse_three_way<span style="margin-left:8px">末态 H0.288 D0.217 A0.495</span></div>
       
-      <div class="signal-strip"><span class="info-chip">置信度 <b>43%</b></span><span class="info-chip" style="color:var(--purple)">赔率变动 平3.95→4.10↑ 客2.19→2.12↓</span><span class="info-chip" style="color:var(--teal, #14b8a6)">水位监控 9次 · 客↓1.4% · 跨2602min</span><span class="info-chip" style="color:var(--red)">模型vs市场分歧 <b>19%</b></span><span class="info-chip" style="color:var(--dim)">裁判 马丁·彼得森</span><span class="info-chip"><span class="pick-label hcap-label" title="让球玩法（市场盘口观点）：主队让1球后的胜平负概率，与上方模型预测不同源">让球盘 +1</span> <span class="pick-val away" style="border-color:var(--red)">客胜 49%</span></span></div>
+      <div class="signal-strip"><span class="info-chip">置信度 <b>43%</b></span><span class="info-chip" style="color:var(--purple)">赔率变动 平3.95→4.10↑ 客2.19→2.12↓</span><span class="info-chip" style="color:var(--teal, #14b8a6)">水位监控 9次 · 客↓1.4% · 跨2602min</span><span class="info-chip" style="color:var(--red)">模型vs市场分歧 <b>19%</b></span><span class="info-chip" style="color:var(--dim)">裁判 马丁·彼得森</span><span class="info-chip"><span class="pick-label hcap-label" title="让球玩法（市场盘口观点）：主队让1球后的胜平负概率，与上方模型预测不同源">让球盘 +1</span> <span class="pick-val home" style="border-color:var(--green)">主胜 52%</span></span></div>
       <div class="provenance-box"><div class="provenance-grid"><div><span>原始模型</span><strong>客胜 67%</strong></div><div><span>市场</span><strong>客胜 48%</strong></div><div><span>最终</span><strong>客胜 50%</strong></div></div><p>最终倾向与市场基本一致</p><p>实际权重：模型 6% · 市场 94% · DJYY 0%</p></div>
       <div class="waterfall-card"><div class="wf-head"><span>融合归因瀑布图 · 聚焦 <b>客胜</b></span><span class="wf-sub">共 2 步可审计追踪</span></div><div class="wf-row"><span class="wf-label" title="base_model">原始统计模型 (DC+MC)</span><div class="wf-track"><div class="wf-bar away" style="width:67.5%"></div></div><span class="wf-val">67.5%</span><span class="wf-delta base">起点</span></div><div class="wf-row"><span class="wf-label" title="fuse_three_way">三源融合 (模型+市场+DJYY)</span><div class="wf-track"><div class="wf-bar away" style="width:49.5%"></div></div><span class="wf-val">49.5%</span><span class="wf-delta neg">-17.9pp</span></div></div>
       <table class="model-table">
@@ -3469,8 +3499,8 @@
           <div class="xg-bar-track"><div class="xg-bar-fill away" style="width:77%">3.01</div></div>
         </div>
       </div></div>
-    </div>
-  </div></div><div class="league-section" data-league="荷甲" data-mid="2026-12-12_周六017" data-search="周六017 荷甲 海伦芬 前进之鹰" data-starred="0" data-value="0" data-time-order="16" data-num-order="17" data-best-ev="0.1408" data-max-prob="0.6378" data-single="0" data-risk="1" data-settled="1" data-has-ev="1">
+    </template></div>
+  </div></div><div class="league-section" data-league="荷甲" data-mid="2026-12-12_周六017" data-search="周六017 荷甲 海伦芬 前进之鹰" data-starred="0" data-value="0" data-time-order="16" data-num-order="17" data-best-ev="0.1408" data-max-prob="0.6378" data-single="0" data-risk="1" data-drawzone="0" data-settled="1" data-has-ev="1">
   <div class="match ">
     <div class="match-header">
       <div class="m-meta" title="2026-12-13 01:45:00">
@@ -3505,13 +3535,13 @@
 
       <div class="m-pick">
         <div class="m-pick-top"><span class="pick-label">预测</span> <span class="pick-val home">主胜 64%</span><span class="ar-hit hit" title="赛果 3-0">✓</span> <span class="ar-hit hit" title="比分命中候选第3位">🎯3</span><span class="play-ev-pill" title="体彩全玩法检测到正EV">比分 +14%</span></div>
-        <div class="m-pick-sub"><span class="pred-score">2-0 / 2-1 / 3-0</span><span class="hcap-label">让-1 主49%</span><span class="risk-pill" title="该联赛高置信反向样本≥2场，60%+段已降档">⚠ 60%+反向风险</span></div>
+        <div class="m-pick-sub"><span class="conf-chip conf-hi" title="最终概率 0.55–0.65 档：历史 316 场，方向命中 59.5%（95% 区间 54%–65%）。这是历史分层，不是对本场的保证。">同档历史 59%</span><span class="pred-score">2-0 / 2-1 / 3-0</span><span class="hcap-label" title="让球盘最终概率（与右侧赔率格、展开抽屉同源）；让-1：主队先让/受让后的胜平负">让-1 客38%</span><span class="risk-pill" title="该联赛高置信反向样本≥2场，60%+段已降档">⚠ 60%+反向风险</span></div>
         <div class="m-pick-sub provenance-inline" title="原始模型是独立统计判断；市场由赔率去水得到；最终是两者按实际权重融合">模型 主胜 68% · 市场 主胜 64% · 最终 主胜 64%</div>
       </div>
 
       <div class="m-chevron">&#9662;</div>
     </div>
-    <div class="match-detail">
+    <div class="match-detail"><template class="detail-tpl">
       <div class="tab-bar">
         <button class="tab-btn active" data-tab="m16-model">模型与归因</button>
         <button class="tab-btn" data-tab="m16-odds">赔率与边际</button>
@@ -3519,7 +3549,7 @@
       </div>
       <div class="tab-content active" id="m16-model"><div style="font-size:0.68rem;color:var(--dim);margin:0 0 6px;padding:6px 8px;background:var(--surface2);border-radius:6px"><b style="color:var(--text-secondary)">融合归因链</b> base_model &rarr; fuse_three_way<span style="margin-left:8px">末态 H0.638 D0.192 A0.170</span></div>
       <div class="risk-banner"><b>⚠ 60%+反向风险</b>：该联赛高置信反向样本≥2场，60%+段已降档</div>
-      <div class="signal-strip"><span class="info-chip">置信度 <b>44%</b></span><span class="info-chip" style="color:var(--purple)">赔率变动 客3.95→4.20↑</span><span class="info-chip" style="color:var(--teal, #14b8a6)">水位监控 10次 · 跨1890min</span><span class="info-chip" style="color:var(--dim)">裁判 塞尔达尔·戈兹尤</span><span class="info-chip"><span class="pick-label hcap-label" title="让球玩法（市场盘口观点）：主队让-1球后的胜平负概率，与上方模型预测不同源">让球盘 -1</span> <span class="pick-val home" style="border-color:var(--green)">主胜 49%</span></span></div>
+      <div class="signal-strip"><span class="info-chip">置信度 <b>44%</b></span><span class="info-chip" style="color:var(--purple)">赔率变动 客3.95→4.20↑</span><span class="info-chip" style="color:var(--teal, #14b8a6)">水位监控 10次 · 跨1890min</span><span class="info-chip" style="color:var(--dim)">裁判 塞尔达尔·戈兹尤</span><span class="info-chip"><span class="pick-label hcap-label" title="让球玩法（市场盘口观点）：主队让-1球后的胜平负概率，与上方模型预测不同源">让球盘 -1</span> <span class="pick-val away" style="border-color:var(--red)">客胜 38%</span></span></div>
       <div class="provenance-box"><div class="provenance-grid"><div><span>原始模型</span><strong>主胜 68%</strong></div><div><span>市场</span><strong>主胜 64%</strong></div><div><span>最终</span><strong>主胜 64%</strong></div></div><p>最终倾向与市场基本一致</p><p>实际权重：模型 5% · 市场 75% · DJYY 20%</p></div>
       <div class="waterfall-card"><div class="wf-head"><span>融合归因瀑布图 · 聚焦 <b>主胜</b></span><span class="wf-sub">共 2 步可审计追踪</span></div><div class="wf-row"><span class="wf-label" title="base_model">原始统计模型 (DC+MC)</span><div class="wf-track"><div class="wf-bar home" style="width:68.2%"></div></div><span class="wf-val">68.2%</span><span class="wf-delta base">起点</span></div><div class="wf-row"><span class="wf-label" title="fuse_three_way">三源融合 (模型+市场+DJYY)</span><div class="wf-track"><div class="wf-bar home" style="width:63.8%"></div></div><span class="wf-val">63.8%</span><span class="wf-delta neg">-4.5pp</span></div></div>
       <table class="model-table">
@@ -3681,8 +3711,8 @@
           <div class="xg-bar-track"><div class="xg-bar-fill away" style="width:36%">1.38</div></div>
         </div>
       </div></div>
-    </div>
-  </div></div><div class="league-section" data-league="意甲" data-mid="2026-12-12_周六018" data-search="周六018 意甲 科莫 博洛尼亚" data-starred="0" data-value="0" data-time-order="17" data-num-order="18" data-best-ev="0.0000" data-max-prob="0.6278" data-single="0" data-risk="1" data-settled="1" data-has-ev="0">
+    </template></div>
+  </div></div><div class="league-section" data-league="意甲" data-mid="2026-12-12_周六018" data-search="周六018 意甲 科莫 博洛尼亚" data-starred="0" data-value="0" data-time-order="17" data-num-order="18" data-best-ev="0.0000" data-max-prob="0.6278" data-single="0" data-risk="1" data-drawzone="0" data-settled="1" data-has-ev="0">
   <div class="match ">
     <div class="match-header">
       <div class="m-meta" title="2026-12-13 03:45:00">
@@ -3717,13 +3747,13 @@
 
       <div class="m-pick">
         <div class="m-pick-top"><span class="pick-label">预测</span> <span class="pick-val home">主胜 63%</span><span class="ar-hit hit" title="赛果 2-1">✓</span> <span class="ar-hit hit" title="比分命中候选第4位">🎯4</span></div>
-        <div class="m-pick-sub"><span class="pred-score">1-0 / 1-1 / 2-0</span><span class="hcap-label">让-1 客57%</span><span class="risk-pill" title="该联赛高置信反向样本≥2场，60%+段已降档">⚠ 60%+反向风险</span></div>
+        <div class="m-pick-sub"><span class="conf-chip conf-hi" title="最终概率 0.55–0.65 档：历史 316 场，方向命中 59.5%（95% 区间 54%–65%）。这是历史分层，不是对本场的保证。">同档历史 59%</span><span class="pred-score">1-0 / 1-1 / 2-0</span><span class="hcap-label" title="让球盘最终概率（与右侧赔率格、展开抽屉同源）；让-1：主队先让/受让后的胜平负">让-1 客36%</span><span class="risk-pill" title="该联赛高置信反向样本≥2场，60%+段已降档">⚠ 60%+反向风险</span></div>
         <div class="m-pick-sub provenance-inline" title="原始模型是独立统计判断；市场由赔率去水得到；最终是两者按实际权重融合">模型 主胜 43% · 市场 主胜 67% · 最终 主胜 63%</div>
       </div>
 
       <div class="m-chevron">&#9662;</div>
     </div>
-    <div class="match-detail">
+    <div class="match-detail"><template class="detail-tpl">
       <div class="tab-bar">
         <button class="tab-btn active" data-tab="m17-model">模型与归因</button>
         <button class="tab-btn" data-tab="m17-odds">赔率与边际</button>
@@ -3731,7 +3761,7 @@
       </div>
       <div class="tab-content active" id="m17-model"><div style="font-size:0.68rem;color:var(--dim);margin:0 0 6px;padding:6px 8px;background:var(--surface2);border-radius:6px"><b style="color:var(--text-secondary)">融合归因链</b> base_model &rarr; fuse_three_way<span style="margin-left:8px">末态 H0.628 D0.211 A0.161</span></div>
       <div class="risk-banner"><b>⚠ 60%+反向风险</b>：该联赛高置信反向样本≥2场，60%+段已降档</div>
-      <div class="signal-strip"><span class="info-chip">置信度 <b>17%</b></span><span class="info-chip" style="color:var(--teal, #14b8a6)">水位监控 4次 · 跨1755min</span><span class="info-chip" style="color:var(--red)">模型vs市场分歧 <b>24%</b></span><span class="info-chip" style="color:var(--dim)">裁判 马尔科·圭达</span><span class="info-chip"><span class="pick-label hcap-label" title="让球玩法（市场盘口观点）：主队让-1球后的胜平负概率，与上方模型预测不同源">让球盘 -1</span> <span class="pick-val away" style="border-color:var(--red)">客胜 57%</span></span></div>
+      <div class="signal-strip"><span class="info-chip">置信度 <b>17%</b></span><span class="info-chip" style="color:var(--teal, #14b8a6)">水位监控 4次 · 跨1755min</span><span class="info-chip" style="color:var(--red)">模型vs市场分歧 <b>24%</b></span><span class="info-chip" style="color:var(--dim)">裁判 马尔科·圭达</span><span class="info-chip"><span class="pick-label hcap-label" title="让球玩法（市场盘口观点）：主队让-1球后的胜平负概率，与上方模型预测不同源">让球盘 -1</span> <span class="pick-val away" style="border-color:var(--red)">客胜 36%</span></span></div>
       <div class="provenance-box"><div class="provenance-grid"><div><span>原始模型</span><strong>主胜 43%</strong></div><div><span>市场</span><strong>主胜 67%</strong></div><div><span>最终</span><strong>主胜 63%</strong></div></div><p>市场比最终融合更看好主胜，高 4 个百分点</p><p>实际权重：模型 5% · 市场 75% · DJYY 20%</p></div>
       <div class="waterfall-card"><div class="wf-head"><span>融合归因瀑布图 · 聚焦 <b>主胜</b></span><span class="wf-sub">共 2 步可审计追踪</span></div><div class="wf-row"><span class="wf-label" title="base_model">原始统计模型 (DC+MC)</span><div class="wf-track"><div class="wf-bar home" style="width:43.0%"></div></div><span class="wf-val">43.0%</span><span class="wf-delta base">起点</span></div><div class="wf-row"><span class="wf-label" title="fuse_three_way">三源融合 (模型+市场+DJYY)</span><div class="wf-track"><div class="wf-bar home" style="width:62.8%"></div></div><span class="wf-val">62.8%</span><span class="wf-delta pos">+19.8pp</span></div></div>
       <table class="model-table">
@@ -3893,8 +3923,8 @@
           <div class="xg-bar-track"><div class="xg-bar-fill away" style="width:64%">1.30</div></div>
         </div>
       </div></div>
-    </div>
-  </div></div><div class="league-section" data-league="葡超" data-mid="2026-12-12_周六019" data-search="周六019 葡超 吉维森特 葡萄牙体育" data-starred="0" data-value="0" data-time-order="18" data-num-order="19" data-best-ev="0.0000" data-max-prob="0.6020" data-single="0" data-risk="1" data-settled="1" data-has-ev="0">
+    </template></div>
+  </div></div><div class="league-section" data-league="葡超" data-mid="2026-12-12_周六019" data-search="周六019 葡超 吉维森特 葡萄牙体育" data-starred="0" data-value="0" data-time-order="18" data-num-order="19" data-best-ev="0.0000" data-max-prob="0.6020" data-single="0" data-risk="1" data-drawzone="0" data-settled="1" data-has-ev="0">
   <div class="match ">
     <div class="match-header">
       <div class="m-meta" title="2026-12-13 04:30:00">
@@ -3929,13 +3959,13 @@
 
       <div class="m-pick">
         <div class="m-pick-top"><span class="pick-label">预测</span> <span class="pick-val away">客胜 60%</span><span class="ar-hit hit" title="赛果 0-4">✓</span></div>
-        <div class="m-pick-sub"><span class="pred-score">0-1 / 1-1 / 0-2</span><span class="hcap-label">让+1 主54%</span><span class="risk-pill" title="平局预警: 联赛平局：高平联赛 + 市场平局被低估（R1 改判） | 60%+反向风险: 该联赛高置信反向样本≥2场，60%+段已降档 | 数据新鲜度: 数据新鲜度风险（watch/alert）">⚠ 3项提醒</span></div>
+        <div class="m-pick-sub"><span class="conf-chip conf-hi" title="最终概率 0.55–0.65 档：历史 316 场，方向命中 59.5%（95% 区间 54%–65%）。这是历史分层，不是对本场的保证。">同档历史 59%</span><span class="pred-score">0-1 / 1-1 / 0-2</span><span class="hcap-label" title="让球盘最终概率（与右侧赔率格、展开抽屉同源）；让+1：主队先让/受让后的胜平负">让+1 主41%</span><span class="risk-pill" title="平局预警: 联赛平局：高平联赛 + 市场平局被低估（R1 改判） | 60%+反向风险: 该联赛高置信反向样本≥2场，60%+段已降档 | 数据新鲜度: 数据新鲜度风险（watch/alert）">⚠ 3项提醒</span></div>
         <div class="m-pick-sub provenance-inline" title="原始模型是独立统计判断；市场由赔率去水得到；最终是两者按实际权重融合">模型 客胜 46% · 市场 客胜 61% · 最终 客胜 60%</div>
       </div>
 
       <div class="m-chevron">&#9662;</div>
     </div>
-    <div class="match-detail">
+    <div class="match-detail"><template class="detail-tpl">
       <div class="tab-bar">
         <button class="tab-btn active" data-tab="m18-model">模型与归因</button>
         <button class="tab-btn" data-tab="m18-odds">赔率与边际</button>
@@ -3943,7 +3973,7 @@
       </div>
       <div class="tab-content active" id="m18-model"><div style="font-size:0.68rem;color:var(--dim);margin:0 0 6px;padding:6px 8px;background:var(--surface2);border-radius:6px"><b style="color:var(--text-secondary)">融合归因链</b> base_model &rarr; fuse_two_way<span style="margin-left:8px">末态 H0.175 D0.223 A0.602</span></div>
       <div class="risk-banner"><b>⚠ 平局预警</b>：联赛平局：高平联赛 + 市场平局被低估（R1 改判）<br><b>⚠ 60%+反向风险</b>：该联赛高置信反向样本≥2场，60%+段已降档<br><b>⚠ 数据新鲜度</b>：数据新鲜度风险（watch/alert）</div>
-      <div class="signal-strip"><span class="info-chip">置信度 <b>21%</b></span><span class="info-chip" style="color:var(--purple)">赔率变动 主4.30→3.88↓ 平3.78→3.42↓ 客1.60→1.73↑</span><span class="info-chip" style="color:var(--teal, #14b8a6)">水位监控 8次 · 主↓1.0% · 跨1755min</span><span class="info-chip" style="color:var(--amber)">分歧 <b>15%</b></span><span class="info-chip"><span class="pick-label hcap-label" title="让球玩法（市场盘口观点）：主队让1球后的胜平负概率，与上方模型预测不同源">让球盘 +1</span> <span class="pick-val home" style="border-color:var(--green)">主胜 54%</span></span></div>
+      <div class="signal-strip"><span class="info-chip">置信度 <b>21%</b></span><span class="info-chip" style="color:var(--purple)">赔率变动 主4.30→3.88↓ 平3.78→3.42↓ 客1.60→1.73↑</span><span class="info-chip" style="color:var(--teal, #14b8a6)">水位监控 8次 · 主↓1.0% · 跨1755min</span><span class="info-chip" style="color:var(--amber)">分歧 <b>15%</b></span><span class="info-chip"><span class="pick-label hcap-label" title="让球玩法（市场盘口观点）：主队让1球后的胜平负概率，与上方模型预测不同源">让球盘 +1</span> <span class="pick-val home" style="border-color:var(--green)">主胜 41%</span></span></div>
       <div class="provenance-box"><div class="provenance-grid"><div><span>原始模型</span><strong>客胜 46%</strong></div><div><span>市场</span><strong>客胜 61%</strong></div><div><span>最终</span><strong>客胜 60%</strong></div></div><p>最终倾向与市场基本一致</p><p>实际权重：模型 6% · 市场 94% · DJYY 0%</p></div>
       <div class="waterfall-card"><div class="wf-head"><span>融合归因瀑布图 · 聚焦 <b>客胜</b></span><span class="wf-sub">共 2 步可审计追踪</span></div><div class="wf-row"><span class="wf-label" title="base_model">原始统计模型 (DC+MC)</span><div class="wf-track"><div class="wf-bar away" style="width:46.2%"></div></div><span class="wf-val">46.2%</span><span class="wf-delta base">起点</span></div><div class="wf-row"><span class="wf-label" title="fuse_two_way">双源融合 (模型+市场)</span><div class="wf-track"><div class="wf-bar away" style="width:60.2%"></div></div><span class="wf-val">60.2%</span><span class="wf-delta pos">+14.0pp</span></div></div>
       <table class="model-table">
@@ -4099,8 +4129,8 @@
           <div class="xg-bar-track"><div class="xg-bar-fill away" style="width:77%">1.62</div></div>
         </div>
       </div></div>
-    </div>
-  </div></div><div class="league-section" data-league="美职" data-mid="2026-12-12_周六020" data-search="周六020 美职 新英格兰 夏洛特FC" data-starred="0" data-value="0" data-time-order="19" data-num-order="20" data-best-ev="0.0000" data-max-prob="0.4728" data-single="0" data-risk="1" data-settled="1" data-has-ev="0">
+    </template></div>
+  </div></div><div class="league-section" data-league="美职" data-mid="2026-12-12_周六020" data-search="周六020 美职 新英格兰 夏洛特FC" data-starred="0" data-value="0" data-time-order="19" data-num-order="20" data-best-ev="0.0000" data-max-prob="0.4728" data-single="0" data-risk="1" data-drawzone="0" data-settled="1" data-has-ev="0">
   <div class="match ">
     <div class="match-header">
       <div class="m-meta" title="2026-12-13 07:30:00">
@@ -4135,13 +4165,13 @@
 
       <div class="m-pick">
         <div class="m-pick-top"><span class="pick-label">预测</span> <span class="pick-val home">主胜 47%</span><span class="ar-hit hit" title="赛果 2-0">✓</span> <span class="ar-hit " title="比分命中候选第8位">🎯8</span></div>
-        <div class="m-pick-sub"><span class="pred-score">1-1 / 0-1 / 1-0</span><span class="hcap-label">让-1 客72%</span><span class="risk-pill" title="数据新鲜度风险（watch/alert）">⚠ 数据新鲜度</span></div>
+        <div class="m-pick-sub"><span class="conf-chip conf-lo" title="最终概率 0.45–0.55 档：历史 412 场，方向命中 44.7%（95% 区间 40%–49%）。这是历史分层，不是对本场的保证。">同档历史 45%</span><span class="pred-score">1-1 / 0-1 / 1-0</span><span class="hcap-label" title="让球盘最终概率（与右侧赔率格、展开抽屉同源）；让-1：主队先让/受让后的胜平负">让-1 客52%</span><span class="risk-pill" title="数据新鲜度风险（watch/alert）">⚠ 数据新鲜度</span></div>
         <div class="m-pick-sub provenance-inline" title="原始模型是独立统计判断；市场由赔率去水得到；最终是两者按实际权重融合">模型 客胜 47% · 市场 主胜 48% · 最终 主胜 47%</div>
       </div>
 
       <div class="m-chevron">&#9662;</div>
     </div>
-    <div class="match-detail">
+    <div class="match-detail"><template class="detail-tpl">
       <div class="tab-bar">
         <button class="tab-btn active" data-tab="m19-model">模型与归因</button>
         <button class="tab-btn" data-tab="m19-odds">赔率与边际</button>
@@ -4149,7 +4179,7 @@
       </div>
       <div class="tab-content active" id="m19-model"><div style="font-size:0.68rem;color:var(--dim);margin:0 0 6px;padding:6px 8px;background:var(--surface2);border-radius:6px"><b style="color:var(--text-secondary)">融合归因链</b> base_model &rarr; fuse_three_way<span style="margin-left:8px">末态 H0.473 D0.268 A0.259</span></div>
       <div class="risk-banner"><b>⚠ 数据新鲜度</b>：数据新鲜度风险（watch/alert）</div>
-      <div class="signal-strip"><span class="info-chip">置信度 <b>21%</b></span><span class="info-chip" style="color:var(--teal, #14b8a6)">水位监控 8次 · 客↑0.7% · 跨1755min</span><span class="info-chip" style="color:var(--red)">模型vs市场分歧 <b>22%</b></span><span class="info-chip" style="color:var(--dim)">裁判 艾伦·查普曼</span><span class="info-chip"><span class="pick-label hcap-label" title="让球玩法（市场盘口观点）：主队让-1球后的胜平负概率，与上方模型预测不同源">让球盘 -1</span> <span class="pick-val away" style="border-color:var(--red)">客胜 72%</span></span></div>
+      <div class="signal-strip"><span class="info-chip">置信度 <b>21%</b></span><span class="info-chip" style="color:var(--teal, #14b8a6)">水位监控 8次 · 客↑0.7% · 跨1755min</span><span class="info-chip" style="color:var(--red)">模型vs市场分歧 <b>22%</b></span><span class="info-chip" style="color:var(--dim)">裁判 艾伦·查普曼</span><span class="info-chip"><span class="pick-label hcap-label" title="让球玩法（市场盘口观点）：主队让-1球后的胜平负概率，与上方模型预测不同源">让球盘 -1</span> <span class="pick-val away" style="border-color:var(--red)">客胜 52%</span></span></div>
       <div class="provenance-box"><div class="provenance-grid"><div><span>原始模型</span><strong>客胜 47%</strong></div><div><span>市场</span><strong>主胜 48%</strong></div><div><span>最终</span><strong>主胜 47%</strong></div></div><p>最终倾向与市场基本一致</p><p>实际权重：模型 5% · 市场 75% · DJYY 20%</p></div>
       <div class="waterfall-card"><div class="wf-head"><span>融合归因瀑布图 · 聚焦 <b>主胜</b></span><span class="wf-sub">共 2 步可审计追踪</span></div><div class="wf-row"><span class="wf-label" title="base_model">原始统计模型 (DC+MC)</span><div class="wf-track"><div class="wf-bar home" style="width:27.9%"></div></div><span class="wf-val">27.9%</span><span class="wf-delta base">起点</span></div><div class="wf-row"><span class="wf-label" title="fuse_three_way">三源融合 (模型+市场+DJYY)</span><div class="wf-track"><div class="wf-bar home" style="width:47.3%"></div></div><span class="wf-val">47.3%</span><span class="wf-delta pos">+19.4pp</span></div></div>
       <table class="model-table">
@@ -4311,7 +4341,7 @@
           <div class="xg-bar-track"><div class="xg-bar-fill away" style="width:77%">1.65</div></div>
         </div>
       </div></div>
-    </div>
+    </template></div>
   </div></div></div>
 
     <details class="deep-fold">
@@ -4674,7 +4704,7 @@
   <!-- FOOTER -->
   <div class="footer">
     <div class="chain">DC+MC &rarr; Shin去水 &rarr; 四源融合(模型5% / 市场75% / DJYY20%) &rarr; 后处理链(每步可开关)</div>
-    <p>数据源: 体彩 / 新浪 / 500万 / DJYY &middot; 零服务器 GitHub Actions &middot; <a href="https://github.com/wlrwx/football-engine">源代码</a> &middot; 构建版本 v2026.12.17-0856 (b5f9e23) (北京时间)</p>
+    <p>数据源: 体彩 / 新浪 / 500万 / DJYY &middot; 零服务器 GitHub Actions &middot; <a href="https://github.com/wlrwx/football-engine">源代码</a> &middot; 构建版本 v2026.12.17-1005 (213cedf) (北京时间)</p>
     <p class="disclaimer">仅供研究学习，不构成任何投注建议。模型输出为概率估计，不保证准确性。</p>
   </div>
 
@@ -4734,6 +4764,6 @@ window.PARLAY_CAL = PARLAY_CAL;
 window.PAGE_DATE = "2026-12-12";
 window.PAGE_RESULTS = {"2026-12-12_周六001": {"home_score": 3, "away_score": 2}, "2026-12-12_周六002": {"home_score": 0, "away_score": 1}, "2026-12-12_周六003": {"home_score": 1, "away_score": 0}, "2026-12-12_周六004": {"home_score": 2, "away_score": 1}, "2026-12-12_周六005": {"home_score": 1, "away_score": 0}, "2026-12-12_周六006": {"home_score": 3, "away_score": 3}, "2026-12-12_周六007": {"home_score": 0, "away_score": 0}, "2026-12-12_周六008": {"home_score": 4, "away_score": 2}, "2026-12-12_周六009": {"home_score": 1, "away_score": 4}, "2026-12-12_周六010": {"home_score": 0, "away_score": 3}, "2026-12-12_周六011": {"home_score": 0, "away_score": 2}, "2026-12-12_周六012": {"home_score": 0, "away_score": 0}, "2026-12-12_周六013": {"home_score": 2, "away_score": 0}, "2026-12-12_周六014": {"home_score": 0, "away_score": 0}, "2026-12-12_周六015": {"home_score": 3, "away_score": 3}, "2026-12-12_周六016": {"home_score": 2, "away_score": 2}, "2026-12-12_周六017": {"home_score": 3, "away_score": 0}, "2026-12-12_周六018": {"home_score": 2, "away_score": 1}, "2026-12-12_周六019": {"home_score": 0, "away_score": 4}, "2026-12-12_周六020": {"home_score": 2, "away_score": 0}};
 </script>
-<script defer src="assets/workbench.44e0a3ac41.js"></script>
+<script defer src="assets/workbench.82a0444ee4.js"></script>
 </body>
 </html>
