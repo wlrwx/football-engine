@@ -661,6 +661,22 @@ tr:last-child td { border-bottom:none; }
   padding:10px 12px; font-size:0.74rem; white-space:pre-wrap; line-height:1.55; color:var(--text);
 }
 
+/* ===== 首屏预测质量区 / 同档历史标签 / 新数据提示（2026-12 重构） ===== */
+.hero-wrap { margin:12px 0; border:1px solid var(--border); border-radius:var(--radius); background:var(--surface); box-shadow:var(--shadow); overflow:hidden; }
+.hero-grid { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); }
+.hero-cell { padding:12px 14px; border-right:1px solid var(--border); min-width:0; }
+.hero-cell:last-child { border-right:0; }
+.hero-foot { display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center; padding:8px 14px; border-top:1px solid var(--border); font-size:0.72rem; color:var(--dim); background:var(--surface2); }
+.hero-note { opacity:.8; }
+.money-fold { margin:8px 0 12px; }
+.money-fold > summary { font-size:0.78rem; color:var(--dim); }
+.conf-chip { display:inline-block; font-size:0.68rem; font-weight:700; padding:1px 7px; border-radius:10px; border:1px solid var(--border); background:var(--surface2); color:var(--dim); }
+.conf-chip.conf-hi { color:var(--green); border-color:var(--green); }
+.conf-chip.conf-mid { color:var(--amber); }
+.fresh-toast { position:fixed; left:50%; transform:translateX(-50%); bottom:18px; z-index:60; background:var(--text); color:var(--surface); padding:8px 14px; border-radius:20px; font-size:0.8rem; box-shadow:var(--shadow); cursor:pointer; }
+.fresh-toast[hidden] { display:none; }
+@media (max-width:780px) { .hero-grid { grid-template-columns:repeat(2, minmax(0,1fr)); } .hero-cell:nth-child(2n) { border-right:0; } .hero-cell:nth-child(-n+2) { border-bottom:1px solid var(--border); } }
+
 /* ===== RESPONSIVE MEDIA QUERIES (MUST STAY AT BOTTOM TO WIN CASCADE) ===== */
 @media (max-width:900px) {
   .summary-strip { grid-template-columns:repeat(3, minmax(0, 1fr)); }
@@ -670,14 +686,15 @@ tr:last-child td { border-bottom:none; }
 @media (max-width:780px) {
   .match-board-head { display:none; }
   .match-header {
-    grid-template-columns:1fr auto; grid-template-areas:"meta chev" "teams pick" "probs probs";
+    grid-template-columns:1fr auto; grid-template-areas:"meta chev" "teams teams" "pick pick" "probs probs";
     gap:8px 10px; padding:12px 14px;
   }
   .m-meta { grid-area:meta; flex-direction:row; align-items:center; flex-wrap:wrap; gap:6px; }
   .m-chevron { grid-area:chev; }
   .m-teams { grid-area:teams; }
-  .m-pick { grid-area:pick; align-items:flex-end; text-align:right; }
-  .m-pick-top, .m-pick-sub { justify-content:flex-end; }
+  .m-pick { grid-area:pick; align-items:flex-start; text-align:left; }
+  .m-pick-top, .m-pick-sub { justify-content:flex-start; }
+  .m-team-name { font-size:0.95rem; }
   .m-probs { grid-area:probs; }
   .odd-cell { min-height:40px; padding:6px 3px; }
   .focus-strip { grid-template-columns:1fr; }
@@ -887,6 +904,7 @@ WORKBENCH_JS = r"""
       sec.classList.remove('hidden');
       var matchEl = sec.querySelector('.match');
       if (matchEl) {
+        ensureDetail(matchEl);
         matchEl.classList.add('expanded');
         matchEl.classList.remove('flash-highlight');
         void matchEl.offsetWidth;
@@ -897,22 +915,34 @@ WORKBENCH_JS = r"""
   });
 
   // ===== MATCH CARD EXPAND & INNER TABS =====
+  // 2026-12 重构：展开抽屉内容放在 <template> 里，首次展开才插入 DOM。
+  // 重日页(30场)的 DOM 节点由约 1.6 万降到约 3 千，低端手机首屏渲染明显更快；标签切换改为事件委托。
+  function ensureDetail(matchEl) {
+    var d = matchEl && matchEl.querySelector('.match-detail');
+    if (!d || d.getAttribute('data-ready') === '1') return;
+    var t = d.querySelector('template.detail-tpl');
+    if (t) { d.appendChild(t.content.cloneNode(true)); t.remove(); }
+    d.setAttribute('data-ready', '1');
+  }
   document.querySelectorAll('.match-header').forEach(function(header) {
     header.addEventListener('click', function() {
-      this.closest('.match').classList.toggle('expanded');
+      var m = this.closest('.match');
+      ensureDetail(m);
+      m.classList.toggle('expanded');
     });
   });
-  document.querySelectorAll('.tab-btn').forEach(function(btn) {
-    btn.addEventListener('click', function(e) {
-      e.stopPropagation();
-      var panel = this.closest('.match-detail');
-      var tabId = this.getAttribute('data-tab');
-      panel.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.remove('active'); });
-      panel.querySelectorAll('.tab-content').forEach(function(c) { c.classList.remove('active'); });
-      this.classList.add('active');
-      var target = panel.querySelector('#' + tabId);
-      if (target) target.classList.add('active');
-    });
+  document.addEventListener('click', function(e) {
+    var btn = e.target.closest && e.target.closest('.tab-btn');
+    if (!btn) return;
+    e.stopPropagation();
+    var panel = btn.closest('.match-detail');
+    if (!panel) return;
+    var tabId = btn.getAttribute('data-tab');
+    panel.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.remove('active'); });
+    panel.querySelectorAll('.tab-content').forEach(function(c) { c.classList.remove('active'); });
+    btn.classList.add('active');
+    var target = panel.querySelector('#' + tabId);
+    if (target) target.classList.add('active');
   });
 
   // ===== STARRED MATCHES (localStorage) =====
@@ -966,7 +996,9 @@ WORKBENCH_JS = r"""
       else if (activeQf === 'steady') {
         var mp = parseFloat(sec.getAttribute('data-max-prob') || '0');
         qfOk = mp >= 0.58 && sec.getAttribute('data-risk') === '0';
-      } else if (activeQf === 'risk') qfOk = sec.getAttribute('data-risk') === '1';
+      } else if (activeQf === 'conf') qfOk = parseFloat(sec.getAttribute('data-max-prob') || '0') >= 0.60;
+      else if (activeQf === 'draw') qfOk = sec.getAttribute('data-drawzone') === '1';
+      else if (activeQf === 'risk') qfOk = sec.getAttribute('data-risk') === '1';
       else if (activeQf === 'settled') qfOk = sec.getAttribute('data-settled') === '1';
       else if (activeQf === 'unsettled') qfOk = sec.getAttribute('data-settled') !== '1';
       else if (activeQf === 'starred') qfOk = sec.getAttribute('data-starred') === '1';
@@ -1018,11 +1050,39 @@ WORKBENCH_JS = r"""
           var diff = parseFloat(b.getAttribute('data-best-ev') || '0') - parseFloat(a.getAttribute('data-best-ev') || '0');
           if (Math.abs(diff) > 1e-6) return diff;
         }
+        if (mode === 'conf') {
+          var cd = parseFloat(b.getAttribute('data-max-prob') || '0') - parseFloat(a.getAttribute('data-max-prob') || '0');
+          if (Math.abs(cd) > 1e-6) return cd;
+        }
         return parseInt(a.getAttribute('data-time-order') || '0', 10) - parseInt(b.getAttribute('data-time-order') || '0', 10);
       });
       items.forEach(function(el) { board.appendChild(el); });
     });
   });
+
+  // ===== 新数据提示：轮询 report-status.json，generated_at 变化时提示刷新（file:// 下不启用） =====
+  (function() {
+    if (!window.fetch || location.protocol === 'file:') return;
+    var base = null, toast = null;
+    function poll() {
+      fetch('report-status.json?ts=' + Date.now(), { cache: 'no-store' })
+        .then(function(r) { return r.json(); })
+        .then(function(j) {
+          var g = j && j.generated_at;
+          if (!g) return;
+          if (base === null) { base = g; return; }
+          if (g !== base && !toast) {
+            toast = document.createElement('div');
+            toast.className = 'fresh-toast';
+            toast.textContent = '有新数据 · 点击刷新';
+            toast.addEventListener('click', function() { location.reload(); });
+            document.body.appendChild(toast);
+          }
+        }).catch(function() {});
+    }
+    poll();
+    setInterval(poll, 300000);
+  })();
 
   // ===== PARLAY CALCULATOR 2.0 (M串N + DUTCHING + SAVED SLIPS) =====
   var slipSelections = {};
