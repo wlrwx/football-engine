@@ -1,0 +1,135 @@
+{
+  "stable": [],
+  "value": [],
+  "lottery": [],
+  "total_stake": 0,
+  "expected_roi": 0.0,
+  "bankroll": 3664.3059000000003,
+  "breaker_multiplier": 1.0,
+  "parlay": [],
+  "parlay_pool_n": 0,
+  "score_parlay": [],
+  "parlay_stake": 0,
+  "reference_singles": [
+    {
+      "match_id": "2026-12-19_周六015",
+      "home_team": "AC米兰",
+      "away_team": "科莫",
+      "competition": "意甲",
+      "selection": "home",
+      "odds": 2.42,
+      "prob": 0.3724,
+      "cal_prob": 0.4094,
+      "fair_edge": 0.0064,
+      "raw_ev": -0.0988,
+      "cal_ev": -0.0093,
+      "had_single": false,
+      "risk_tags": [],
+      "stake": 0.0,
+      "is_reference": true
+    },
+    {
+      "match_id": "2026-12-19_周六005",
+      "home_team": "墨尔本城",
+      "away_team": "墨尔本胜利",
+      "competition": "澳超",
+      "selection": "away",
+      "odds": 2.3,
+      "prob": 0.3926,
+      "cal_prob": 0.4094,
+      "fair_edge": 0.0061,
+      "raw_ev": -0.097,
+      "cal_ev": -0.0584,
+      "had_single": false,
+      "risk_tags": [
+        "平局预警"
+      ],
+      "stake": 0.0,
+      "is_reference": true
+    }
+  ],
+  "reference_parlays": [
+    {
+      "parlay_type": "2串1",
+      "legs": [
+        {
+          "match_id": "2026-12-19_周六015",
+          "home_team": "AC米兰",
+          "away_team": "科莫",
+          "competition": "意甲",
+          "selection": "home",
+          "odds": 2.42,
+          "prob": 0.3724,
+          "cal_prob": 0.4094
+        },
+        {
+          "match_id": "2026-12-19_周六005",
+          "home_team": "墨尔本城",
+          "away_team": "墨尔本胜利",
+          "competition": "澳超",
+          "selection": "away",
+          "odds": 2.3,
+          "prob": 0.3926,
+          "cal_prob": 0.4094
+        }
+      ],
+      "combined_odds": 5.57,
+      "combined_prob": 0.1462,
+      "cal_prob": 0.1676,
+      "cal_roi": -0.0665,
+      "stake": 0.0,
+      "recommended": false,
+      "is_reference": true
+    },
+    {
+      "parlay_type": "2串1",
+      "legs": [
+        {
+          "match_id": "2026-12-19_周六015",
+          "home_team": "AC米兰",
+          "away_team": "科莫",
+          "competition": "意甲",
+          "selection": "home",
+          "odds": 2.42,
+          "prob": 0.3724,
+          "cal_prob": 0.4094
+        },
+        {
+          "match_id": "2026-12-19_周六014",
+          "home_team": "SBV精英",
+          "away_team": "阿尔克马尔",
+          "competition": "荷甲",
+          "selection": "away",
+          "odds": 1.54,
+          "prob": 0.5997,
+          "cal_prob": 0.5305
+        }
+      ],
+      "combined_odds": 3.73,
+      "combined_prob": 0.2233,
+      "cal_prob": 0.2172,
+      "cal_roi": -0.1898,
+      "stake": 0.0,
+      "recommended": false,
+      "is_reference": true
+    }
+  ],
+  "reference_note": "低损参考方案（含水负EV，2串1抽水会叠乘，建议注额 ¥0，不计入实盘盈亏与熔断）",
+  "total_exposure": 0.0,
+  "_stake_note": "total_stake = Kelly 分配池（stable/value/lottery）；total_exposure = total_stake + parlay_stake，才是真实投注额",
+  "parlay_calibration": {
+    "overall": 0.5452,
+    "n": 1449,
+    "table": {
+      "0.35": 0.4094,
+      "0.4": 0.4147,
+      "0.45": 0.4635,
+      "0.5": 0.4369,
+      "0.55": 0.5305,
+      "0.6": 0.6645,
+      "0.65": 0.6531,
+      "0.7": 0.7883
+    },
+    "note": "串关 EV 用账本校准命中率（模型概率高估，0.55-0.60 段仅 31.6% 命中）；推荐=校准EV>0"
+  }
+}
