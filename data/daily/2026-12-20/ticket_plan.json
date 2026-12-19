@@ -1,0 +1,133 @@
+{
+  "stable": [],
+  "value": [],
+  "lottery": [],
+  "total_stake": 0,
+  "expected_roi": 0.0,
+  "bankroll": 3664.3059000000003,
+  "breaker_multiplier": 1.0,
+  "parlay": [],
+  "parlay_pool_n": 0,
+  "score_parlay": [],
+  "parlay_stake": 0,
+  "reference_singles": [
+    {
+      "match_id": "2026-12-20_周日005",
+      "home_team": "里昂",
+      "away_team": "南锡",
+      "competition": "法国杯",
+      "selection": "home",
+      "odds": 1.25,
+      "prob": 0.7246,
+      "cal_prob": 0.7892,
+      "fair_edge": -0.0152,
+      "raw_ev": -0.0942,
+      "cal_ev": -0.0135,
+      "had_single": false,
+      "risk_tags": [],
+      "stake": 0.0,
+      "is_reference": true
+    },
+    {
+      "match_id": "2026-12-20_周日015",
+      "home_team": "亚特兰大",
+      "away_team": "那不勒斯",
+      "competition": "意甲",
+      "selection": "home",
+      "odds": 2.33,
+      "prob": 0.399,
+      "cal_prob": 0.4094,
+      "fair_edge": 0.0177,
+      "raw_ev": -0.0703,
+      "cal_ev": -0.0461,
+      "had_single": true,
+      "risk_tags": [],
+      "stake": 0.0,
+      "is_reference": true
+    }
+  ],
+  "reference_parlays": [
+    {
+      "parlay_type": "2串1",
+      "legs": [
+        {
+          "match_id": "2026-12-20_周日005",
+          "home_team": "里昂",
+          "away_team": "南锡",
+          "competition": "法国杯",
+          "selection": "home",
+          "odds": 1.25,
+          "prob": 0.7246,
+          "cal_prob": 0.7892
+        },
+        {
+          "match_id": "2026-12-20_周日015",
+          "home_team": "亚特兰大",
+          "away_team": "那不勒斯",
+          "competition": "意甲",
+          "selection": "home",
+          "odds": 2.33,
+          "prob": 0.399,
+          "cal_prob": 0.4094
+        }
+      ],
+      "combined_odds": 2.91,
+      "combined_prob": 0.2891,
+      "cal_prob": 0.3231,
+      "cal_roi": -0.0598,
+      "stake": 0.0,
+      "recommended": false,
+      "is_reference": true
+    },
+    {
+      "parlay_type": "2串1",
+      "legs": [
+        {
+          "match_id": "2026-12-20_周日005",
+          "home_team": "里昂",
+          "away_team": "南锡",
+          "competition": "法国杯",
+          "selection": "home",
+          "odds": 1.25,
+          "prob": 0.7246,
+          "cal_prob": 0.7892
+        },
+        {
+          "match_id": "2026-12-20_周日008",
+          "home_team": "威尼斯",
+          "away_team": "蒙扎",
+          "competition": "意甲",
+          "selection": "home",
+          "odds": 1.99,
+          "prob": 0.4612,
+          "cal_prob": 0.4635
+        }
+      ],
+      "combined_odds": 2.49,
+      "combined_prob": 0.3342,
+      "cal_prob": 0.3658,
+      "cal_roi": -0.0892,
+      "stake": 0.0,
+      "recommended": false,
+      "is_reference": true
+    }
+  ],
+  "reference_note": "低损参考方案（含水负EV，2串1抽水会叠乘，建议注额 ¥0，不计入实盘盈亏与熔断）",
+  "total_exposure": 0.0,
+  "_stake_note": "total_stake = Kelly 分配池（stable/value/lottery）；total_exposure = total_stake + parlay_stake，才是真实投注额",
+  "parlay_calibration": {
+    "overall": 0.547,
+    "n": 1457,
+    "table": {
+      "0.35": 0.4094,
+      "0.4": 0.4201,
+      "0.45": 0.4635,
+      "0.5": 0.4375,
+      "0.55": 0.5333,
+      "0.6": 0.6688,
+      "0.65": 0.6531,
+      "0.7": 0.7892
+    },
+    "note": "串关 EV 用账本校准命中率（模型概率高估，0.55-0.60 段仅 31.6% 命中）；推荐=校准EV>0"
+  }
+}
