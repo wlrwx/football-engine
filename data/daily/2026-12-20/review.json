@@ -1,0 +1,249 @@
+{
+  "date": "2026-12-20",
+  "n_matches": 9,
+  "hit_rate": 0.4444,
+  "hits": 4,
+  "source_brier": {
+    "model": 0.4861,
+    "market": 0.6135,
+    "djyy": 0.596,
+    "final": 0.6119
+  },
+  "diagnostics": {
+    "source_direction": {
+      "final": {
+        "n": 9,
+        "hits": 4,
+        "hit_rate": 0.4444,
+        "expected_hits": 4.6176,
+        "tail_prob_le_observed": 0.467397
+      },
+      "market": {
+        "n": 9,
+        "hits": 4,
+        "hit_rate": 0.4444,
+        "expected_hits": 4.639,
+        "tail_prob_le_observed": 0.461312
+      },
+      "model": {
+        "n": 9,
+        "hits": 6,
+        "hit_rate": 0.6667,
+        "expected_hits": 5.4018,
+        "tail_prob_le_observed": 0.771956
+      }
+    },
+    "direction_confusion": {
+      "final": {
+        "home": {
+          "home": 4,
+          "draw": 2,
+          "away": 2
+        },
+        "draw": {
+          "home": 0,
+          "draw": 0,
+          "away": 0
+        },
+        "away": {
+          "home": 0,
+          "draw": 1,
+          "away": 0
+        }
+      },
+      "market": {
+        "home": {
+          "home": 4,
+          "draw": 3,
+          "away": 2
+        },
+        "draw": {
+          "home": 0,
+          "draw": 0,
+          "away": 0
+        },
+        "away": {
+          "home": 0,
+          "draw": 0,
+          "away": 0
+        }
+      },
+      "model": {
+        "home": {
+          "home": 4,
+          "draw": 2,
+          "away": 0
+        },
+        "draw": {
+          "home": 0,
+          "draw": 0,
+          "away": 0
+        },
+        "away": {
+          "home": 0,
+          "draw": 1,
+          "away": 2
+        }
+      }
+    },
+    "market_agreement": {
+      "n": 9,
+      "agreements": 8,
+      "rate": 0.8889
+    },
+    "effective_weights": {
+      "n": 9,
+      "average": {
+        "model": 0.0597,
+        "market": 0.8958,
+        "djyy": 0.0444
+      },
+      "market_dominant_n": 7,
+      "model_dominant_n": 0,
+      "djyy_active_n": 2
+    },
+    "tail_probability_assumption": "independent Bernoulli using each source's top probability"
+  },
+  "by_league": {
+    "澳超": {
+      "n": 1,
+      "hit_rate": 0.0,
+      "wilson_lower": 0.0,
+      "avg_brier": 0.888
+    },
+    "荷甲": {
+      "n": 1,
+      "hit_rate": 1.0,
+      "wilson_lower": 0.2065,
+      "avg_brier": 0.1665
+    },
+    "意甲": {
+      "n": 3,
+      "hit_rate": 0.3333,
+      "wilson_lower": 0.0615,
+      "avg_brier": 0.6221
+    },
+    "西甲": {
+      "n": 1,
+      "hit_rate": 1.0,
+      "wilson_lower": 0.2065,
+      "avg_brier": 0.1422
+    },
+    "法国杯": {
+      "n": 1,
+      "hit_rate": 0.0,
+      "wilson_lower": 0.0,
+      "avg_brier": 1.2253
+    },
+    "英超": {
+      "n": 2,
+      "hit_rate": 0.5,
+      "wilson_lower": 0.0945,
+      "avg_brier": 0.6095
+    }
+  },
+  "by_confidence_tier": {
+    "mid": {
+      "n": 5,
+      "hit_rate": 0.4,
+      "wilson_lower": 0.1176,
+      "avg_brier": 0.6521
+    },
+    "high": {
+      "n": 3,
+      "hit_rate": 0.6667,
+      "wilson_lower": 0.2077,
+      "avg_brier": 0.5113
+    },
+    "low": {
+      "n": 1,
+      "hit_rate": 0.0,
+      "wilson_lower": 0.0,
+      "avg_brier": 0.713
+    }
+  },
+  "by_odds_band": {
+    "L3 中(1.8-2.2)": {
+      "n": 4,
+      "hit_rate": 0.5,
+      "wilson_lower": 0.15,
+      "avg_brier": 0.6372
+    },
+    "L1 大热(<1.5)": {
+      "n": 3,
+      "hit_rate": 0.6667,
+      "wilson_lower": 0.2077,
+      "avg_brier": 0.5113
+    },
+    "L4 冷(2.2-3.0)": {
+      "n": 2,
+      "hit_rate": 0.0,
+      "wilson_lower": 0.0,
+      "avg_brier": 0.7123
+    }
+  },
+  "score_stats": {
+    "top1": 3,
+    "top3": 3,
+    "top5": 4,
+    "top8": 6,
+    "any": 6
+  },
+  "score_rank_hist": {
+    "1": 3,
+    "8": 1,
+    "6": 1,
+    "4": 1
+  },
+  "score_source_stats": {
+    "djyy": {
+      "n": 0,
+      "hits": 0
+    },
+    "mc": {
+      "n": 6,
+      "hits": 4
+    }
+  },
+  "market_signal_stats": {
+    "n": 9,
+    "hits": 1
+  },
+  "layered": {
+    "log_loss_final": 1.0131,
+    "rps_final": 0.1874,
+    "rps_market": 0.188,
+    "goal_framework": {
+      "n": 9,
+      "hits": 6
+    },
+    "prob_bands": {
+      "40-50%": {
+        "n": 5,
+        "hit_rate": 0.4
+      },
+      "60%+": {
+        "n": 3,
+        "hit_rate": 0.6667
+      },
+      "<40%": {
+        "n": 1,
+        "hit_rate": 0.0
+      }
+    },
+    "freshness_groups": {
+      "ok": {
+        "n": 7,
+        "hit_rate": 0.5714
+      },
+      "watch": {
+        "n": 2,
+        "hit_rate": 0.0
+      }
+    }
+  },
+  "biases": [],
+  "total_pnl": 0.0,
+  "generated_at": "2026-12-20T16:08:14.751647",
+  "sha256": "8d0f96521ea641bb94efc59fdfd1d401"
+}

@@ -1,0 +1,135 @@
+{
+  "stable": [],
+  "value": [],
+  "lottery": [],
+  "total_stake": 0,
+  "expected_roi": 0.0,
+  "bankroll": 3664.3059000000003,
+  "breaker_multiplier": 1.0,
+  "parlay": [],
+  "parlay_pool_n": 0,
+  "score_parlay": [],
+  "parlay_stake": 0,
+  "reference_singles": [
+    {
+      "match_id": "2026-12-21_周一001",
+      "home_team": "麦克阿瑟",
+      "away_team": "中央海岸",
+      "competition": "澳超",
+      "selection": "home",
+      "odds": 1.6,
+      "prob": 0.5659,
+      "cal_prob": 0.5389,
+      "fair_edge": -0.0046,
+      "raw_ev": -0.0946,
+      "cal_ev": -0.1378,
+      "had_single": false,
+      "risk_tags": [
+        "50-60%段"
+      ],
+      "stake": 0.0,
+      "is_reference": true
+    },
+    {
+      "match_id": "2026-12-21_周一003",
+      "home_team": "切尔西",
+      "away_team": "阿斯顿维拉",
+      "competition": "英超",
+      "selection": "home",
+      "odds": 1.84,
+      "prob": 0.4727,
+      "cal_prob": 0.4643,
+      "fair_edge": -0.0192,
+      "raw_ev": -0.1302,
+      "cal_ev": -0.1457,
+      "had_single": false,
+      "risk_tags": [],
+      "stake": 0.0,
+      "is_reference": true
+    }
+  ],
+  "reference_parlays": [
+    {
+      "parlay_type": "2串1",
+      "legs": [
+        {
+          "match_id": "2026-12-21_周一001",
+          "home_team": "麦克阿瑟",
+          "away_team": "中央海岸",
+          "competition": "澳超",
+          "selection": "home",
+          "odds": 1.6,
+          "prob": 0.5659,
+          "cal_prob": 0.5389
+        },
+        {
+          "match_id": "2026-12-21_周一003",
+          "home_team": "切尔西",
+          "away_team": "阿斯顿维拉",
+          "competition": "英超",
+          "selection": "home",
+          "odds": 1.84,
+          "prob": 0.4727,
+          "cal_prob": 0.4643
+        }
+      ],
+      "combined_odds": 2.94,
+      "combined_prob": 0.2675,
+      "cal_prob": 0.2502,
+      "cal_roi": -0.2644,
+      "stake": 0.0,
+      "recommended": false,
+      "is_reference": true
+    },
+    {
+      "parlay_type": "2串1",
+      "legs": [
+        {
+          "match_id": "2026-12-21_周一001",
+          "home_team": "麦克阿瑟",
+          "away_team": "中央海岸",
+          "competition": "澳超",
+          "selection": "home",
+          "odds": 1.6,
+          "prob": 0.5659,
+          "cal_prob": 0.5389
+        },
+        {
+          "match_id": "2026-12-21_周一005",
+          "home_team": "法马利康",
+          "away_team": "波尔图",
+          "competition": "葡超",
+          "selection": "away",
+          "odds": 1.29,
+          "prob": 0.6751,
+          "cal_prob": 0.6486
+        }
+      ],
+      "combined_odds": 2.06,
+      "combined_prob": 0.382,
+      "cal_prob": 0.3495,
+      "cal_roi": -0.28,
+      "stake": 0.0,
+      "recommended": false,
+      "is_reference": true
+    }
+  ],
+  "reference_note": "低损参考方案（含水负EV，2串1抽水会叠乘，建议注额 ¥0，不计入实盘盈亏与熔断）",
+  "total_exposure": 0.0,
+  "_stake_note": "total_stake = Kelly 分配池（stable/value/lottery）；total_exposure = total_stake + parlay_stake，才是真实投注额",
+  "parlay_calibration": {
+    "overall": 0.5454,
+    "n": 1476,
+    "table": {
+      "0.35": 0.4,
+      "0.4": 0.4182,
+      "0.45": 0.4643,
+      "0.5": 0.4386,
+      "0.55": 0.5389,
+      "0.6": 0.6645,
+      "0.65": 0.6486,
+      "0.7": 0.7876
+    },
+    "note": "串关 EV 用账本校准命中率（模型概率高估，0.55-0.60 段仅 31.6% 命中）；推荐=校准EV>0"
+  }
+}
