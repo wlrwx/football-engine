@@ -93,10 +93,10 @@
         <div class="card"><table>
           <tr><th>口径</th><th>Brier</th></tr>
           <tr><td><b>v2 final（配对同样本 n=1380）</b></td><td style="font-weight:700">0.5793</td></tr><tr><td><b>市场去水基准（配对同样本 n=1380）</b></td><td style="font-weight:700">0.5800 <span style="font-size:0.74rem;color:var(--dim)">(Δ=-0.0007 · t=-1.04)</span></td></tr>
-          <tr><td>融合 final（全量生产）</td><td style="font-weight:700">0.5794</td></tr>
+          <tr><td>融合 final（全量生产）</td><td style="font-weight:700">0.5784</td></tr>
           <tr><td>市场基准（全量去水）</td><td style="font-weight:700">0.5796</td></tr>
           <tr><td>模型原始（全量未融合）</td><td style="font-weight:700">0.6211</td></tr>
-          <tr><td>shrinkage_dc（挑战者）</td><td style="font-weight:700">0.6143</td></tr>
+          <tr><td>shrinkage_dc（挑战者）</td><td style="font-weight:700">0.6119</td></tr>
         </table></div>
       </div>
       <div>
@@ -282,16 +282,16 @@
   <div class="note" style="margin-bottom:6px">按预测截点距开赛时长分桶评估。最佳时点: <b>t6h</b>。</div>
   <div style="overflow-x:auto"><table class="edge-table">
     <tr><th>时点</th><th>场次</th><th>Brier</th><th>命中率</th><th>总EV</th></tr>
-    <tr><td>开赛前24小时</td><td>2</td><td>0.2275</td><td>100.0%</td><td style="color:var(--dim);font-weight:700">+0.00u</td></tr><tr><td>开赛前6小时</td><td>549</td><td>0.5659</td><td>55.4%</td><td style="color:var(--red);font-weight:700">-113.13u</td></tr><tr><td>开赛前90分钟</td><td>773</td><td>0.5727</td><td>54.3%</td><td style="color:var(--red);font-weight:700">-302.47u</td></tr><tr><td>收盘市场</td><td>255</td><td>0.5680</td><td>57.2%</td><td style="color:var(--red);font-weight:700">-50.00u</td></tr>
+    <tr><td>开赛前24小时</td><td>2</td><td>0.2275</td><td>100.0%</td><td style="color:var(--dim);font-weight:700">+0.00u</td></tr><tr><td>开赛前6小时</td><td>572</td><td>0.5649</td><td>55.6%</td><td style="color:var(--red);font-weight:700">-113.13u</td></tr><tr><td>开赛前90分钟</td><td>805</td><td>0.5718</td><td>54.4%</td><td style="color:var(--red);font-weight:700">-302.47u</td></tr><tr><td>收盘市场</td><td>264</td><td>0.5681</td><td>56.8%</td><td style="color:var(--red);font-weight:700">-50.00u</td></tr>
   </table></div>
   <div class="section-title">Dixon-Coles 分层收缩挑战者（vs 生产模型）</div>
-  <div class="note" style="margin-bottom:6px">滚动拟合（只用评估日之前历史，防泄漏）对比 Brier，n=1842 场。Verdict: <b style="color:var(--amber)">hold</b>。</div>
+  <div class="note" style="margin-bottom:6px">滚动拟合（只用评估日之前历史，防泄漏）对比 Brier，n=1906 场。Verdict: <b style="color:var(--amber)">hold</b>。</div>
   <div style="overflow-x:auto"><table class="edge-table">
     <tr><th>模型</th><th>Brier</th></tr>
-    <tr><td>shrinkage_dc（挑战者）</td><td style="font-weight:700">0.6143</td></tr>
-    <tr><td>生产 final（现役）</td><td style="font-weight:700">0.5794</td></tr>
-    <tr><td>模型原始（未融合）</td><td style="font-weight:700">0.6209</td></tr>
-    <tr><td>市场基准（去水）</td><td style="font-weight:700">0.5787</td></tr>
+    <tr><td>shrinkage_dc（挑战者）</td><td style="font-weight:700">0.6119</td></tr>
+    <tr><td>生产 final（现役）</td><td style="font-weight:700">0.5784</td></tr>
+    <tr><td>模型原始（未融合）</td><td style="font-weight:700">0.6196</td></tr>
+    <tr><td>市场基准（去水）</td><td style="font-weight:700">0.5794</td></tr>
   </table></div></div>
   </details>
 
@@ -315,7 +315,7 @@
   <div class="footer">
     竞彩足球概率分析系统 · 数据源：体彩官方/新浪/500万/DJYY · 仅供研究，理性购彩 ·
     <a href="https://github.com/wlrwx/football-engine">源代码</a>
-    <div style="margin-top:4px;font-size:0.68rem;color:var(--dim);font-variant-numeric:tabular-nums;">构建版本 v2026.12.21-0601 (49118a4) (北京时间)</div>
+    <div style="margin-top:4px;font-size:0.68rem;color:var(--dim);font-variant-numeric:tabular-nums;">构建版本 v2026.12.21-0730 (d7fbe23) (北京时间)</div>
   </div>
 </div>
 <script defer src="assets/track.cd4dd17540.js"></script>
