@@ -13,6 +13,7 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 import sys
 import time
 from pathlib import Path
@@ -238,8 +239,11 @@ class _Seq:
         return self._next("POST", url)
 
 
-def _runs_resp(created_at="2026-12-02T15:35:52Z"):
-    return _Resp(200, {"workflow_runs": [{"created_at": created_at}]})
+def _runs_resp(created_at="2026-12-02T15:35:52Z", status=None):
+    run = {"created_at": created_at}
+    if status is not None:
+        run["status"] = status
+    return _Resp(200, {"workflow_runs": [run]})
 
 
 @pytest.fixture
@@ -342,3 +346,41 @@ def test_dispatch_rejection_leaves_a_trace(api_env, monkeypatch):
     monkeypatch.setattr(duty, "requests", _Seq([_Resp(403)]))
     assert duty._dispatch_workflow(duty.DAILY_WORKFLOW_ID) is False
     assert any("被拒" in x and "403" in x for x in logs), logs
+
+
+# ---------- 那次 run 到底跑完了没有（2026-12-18 issue #48） ----------
+#
+# 摘要只能看仓库里有没有当天的产物，而 daily-forecast 实测要跑 2~5 分钟
+# （近 100 轮 created_at→updated_at：中位数 2.35 分钟、最长 5.2 分钟，
+# .github/workflows/daily-forecast.yml 写 timeout-minutes: 15）。
+# 只把 created_at 传过去，摘要就只能把「刚触发」猜成「回仓被拦」——#48 就是这么开出来的。
+# 同一个 API 响应里本来就有 status， duty 这边把它留下、只抬给摘要一个事实。
+
+def test_run_status_is_recorded_from_the_api_response(api_env, monkeypatch):
+    logs, _ = api_env
+    monkeypatch.setattr(duty, "requests", _Seq([_runs_resp(status="in_progress")]))
+    assert duty._last_run_info(duty.DAILY_WORKFLOW_ID) is not None
+    assert duty._last_run_cache_status(duty.DAILY_WORKFLOW_ID) == "in_progress", \
+        "本轮读到的状态必须能被摘要取到"
+
+
+def test_run_status_absent_from_response_is_reported_as_unknown(api_env, monkeypatch):
+    """形状变了（没 status 字段）就当不知道，绝不能编一个 completed 把真红线说没。"""
+    logs, _ = api_env
+    monkeypatch.setattr(duty, "requests", _Seq([_runs_resp()]))
+    assert duty._last_run_info(duty.DAILY_WORKFLOW_ID) is not None
+    assert duty._last_run_cache_status(duty.DAILY_WORKFLOW_ID) == ""
+
+
+def test_run_status_from_a_previous_round_is_not_reused(api_env, monkeypatch, tmp_path):
+    """in_progress 只在「本轮刚读到」时才算事实；一轮前的值可能早就跑完了。
+
+    拿陈旧的 in_progress 去软化判据，等于让 11-04 那种真拦推永远喊不出来。
+    """
+    logs, _ = api_env
+    duty._last_run_cache_put(duty.DAILY_WORKFLOW_ID, time.time() - 60, "2026-12-18", "in_progress")
+    f = duty._last_run_cache_file()
+    data = json.loads(f.read_text(encoding="utf-8"))
+    data[str(duty.DAILY_WORKFLOW_ID)]["written_ts"] = time.time() - 3600   # 一小时前一轮写的
+    f.write_text(json.dumps(data), encoding="utf-8")
+    assert duty._last_run_cache_status(duty.DAILY_WORKFLOW_ID) == ""

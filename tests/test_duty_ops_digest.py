@@ -7,6 +7,7 @@ import importlib.util
 import json
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -140,3 +141,46 @@ def test_api_shape_change_does_not_kill_the_round(wired, monkeypatch):
     duty._maybe_ops_digest()                      # 不抛
     assert len(calls) == 1 and "--forecast-last-date" not in calls[0], calls
     assert any("触发日期取不到" in x for x in logs), logs
+
+
+# ---------- 把「那一轮跑完了没有」一起抬给摘要（2026-12-18 issue #48） ----------
+#
+# 摘要看得到 created_at（触发时刻），但 daily-forecast 实测要跑 2~5 分钟、runner 上限 15 分钟；
+# 只给时刻，它就分不清「刚触发」与「跑完却没回仓」，于是 00:05 那轮把 00:03:11 刚触发的一轮
+# 判成「回仓被拦」，自动派了 issue #48（同一轮 00:06:49 才把 predictions.json 推上 main）。
+# 状态在 duty 本来就读的那个响应里，多传一个字段即可，判定仍留在摘要侧。
+
+def test_run_status_is_forwarded_when_this_round_read_it(wired, monkeypatch):
+    logs, setup = wired
+    calls = setup(rc=0, ctx={"red_flags": []})
+    monkeypatch.setattr(duty, "_daily_last_run_info", lambda: (0.04, "2026-12-18"))
+    duty._last_run_cache_put(duty.DAILY_WORKFLOW_ID, time.time() - 150,
+                             "2026-12-18", "in_progress")
+    duty._maybe_ops_digest()
+    assert "--forecast-run-status" in calls[0], calls[0]
+    assert calls[0][calls[0].index("--forecast-run-status") + 1] == "in_progress", calls[0]
+
+
+def test_run_status_is_not_fabricated_when_api_was_unreadable(wired, monkeypatch):
+    """读不到状态就别传：摘要那边要按「未知」保守判，不能拿一个假 completed 把红线抹掉。"""
+    logs, setup = wired
+    calls = setup(rc=0, ctx={"red_flags": []})
+    monkeypatch.setattr(duty, "_daily_last_run_info", lambda: (0.04, "2026-12-18"))
+    duty._maybe_ops_digest()
+    assert "--forecast-run-status" not in calls[0], calls[0]
+
+
+def test_run_status_of_a_previous_round_is_not_forwarded(wired, monkeypatch):
+    """缓存里那条 in_progress 可能是一轮前写的，那一轮现在也许早就跑完了。"""
+    logs, setup = wired
+    calls = setup(rc=0, ctx={"red_flags": []})
+    monkeypatch.setattr(duty, "_daily_last_run_info", lambda: (1.0, "2026-12-18"))
+    duty._last_run_cache_put(duty.DAILY_WORKFLOW_ID, time.time() - 3600,
+                             "2026-12-18", "in_progress")
+    cache = duty._last_run_cache_file()
+    data = json.loads(cache.read_text(encoding="utf-8"))
+    data[str(duty.DAILY_WORKFLOW_ID)]["written_ts"] = time.time() - 3600   # 上一轮写的，不是本轮读到的
+    cache.write_text(json.dumps(data), encoding="utf-8")
+    duty._maybe_ops_digest()
+    assert "--forecast-run-status" not in calls[0], calls[0]
+    assert "--forecast-last-date" in calls[0], "日期照旧要传，只是状态按未知处理"

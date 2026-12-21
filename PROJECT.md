@@ -440,6 +440,33 @@
 - [x] `evolution/` 产物（已 gitignore）
 
 ## 已修（现象 → 根因 → 修法）
+- 2026-12-18 **「那一轮还在跑」被报成回仓被拦（issue #48 的根因）**：
+      现象——北京 12-18 00:05:29 摘要出红线 `prediction_coverage_gap`，00:06:09 派单机在 fork 建了
+      issue #48，让 agent 去查「回仓 push 是否被拦」；而 00:06:49（工单建好 40 秒后）
+      `67aa8b941 daily: forecast 2026-12-18` 就把 predictions.json(120KB) + import_manifest.json
+      推上了 main，那一轮 conclusion=success、updated_at=16:07:00Z——**摘要跑起来时它还没跑完**，
+      全天没有任何拦推。
+      根因——`coverage_state` 把「今天这一轮**触发**过」当成「今天这一轮**已回仓**」：duty 只把
+      Actions run 的 `created_at`（触发时刻 + 距今小时）传给摘要，摘要没条件区分「刚触发还没跑完」
+      与「跑完却没落库」。实测尺寸：近 100 轮 daily-forecast 的 created_at→updated_at 中位数 2.35
+      分钟、最长 5.2 分钟，workflow 写死 `timeout-minutes: 15`；duty :05/:35 的轮距必然会在某个
+      新北京日撞上这个窗口（#38 是「看不见」、#12~#24 是「还没触发」，这条是同族第三种形状）。
+      修法（只动判定层，不碰提交链/门槛/账本）——① `scripts/njstats_duty.py`：`_fetch_last_run`
+      把同一个响应里本来就有的 `status` 记进 `actions_last_run.json`（连 `written_ts` 一起，
+      只认「本轮 900s 内刚读到」的，一轮前的 in_progress 不许复用），`_maybe_ops_digest` 多带一个
+      `--forecast-run-status`（取不到就干脆不传，摘要保持保守判）。② `scripts/ops_digest.py`：
+      `daily_products` 把状态折成 `forecast_running`（True/False/None），`coverage_state` 新增
+      `landing`（还在跑，或刚跑完但还没到本轮 pull：`FORECAST_LANDING_GRACE_H = 0.5h` = duty 轮距，
+      覆盖 runner 上限 15 分钟）与 `stuck`（触发 2.5h 后仍写着 queued/in_progress = 卡住，另出
+      `prediction_run_stuck`）；两类都**不占红线位/不派 agent**，只在正文留一行「不是回仓被拦」。
+      ③ `scripts/agent_dispatch.py`：`prediction_run_stuck` 进 `HUMAN_ONLY`。
+      真拦推的检出没被削弱：那一轮 `completed` 且超 0.5h 窗口、产物仍不在 → 照旧 `hole` → 照旧派单
+      （`test_completed_run_with_nothing_landed_is_still_the_real_hole` 钉住），状态未知时宁吵不漏。
+      测试：`tests/test_ops_digest.py`（用真产物目录整条 `collect()` 回放 #48 那一轮 + 窗口边界 + CLI
+      透传）、`tests/test_duty_ops_digest.py`（传与不传的三种形状）、`tests/test_ci_watchdog.py`
+      （状态入库、旧缓存不复用）。改前 18 项红、改后全绿（1504 passed / 13 skipped）。
+      **代价**：真拦推的发现最多晚一轮（≈30 分钟）；卡住的 run 从「查提交链的 agent 工单」降级成
+      一条人看的红线——它本来也不归 agent 管。
 - 2026-11-23 **自助重登改默认有头（真机对比实锤）**：无头模式下点「登录」连登录 POST 都发不出去（疑似 bot 检测吞点击），两次 rc=1 皆源于此；有头同流程 3 个 POST 正常发出。self_login 默认 `headless=False`（触发频率 12h/6h 级，闪窗可接受；无 GUI 会话启动抛错→退 1 叫人工，安全兜底），`SELF_LOGIN_HEADLESS=1` 留调试通道。**冷却纪律同步立下**：当晚曾在 5 分钟内连打三四次重登，站点转回「密码错误/空白」——风控限流形状；今后只按 duty 节奏单发、失败退避，诊断性提交也算数（01:15 那次清残留首刷是真实自动登录成功，JWT 至今在效期）。
 - 2026-11-23 **图形码自动过码上线（用户裁决解禁自有账号）**：`njstats_self_login.py` 接入离线 ddddocr——`img[alt=验证码]` base64 截图→识别→填 `图形验证码` 框→重提交，错一次点图刷新再试。**护栏**：上限 2 次（计数在求解前 +1，失败也消耗；第 3 次疑似暴破会封号/封共用出口 IP）、图片与凭据不出本机不接打码 API、`SELF_LOGIN_NO_OCR=1` 可关、CI 无库自动降级叫人、滑块/点选类仍绝不尝试。**真机现状**：站点回「密码错误!」且未弹码——njstats_account 里的密码被拒（账号大概率邮箱码注册从未设密码），OCR 链路待命；已停止继续尝试防锁定。此前 #121 清残留守卫戳破了「自助登录已成功」的假象（读到的是手动登录旧 JWT）。
 - 2026-11-23 **运维自检 `scripts/ops_selfcheck.py`（只读）**：① 厂商端点固定探测清单（网关 msgId=1、私有真值 msgId=11、/api/user/current、/api/user/login）——这半月「谁活着」全靠碰运气发现（mint 502 时好时坏、私有端点 11-18 静默失效），现在一条命令给出四态；② **备份可恢复校验**：把最新 `fe-state-*.tar.gz` 解到临时目录验 3 项形状（JWT 以 eyJ 开头/健康文件可解析/摘要可解析），不打印任何凭据内容——#109 起的 5 天备份首次被真正「用过」。测试 5 项（好档/缺档/缺件/半截写入/必须校验最新档）。
