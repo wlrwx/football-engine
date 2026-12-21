@@ -121,6 +121,8 @@ def test_matrix_does_not_consume_settlement_fields(report, matrix):
     assert f["verdict"] == "insensitive"
     assert f["mutated_columns"] == []
     assert f["counts_for_humans"]["sentinel_assignments"] > 0  # 确实改到了字段
+    shape = f"{len(matrix)}×{len(matrix[0]['features'])}"
+    assert shape in f["note"], "审计说明仍写着旧矩阵形状"
 
 
 def test_matrix_does_not_consume_target_market_prices(report):
@@ -251,16 +253,44 @@ def test_side_gate_verdict_matches_the_actual_parser(report, records):
                for p in audit.load_predictions(d) if p.get("as_of")]
     parsed = sum(1 for v in samples if side._parse_ts(v) is not None)
     fmt = f["asof_format"]
+    expected = audit.classify_side_gate(
+        fmt["samples"], fmt["parsed_by_production_gate"],
+        f["counts_for_humans"]["would_block_with_strict_gate"])
+    assert (f["verdict"], f["severity"], f["status"]) == expected
     if fmt["samples"] and fmt["parsed_by_production_gate"] == 0:
         # 脚本只抽尾部 40 天，判"死"就必须与全量一致（否则是抽样错觉）
         assert f["verdict"] == "gate_dead"
         assert parsed == 0, "全量里有能解析的 as_of，脚本却据尾部样本判死"
     elif parsed:
-        assert f["verdict"] == "gate_live"
+        assert f["verdict"] in {"gate_live", "gate_partial"}
     # 无论闸门死活，实际偷看到未来快照的训练行必须为 0
     assert f["future_snapshot_rows_detected"] == []
     assert f["counts_for_humans"]["would_block_with_strict_gate"] == 0, (
         "出现非 0 = 训练行真拿到了晚于当时预测时刻的侧挂快照，是真·未来信息泄漏")
+
+
+def test_side_gate_classifier_catches_partial_and_future_bypass():
+    """正对照：部分解析失败与真实未来快照都不能被报成 clean。"""
+    assert audit.classify_side_gate(10, 10, 0) == ("gate_live", "info", "clean")
+    assert audit.classify_side_gate(10, 0, 0) == ("gate_dead", "medium", "violation")
+    assert audit.classify_side_gate(10, 4, 0) == ("gate_partial", "low", "violation")
+    assert audit.classify_side_gate(10, 10, 1) == (
+        "future_snapshot_consumed", "high", "violation")
+    assert audit.classify_side_gate(0, 0, 0) == ("no_samples", "info", "clean")
+
+
+def test_side_gate_note_matches_the_observed_verdict(report):
+    f = _finding(report, "side_snapshot_asof_gate")
+    note = f["note"]
+    if f["verdict"] == "gate_live":
+        fmt = f["asof_format"]
+        assert f"{fmt['parsed_by_production_gate']}/{fmt['samples']}" in note
+    elif f["verdict"] == "gate_partial":
+        assert "绕过时点比较" in note
+    elif f["verdict"] == "gate_dead":
+        assert "闸门整体空转" in note
+    elif f["verdict"] == "future_snapshot_consumed":
+        assert "未来信息泄漏" in note
 
 
 def test_features_as_of_blocks_later_snapshot_when_format_is_supported():
@@ -375,6 +405,17 @@ def test_same_object_devig_calibers_differ_but_not_in_the_metric(report):
         assert "below" in f["verdict"] or "switched" in f["verdict"]
 
 
+def test_devig_marker_coverage_is_reported_without_rewriting_history(report):
+    """新行有 `market_fair_method`，历史无标记行仍须单独计数。"""
+    f = _finding(report, "devig_method_family_divergence")
+    marker = f["market_fair_method_marker"]
+    assert marker["rows"] == f["persisted_market_fair_is_shin"]["rows"]
+    assert marker["marked_rows"] + marker["unmarked_rows"] == marker["rows"]
+    assert sum(marker["marker_counts"].values()) == marker["rows"]
+    assert marker["marked_rows"] == marker["rows"] - marker["marker_counts"].get("unmarked", 0)
+    assert "market_fair_method" in f["note"]
+
+
 def test_paired_brier_helper_is_not_vacuous():
     """配对统计的正对照：喂一份明显更差的口径，必须报出显著差。"""
     pairs = []
@@ -471,6 +512,10 @@ def test_league_name_disagreements_are_recomputable(report):
     for alias in f["alias_keys_that_break_prior_lookup"]:
         assert league_stats(alias)[0] == DEFAULT_AVG_GOALS
         assert league_stats(_canon_league(alias))[0] != DEFAULT_AVG_GOALS
+    if f["alias_keys_that_break_prior_lookup"]:
+        assert all(alias in f["note"] for alias in f["alias_keys_that_break_prior_lookup"])
+    else:
+        assert "未发现" in f["note"]
 
 
 def test_default_prior_share_is_reported_for_humans(report, matrix):

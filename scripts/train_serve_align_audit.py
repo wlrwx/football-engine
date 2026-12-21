@@ -343,6 +343,7 @@ def audit_settlement_insensitivity(rows: list[dict], records) -> dict:
         rows, records, SETTLEMENT_KEYS,
         lambda v: "__SENTINEL__" if not isinstance(v, (int, float)) else -99999)
     cols = sorted({f.split(":", 1)[1] for f in flips})
+    matrix_columns = len(rows[0]["features"]) if rows else 0
     return {
         "id": "matrix_post_match_insensitivity",
         "title": "训练矩阵对结算回写字段的敏感性",
@@ -356,7 +357,7 @@ def audit_settlement_insensitivity(rows: list[dict], records) -> dict:
         "note": "赛后信息进特征的唯一通路是『结算把字段写回 predictions.json，"
                 "训练再从同一份文件读同一批键』。这里把 "
                 + str(len(SETTLEMENT_KEYS)) + " 个结算字段整列改成非法值后重建矩阵，"
-                "比对 1500×27 个单元。正对照见测试：同一套机制改 `handicap` "
+                f"比对 {len(rows)}×{matrix_columns} 个单元。正对照见测试：同一套机制改 `handicap` "
                 "必须报出变化，否则本判定是空判。",
     }
 
@@ -407,6 +408,20 @@ def open_price_provenance() -> dict[tuple[str, str], tuple[str, str]]:
     return out
 
 
+def classify_side_gate(sample_count: int, parsed_count: int,
+                       future_rows: int = 0) -> tuple[str, str, str]:
+    """返回侧挂时点闸门的 (verdict, severity, status)。"""
+    if future_rows > 0:
+        return "future_snapshot_consumed", "high", "violation"
+    if sample_count <= 0:
+        return "no_samples", "info", "clean"
+    if parsed_count <= 0:
+        return "gate_dead", "medium", "violation"
+    if parsed_count < sample_count:
+        return "gate_partial", "low", "violation"
+    return "gate_live", "info", "clean"
+
+
 def audit_side_gate() -> dict:
     from engine.sources import njstats_side as side
 
@@ -417,7 +432,6 @@ def audit_side_gate() -> dict:
             if v:
                 asof_samples.append(str(v))
     gate_parse_ok = sum(1 for v in asof_samples if side._parse_ts(v) is not None)
-    dead = bool(asof_samples) and gate_parse_ok == 0
 
     # 若把闸门换成宽松解析，本来该拦掉多少训练行的侧挂特征？
     idx = side_index()
@@ -447,12 +461,32 @@ def audit_side_gate() -> dict:
             would_block += 1
             realized.append({"date": rec.get("date"), "match_id": r["match_id"],
                              "as_of": rec.get("as_of"), "snapshot_at": sig.snapshot_at})
+    verdict, severity, status = classify_side_gate(
+        len(asof_samples), gate_parse_ok, would_block)
+    if not asof_samples:
+        gate_note = "没有可用 as_of 样本，无法验证生产解析器是否放行。"
+    elif verdict == "future_snapshot_consumed":
+        gate_note = (
+            f"{would_block} 行训练样本消费了不早于预测时刻的侧挂快照，"
+            "已构成未来信息泄漏。")
+    elif verdict == "gate_dead":
+        gate_note = (
+            f"{len(asof_samples)} 个真实 as_of 样本被生产 `_parse_ts` 解析成功 0 个；"
+            "`features_as_of()` 在解析失败时直接放行，闸门整体空转。")
+    elif verdict == "gate_partial":
+        gate_note = (
+            f"{len(asof_samples)} 个真实 as_of 样本只有 {gate_parse_ok} 个被生产 "
+            f"`_parse_ts` 解析；其余 {len(asof_samples) - gate_parse_ok} 个会绕过时点比较。")
+    else:
+        gate_note = (
+            f"{gate_parse_ok}/{len(asof_samples)} 个真实 as_of 样本均被生产 "
+            "`_parse_ts` 解析，未发现解析失败绕过。")
     return {
         "id": "side_snapshot_asof_gate",
         "title": "侧挂快照的未来信息闸门（NJStats → side_*）",
-        "verdict": "gate_dead" if dead else "gate_live",
-        "severity": "medium" if dead else "info",
-        "status": "violation" if dead else "clean",
+        "verdict": verdict,
+        "severity": severity,
+        "status": status,
         "asof_format": {"samples": len(asof_samples), "parsed_by_production_gate": gate_parse_ok,
                         "example": asof_samples[0] if asof_samples else None},
         "future_snapshot_rows_detected": realized[:5],
@@ -461,16 +495,11 @@ def audit_side_gate() -> dict:
                               "foreign_fixture_open_price_rows": foreign,
                               "index_slots": len(idx),
                               "slots_with_open_fair": sum(1 for s in idx.values() if s.open_fair)},
-        "note": "`SideSignal.features_as_of()`（engine/sources/njstats_side.py:81-88）"
-                "靠 `_parse_ts()`（:104-111）比较『快照时间 < 预测时刻』，但 `_parse_ts` "
-                "只认 `%Y-%m-%d %H:%M[:%S]`，而落盘的 as_of 是 "
-                "`beijing_now().isoformat(timespec='seconds')` → "
-                "`2026-11-15T10:39:12+08:00`，解析恒为 None → 闸门整体空转"
-                "（as_of 解析不出来时直接 return to_features()）。"
-                "本轮实测量：现有侧挂特征没有一条真的晚于 as_of，所以**尚无实际偷看**；"
-                "风险是保护不存在，侧挂数据一积累就变成真未来信息。"
-                "另注：服务侧走 `to_features()`（engine/main.py:560）本来就没有这道闸，"
-                "只有训练侧调 `features_as_of()`（engine/learning/lgbm_shadow.py:104）。",
+        "note": gate_note
+                + f" 严格时点重放覆盖 {len(rows)} 行，其中 {n_side} 行带侧挂特征，"
+                  f"{would_block} 行快照不早于预测时刻。"
+                  "服务侧走 `to_features()`（engine/main.py:740）本来就没有这道闸，"
+                  "只有训练侧调 `features_as_of()`（engine/learning/lgbm_shadow.py:104）。",
     }
 
 
@@ -938,6 +967,8 @@ def audit_devig_method_families(records) -> dict:
     pairs: list[tuple[list[float], list[float], int]] = []
     persisted_agree = 0
     persisted_total = 0
+    marker_counts: dict[str, int] = {}
+    marker_examples: list[dict] = []
     by_date: dict[str, dict[str, int]] = {}
     for rec in records:
         p = pm.get(rec.get("date", ""), {}).get(rec.get("match_id", "")) or {}
@@ -950,6 +981,12 @@ def audit_devig_method_families(records) -> dict:
         mf = rec.get("market_fair") or p.get("market_fair")
         if mf:
             persisted_total += 1
+            marker = str(p.get("market_fair_method") or "unmarked")
+            marker_counts[marker] = marker_counts.get(marker, 0) + 1
+            if marker != "unmarked" and len(marker_examples) < 5:
+                marker_examples.append({"date": rec.get("date"),
+                                        "match_id": rec.get("match_id"),
+                                        "market_fair_method": marker})
             bucket = "other"
             if max(abs(float(a) - b) for a, b in zip(mf, shin)) <= 1e-4:
                 persisted_agree += 1
@@ -966,6 +1003,7 @@ def audit_devig_method_families(records) -> dict:
     cs = caliber_switch_days(by_date)
     switched, prop_days, shin_days = cs["switched"], cs["prop_days"], cs["shin_days"]
     mixed_days = cs["mixed_caliber_days"]
+    marked_rows = persisted_total - marker_counts.get("unmarked", 0)
     return {
         "id": "devig_method_family_divergence",
         "title": "同一对象（竞彩 HAD）上的去水口径差 + 落盘锚口径漂移",
@@ -977,6 +1015,13 @@ def audit_devig_method_families(records) -> dict:
         "per_leg_abs_delta": {"mean": round(sum(per_leg) / len(per_leg), 6) if per_leg else None,
                               "max": round(max(per_leg), 6) if per_leg else None},
         "persisted_market_fair_is_shin": {"rows": persisted_total, "match_shin": persisted_agree},
+        "market_fair_method_marker": {
+            "rows": persisted_total,
+            "marked_rows": marked_rows,
+            "unmarked_rows": persisted_total - marked_rows,
+            "marker_counts": marker_counts,
+            "examples": marker_examples,
+        },
         "caliber_switch": {"daily_census": by_date,
                            "last_proportional_day": cs["last_proportional_day"],
                            "first_shin_day": cs["first_shin_day"],
@@ -985,7 +1030,7 @@ def audit_devig_method_families(records) -> dict:
         "counts_for_humans": {"odds_rows": len(per_leg) // 3, "paired_rows": stat.get("n", 0)},
         "note": "服务侧市场腿与落盘的 `market_fair` 走 "
                 "`select_devig_method()` → `devig_shin()`"
-                "（engine/prediction/calibration.py:116-118，engine/main.py:475），"
+                "（engine/prediction/calibration.py:116-118，engine/main.py:594），"
                 "而 DC 内混（比例，被 w=0 掩蔽）与 CLV/侧挂（站点收盘的比例去水）"
                 "用的是另一族口径。本函数**不指控「回放 vs 服务同对象漂移」——"
                 "那个结论已被 docs/proposals/dc-market-blend-and-devig-review.md "
@@ -997,8 +1042,11 @@ def audit_devig_method_families(records) -> dict:
                 "**更要紧的是落盘锚本身换了口径**：按日期归类 `market_fair` 后，"
                 + (f"{prop_days[-1]} 及以前是 proportional、{shin_days[0]} 起是 Shin，"
                    f"中间 {len(mixed_days)} 天两种混存" if switched else "未发现切换")
-                + "，而落盘记录里没有任何字段标明用的是哪一种"
-                "（`main.py:733-735` 只存 `[round(x,4) …]`）。同一列 `market_fair` "
+                + "。历史行没有口径标记，只能靠复算识别；当前生产已在 "
+                  "engine/main.py:1000 写入 `market_fair_method`，并在 :111 纳入富化回填。"
+                  f"本轮 {marked_rows}/{persisted_total} 行有标记，"
+                  f"{persisted_total - marked_rows} 行无标记（见 `market_fair_method_marker`）。"
+                  "同一列 `market_fair` "
                 "跨口径 → 账本的 `delta_vs_market`、EV、市场基线在 "
                 f"{cs['first_shin_day']} 前后不同质；"
                 "`docs/proposals/dc-market-blend-and-devig-review.md` 里「直接用生产冻结"
@@ -1007,7 +1055,7 @@ def audit_devig_method_families(records) -> dict:
                 "混了两份锚（实测该混合在 Brier 上检不出，既有结论不被推翻，"
                 "只是措辞要收窄）。"
                 "实测影响（`paired_brier`）低于检测下限，所以**不需要作废样本**；"
-                "但这条不是「由设计决定」——是缺一个来源标记。"
+                "但历史跨期对比必须按口径分层，不能把无标记行当成统一 Shin 基线。"
                 "推测：真正会踩到它的是跨期对比（拿 10-15 前的 proportional 基线"
                 "比之后的 Shin 基线），不是单期内部排序。"
                 "git 侧无法归因：本仓库历史在 `07247f8a9`（2026-11-04）被压成单提交。",
@@ -1054,6 +1102,17 @@ def audit_league_name_duplication() -> dict:
                                          "competition": p.get("competition"),
                                          "frozen": fv, "today": tv})
     n_miss = sum(v for k, v in comps.items() if league_stats(k)[0] == DEFAULT_AVG_GOALS)
+    if unchained:
+        league_note = (
+            "`_canon_league`（账本/R1/锚定用）与 `LEAGUE_NAME_MAP`（联赛先验/新鲜度用）"
+            "是两张独立的别名表；本轮发现断链：" + "、".join(unchained)
+            + "。这些别名在联赛先验里落回默认值，需要人工裁决是否统一映射。")
+    else:
+        league_note = (
+            "`_canon_league`（账本/R1/锚定用）与 `LEAGUE_NAME_MAP`（联赛先验/新鲜度用）"
+            "仍是两张独立表，但本轮未发现 `LEAGUE_ALIASES` 键在联赛先验里落回默认值的断链。"
+            f"两表有 {len(disagree)} 个名字映射不同；冻结先验今日不可复现 "
+            f"{irreproducible}/{frozen} 行，属于状态漂移，不等于别名断链。")
     return {
         "id": "league_name_caliber_duplication",
         "title": "联赛名归一：两份互不串联的别名表",
@@ -1069,14 +1128,7 @@ def audit_league_name_duplication() -> dict:
                               "rows_falling_back_to_default_prior": n_miss,
                               "frozen_rows": frozen,
                               "frozen_rows_irreproducible_today": irreproducible},
-        "note": "`_canon_league`（账本/R1/锚定用）与 `LEAGUE_NAME_MAP`（联赛先验/新鲜度用）"
-                "是两张独立的别名表。调用顺序上也不闭合：`pred.competition = "
-                "_canon_league(raw)`（engine/main.py:467）落盘的是归一后的名字，"
-                "而 `league_stats(fixture.competition)`（engine/main.py:529）拿的是**原始**"
-                "名字 → 只有两张表都覆盖了同一个别名时才命中。实测断点：`韩职` 在 "
-                "LEAGUE_ALIASES 里（→K1联赛），但不在 LEAGUE_NAME_MAP 里，"
-                "所以韩职场次拿不到联赛先验，落回 2.5/0.45 默认值；"
-                "账本里 K1联赛 的 8 行冻结先验正是 2.5，而今天按 K1联赛 查是 2.34。",
+        "note": league_note,
     }
 
 
