@@ -1,16 +1,26 @@
 # PROJECT.md — football-engine（竞彩足球概率引擎）
 
 > [!IMPORTANT] 交接卡（收工必更新；冷启动只读这块）
-> 状态: doing　更新: 2026-12-10（#44 样本完整性复检：修正“艾尔切/埃尔切”漏结算，E8 ROI +1.67%→+0.47%）
-> 本轮(12-10, agent/sample-integrity-recheck-7c2f9a1b):
->   ① 只读复跑 178 条 records / E8 86 / E10 64：重复 0、实际走盘 0、结算滞后 median 3.3h；
->      服务端真值历史分页截断已修复，最新快照覆盖已知本地 sid 167/167，但快照龄 206.8h，不能当实时真值。
->   ② 修正“艾尔切→埃尔切”join：莱万特 1:1 原被漏判，E8 judged 84→85、ROI +1.67%→+0.47%；
->      芬洛 vs 瓦尔韦克仍缺赛果（1/86），只报 result_missing，不猜比分。快照缺口改为只数完整自然日。
-> 下一步: 待 PR review/合入；人工核对芬洛赛果与旧市场码 2/4/5 语义；快照提交链继续跟 PR #154，勿重复改 duty。
-> 新坑: 历史“恒 60 条”真值截断不能永久亮红灯；当前快照全覆盖时应降为 note，但仍须单独看快照龄。
-> 状态: doing　更新: 2026-12-08（波胆 `evaluate_crs` 补齐完整 `11×11` 后验矩阵接线 + 更正 E14 登记口径与盈利边界）
-> 本轮(12-08, fix/crs-posterior-and-e14-audit):
+> 状态: doing　更新: 2026-12-14（补齐 E13 历史对照 + `draw_zone_hint` 开关 + E15/E16 前瞻预登记）
+> 本轮(12-14, feat/hit-layers-draw-zone-and-e15-e16):
+>   ① 合入外部补丁相对 PR #160 的剩余增量：
+>      - `config/strategy.json` 增加 `draw_zone_hint` 开关（`enabled=true`, `gap=0.05`, `experiment="E15"`），
+>        `engine/review/hit_layers.py` 新增 `draw_zone_enabled()` 并在 `build_site.py` 按开关门控展示「平局高发区 · 双选」提示，
+>        同时在 `track-record` 命中分层区挂载 E15 前瞻进度条（只读展示，不改预测/选注/EV）。
+>      - `docs/EXPERIMENTS.md` 补充 E13 历史 Pinnacle vs Bet365 收盘对照（`n=30,212`，脚本 `scripts/eval_e13_pinnacle_anchor.py` + `data/state/e13_pinnacle_replay.json`），
+>        并预登记 **E15**（平局高发区提示）与 **E16**（`news.json kind=injury` 伤停新闻影子检验），配前瞻统计模块 `engine/review/experiments_prospective.py` 与 `scripts/eval_prospective_experiments.py`。
+> 下一步: 继续观察 E8/E13/E14 与 2026-12-15 起启算的 E15/E16 前瞻样本积累。
+> 状态: doing　更新: 2026-12-14（云端防空转优化 + `launchd` 值守迁移至 Cindy `neohorse-1.5-flash-preview`）
+> 本轮(12-14, feat/anti-idle-cloud-and-cindy-duty):
+>   ① 云端防空转与额度/耗材减负：
+>      - `engine/build_site.py` 新增 `--skip-if-unchanged` 与 `_site_inputs_digest()`（剔除纯时间戳与 `review.json` 自校验噪声后校验摘要），
+>        配合 `scripts/revert_timestamp_only_diffs.py` 回退纯时间戳差异（`data/djyy_snapshot_status.json` 保留 20h 心跳防 `health-check` 误报），
+>        并在 `.github/workflows/daily-forecast.yml` 按 `web/` 实际变更门控 `Deploy to GitHub Pages` + 改用峰谷分频（`:15` 全天 + 17:45~00:45 BJT `:45`，32 次/天）。
+>      - `scripts/sportmonks_capture.py` 增加 4h 冷却跳过空 `one_time` 与 `pinnacle_bookmaker_not_found`、同日跳过 `odds_not_entitled`；
+>        `.github/workflows/ci-sync.yml` 改为 `47 */2 * * *` 并把 `actions/cache@v4` key 从 `fdc-${{ github.run_id }}` 改为北京时间日键，消除每次运行 26MB+ 重复上传。
+>   ② 本机值守迁移 Cindy：停用 `launchd com.football.duty`，迁入 Cindy 定时任务「竞彩预测挑战值守（每小时 :05/:35）」，
+>      模型 `neohorse-1.5-flash-preview`，通过 `scripts/schedule-checks/football-engine-duty.mjs` 确定性跑 `njstats_duty.py`，常态零 token 跳过、异常/新增红线再唤醒模型。
+> 下一步: 继续 E8/E13/E14 前瞻积累与夜间值守运行；观察减频后 `daily-forecast`/`ci-sync`/`Deploy to GitHub Pages` 耗时与提交噪音下降情况。
 >   ① 波胆 EV 接上完整 `11×11` 后验比分矩阵（`engine/strategy/multi_play_ev.py:226`、`engine/main.py:970`）：
 >      - `posterior_xg` 补入 `rho`；`evaluate_crs()` 优先通过 `build_dc_matrix(lh, la, rho)` 取完整 `11×11` 联合概率
 >        （严禁截断重归一化、不再套扭曲的 `calibrate_score_probs`），无 `posterior_xg` 时才回退旧 `top_scores`。
@@ -430,6 +440,33 @@
 - [x] `evolution/` 产物（已 gitignore）
 
 ## 已修（现象 → 根因 → 修法）
+- 2026-12-18 **「那一轮还在跑」被报成回仓被拦（issue #48 的根因）**：
+      现象——北京 12-18 00:05:29 摘要出红线 `prediction_coverage_gap`，00:06:09 派单机在 fork 建了
+      issue #48，让 agent 去查「回仓 push 是否被拦」；而 00:06:49（工单建好 40 秒后）
+      `67aa8b941 daily: forecast 2026-12-18` 就把 predictions.json(120KB) + import_manifest.json
+      推上了 main，那一轮 conclusion=success、updated_at=16:07:00Z——**摘要跑起来时它还没跑完**，
+      全天没有任何拦推。
+      根因——`coverage_state` 把「今天这一轮**触发**过」当成「今天这一轮**已回仓**」：duty 只把
+      Actions run 的 `created_at`（触发时刻 + 距今小时）传给摘要，摘要没条件区分「刚触发还没跑完」
+      与「跑完却没落库」。实测尺寸：近 100 轮 daily-forecast 的 created_at→updated_at 中位数 2.35
+      分钟、最长 5.2 分钟，workflow 写死 `timeout-minutes: 15`；duty :05/:35 的轮距必然会在某个
+      新北京日撞上这个窗口（#38 是「看不见」、#12~#24 是「还没触发」，这条是同族第三种形状）。
+      修法（只动判定层，不碰提交链/门槛/账本）——① `scripts/njstats_duty.py`：`_fetch_last_run`
+      把同一个响应里本来就有的 `status` 记进 `actions_last_run.json`（连 `written_ts` 一起，
+      只认「本轮 900s 内刚读到」的，一轮前的 in_progress 不许复用），`_maybe_ops_digest` 多带一个
+      `--forecast-run-status`（取不到就干脆不传，摘要保持保守判）。② `scripts/ops_digest.py`：
+      `daily_products` 把状态折成 `forecast_running`（True/False/None），`coverage_state` 新增
+      `landing`（还在跑，或刚跑完但还没到本轮 pull：`FORECAST_LANDING_GRACE_H = 0.5h` = duty 轮距，
+      覆盖 runner 上限 15 分钟）与 `stuck`（触发 2.5h 后仍写着 queued/in_progress = 卡住，另出
+      `prediction_run_stuck`）；两类都**不占红线位/不派 agent**，只在正文留一行「不是回仓被拦」。
+      ③ `scripts/agent_dispatch.py`：`prediction_run_stuck` 进 `HUMAN_ONLY`。
+      真拦推的检出没被削弱：那一轮 `completed` 且超 0.5h 窗口、产物仍不在 → 照旧 `hole` → 照旧派单
+      （`test_completed_run_with_nothing_landed_is_still_the_real_hole` 钉住），状态未知时宁吵不漏。
+      测试：`tests/test_ops_digest.py`（用真产物目录整条 `collect()` 回放 #48 那一轮 + 窗口边界 + CLI
+      透传）、`tests/test_duty_ops_digest.py`（传与不传的三种形状）、`tests/test_ci_watchdog.py`
+      （状态入库、旧缓存不复用）。改前 18 项红、改后全绿（1504 passed / 13 skipped）。
+      **代价**：真拦推的发现最多晚一轮（≈30 分钟）；卡住的 run 从「查提交链的 agent 工单」降级成
+      一条人看的红线——它本来也不归 agent 管。
 - 2026-11-23 **自助重登改默认有头（真机对比实锤）**：无头模式下点「登录」连登录 POST 都发不出去（疑似 bot 检测吞点击），两次 rc=1 皆源于此；有头同流程 3 个 POST 正常发出。self_login 默认 `headless=False`（触发频率 12h/6h 级，闪窗可接受；无 GUI 会话启动抛错→退 1 叫人工，安全兜底），`SELF_LOGIN_HEADLESS=1` 留调试通道。**冷却纪律同步立下**：当晚曾在 5 分钟内连打三四次重登，站点转回「密码错误/空白」——风控限流形状；今后只按 duty 节奏单发、失败退避，诊断性提交也算数（01:15 那次清残留首刷是真实自动登录成功，JWT 至今在效期）。
 - 2026-11-23 **图形码自动过码上线（用户裁决解禁自有账号）**：`njstats_self_login.py` 接入离线 ddddocr——`img[alt=验证码]` base64 截图→识别→填 `图形验证码` 框→重提交，错一次点图刷新再试。**护栏**：上限 2 次（计数在求解前 +1，失败也消耗；第 3 次疑似暴破会封号/封共用出口 IP）、图片与凭据不出本机不接打码 API、`SELF_LOGIN_NO_OCR=1` 可关、CI 无库自动降级叫人、滑块/点选类仍绝不尝试。**真机现状**：站点回「密码错误!」且未弹码——njstats_account 里的密码被拒（账号大概率邮箱码注册从未设密码），OCR 链路待命；已停止继续尝试防锁定。此前 #121 清残留守卫戳破了「自助登录已成功」的假象（读到的是手动登录旧 JWT）。
 - 2026-11-23 **运维自检 `scripts/ops_selfcheck.py`（只读）**：① 厂商端点固定探测清单（网关 msgId=1、私有真值 msgId=11、/api/user/current、/api/user/login）——这半月「谁活着」全靠碰运气发现（mint 502 时好时坏、私有端点 11-18 静默失效），现在一条命令给出四态；② **备份可恢复校验**：把最新 `fe-state-*.tar.gz` 解到临时目录验 3 项形状（JWT 以 eyJ 开头/健康文件可解析/摘要可解析），不打印任何凭据内容——#109 起的 5 天备份首次被真正「用过」。测试 5 项（好档/缺档/缺件/半截写入/必须校验最新档）。
