@@ -307,7 +307,7 @@ def day_range(since: date, until: date) -> list[str]:
     return [(since + timedelta(days=i)).isoformat() for i in range((until - since).days + 1)]
 
 
-def snapshot_gaps(since: date, until: date) -> dict:
+def snapshot_gaps(since: date, until: date, *, include_in_progress: bool = True) -> dict:
     """缺天要按**每个快照自己的启用日**起算，否则 11-08 才上线的 strategies 会把
     整段历史报成缺口（那就是噪音，会把真缺口淹掉）。"""
     out = {}
@@ -317,7 +317,8 @@ def snapshot_gaps(since: date, until: date) -> dict:
         start = since
         if have:
             start = max(since, date.fromisoformat(min(have)))
-        want = day_range(start, until)
+        end = until if include_in_progress else until - timedelta(days=1)
+        want = day_range(start, end)
         present = [x for x in want if x in have]
         missing = [x for x in want if x not in have]
         hours = []
@@ -351,9 +352,16 @@ def settlement_coverage(records: list[dict], judged: list[dict], today: date) ->
         rows = pool_rows(records, judged, exp)
         unjudged = [j for j in rows if j.get("hit") is None]
         no_score = [j for j in rows if j.get("hit") is not None and not j.get("score")]
+        unsettled_details = [{
+            "match": j.get("match"), "sid": j.get("sid"),
+            "submitted_at": j.get("submitted_at"), "match_id": j.get("match_id"),
+            "resolved": bool(j.get("resolved")), "score": bool(j.get("score")),
+            "reason": "result_missing" if j.get("resolved") else "fixture_join_missing",
+        } for j in unjudged]
         res[exp] = {"n_pool": len(pool), "n_judged": len(rows) - len(unjudged),
                     "n_unsettled_in_n": len(unjudged),
                     "unsettled_matches": [j["match"] for j in unjudged],
+                    "unsettled_details": unsettled_details,
                     "judged_without_exact_score": len(no_score),
                     "settled_no_score_matches": [j["match"] for j in no_score],
                     "reaches_target_60": len(pool) >= ep.TARGET_N,
@@ -641,12 +649,17 @@ def red_flags(report: dict) -> list[dict]:
         flags.append({"level": level, "text": text})
 
     st = report["server_truth"]
-    if st["truncated_suspected"]:
+    if st["truncated_suspected"] and st["invisible_to_live_check"]:
         visible = st["n_sid_local"] - st["invisible_to_live_check"]
         add("red", f"服务端真值疑似分页截断：{st['pinned_days_at_page_size']} 份快照的条数恒为 "
                    f"{TRUTH_PAGE_SIZE}，而本地 sid 注单已有 {st['n_sid_local']} 条；最新一份只看得见 "
                    f"{visible}/{st['n_sid_local']} 条，其余 {st['invisible_to_live_check']} 条对"
                    "「实时对账 + 跨机去重」是隐身的")
+    elif st["truncated_suspected"]:
+        add("note", f"服务端真值曾有 {st['pinned_days_at_page_size']} 份快照恒为 "
+                   f"{TRUTH_PAGE_SIZE} 条（历史分页截断）；最新快照已覆盖 "
+                   f"{st['n_sid_local']}/{st['n_sid_local']} 条本地 sid，快照内无隐身注单"
+                   "（实时性另看快照龄）")
     for kind, g in report["snapshot_gaps"].items():
         if g["missing_days"]:
             add("red", f"逐时快照缺天：{kind} 自 {g['first_file'] or '（无文件）'} 起缺 "
@@ -728,7 +741,7 @@ def render(report: dict) -> str:
     L = [f"=== E8/E10 样本完整性审计 @ {report['generated_at']} (baseline {report['baseline']}) ===",
          f"records={report['records']}  sid 注单={report['server_truth']['n_sid_local']}  "
          f"ev_site 池={report['pool_sizes']}"]
-    L.append("\n[1] 逐时快照")
+    L.append(f"\n[1] 逐时快照（完整自然日，截至 {report.get('snapshot_through', '—')}）")
     for kind, g in report["snapshot_gaps"].items():
         cov = f"{g['coverage_pct']:.1%}" if g["coverage_pct"] is not None else "—"
         keep = (f"，留当天 {g['kept_snapshot_hour_bjt_median']:.1f}h 那一轮"
@@ -758,6 +771,8 @@ def render(report: dict) -> str:
         L.append(f"       n={s['n_pool']} 已判={s['n_judged']} 未结算仍计入 n={s['n_unsettled_in_n']}"
                  f" 已结算无精确比分={s['judged_without_exact_score']}"
                  + (f" ← {'、'.join(s['unsettled_matches'])}" if s["n_unsettled_in_n"] else ""))
+        for detail in s.get("unsettled_details") or []:
+            L.append(f"       未结算归因: {detail['match']} = {detail['reason']}")
     if "lag" in report:
         lg = report["lag"]
         L.append(f"  开赛→比分入库（git 可见，上界）since {lg['since']}: n={lg['bets_measured']} "
@@ -794,7 +809,7 @@ def render(report: dict) -> str:
     cov = st["newest_snapshot_covers_pct"]
     L.append((f"  最新快照只覆盖本地 sid 的 {cov:.1%}" if cov is not None
               else "  最新快照覆盖本地 sid：—")
-             + f"（{st['invisible_to_live_check']} 条注单对实时对账不可见）")
+             + f"（快照内 {st['invisible_to_live_check']} 条不可见；实时性另看快照龄）")
     L.append("\n[6] 记账口径")
     for exp, m in report["payout_math"].items():
         drift = m.get("break_even_denominator_drift_pp")
@@ -826,12 +841,13 @@ def build_report(with_history: bool = False, since: str = "2026-11-03",
     report = {
         "generated_at": datetime.now(BJT).strftime("%Y-%m-%d %H:%M:%S"),
         "baseline": _baseline(),
+        "snapshot_through": (today - timedelta(days=1)).isoformat(),
         "records": len(records),
         "pool_sizes": {e: len(pool_rows(records, judged, e)) for e in ("E8", "E10")},
         "duplicates": duplicate_bets(records),
         "server_truth": server_truth_vs_records(records, snaps),
         "market_codes": market_code_conflicts(records, snaps),
-        "snapshot_gaps": snapshot_gaps(window_start, today),
+        "snapshot_gaps": snapshot_gaps(window_start, today, include_in_progress=False),
         "settlement": settlement_coverage(records, judged, today),
         "deadline_drift": pool_deadline_drift(records),
         "handicap": handicap_exposure(records, judged),

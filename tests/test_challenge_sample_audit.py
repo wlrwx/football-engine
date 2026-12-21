@@ -133,6 +133,21 @@ def test_truth_not_flagged_below_page_size():
     assert csa.server_truth_vs_records(local, snaps)["truncated_suspected"] is False
 
 
+def test_historical_truth_truncation_is_note_when_latest_covers_all():
+    local = [_rec(f"s{i:03d}", f"H{i:03d}", f"A{i:03d}",
+                  at=f"{D0} {10 + i // 6:02d}:{(i % 6) * 10:02d}:00") for i in range(70)]
+    recent = [_srv(f"s{i:03d}", f"H{i:03d}", f"A{i:03d}") for i in range(10, 70)]
+    snaps = [_snap(_iso(D0, -k), recent) for k in range(4, 1, -1)]
+    snaps.append(_snap(D0, [_srv(f"s{i:03d}", f"H{i:03d}", f"A{i:03d}") for i in range(70)]))
+    truth = csa.server_truth_vs_records(local, snaps)
+    assert truth["truncated_suspected"] is True and truth["invisible_to_live_check"] == 0
+    report = {"server_truth": truth, "snapshot_gaps": {}, "settlement": {},
+              "handicap": csa.handicap_exposure([], []), "payout_math": {}}
+    flags = csa.red_flags(report)
+    assert not any(f["level"] == "red" and "分页截断" in f["text"] for f in flags)
+    assert any(f["level"] == "note" and "历史分页截断" in f["text"] for f in flags)
+
+
 def test_server_only_split_by_name_and_odds_agreement():
     local = [_rec("s1", "Alpha", "Beta"), _rec("s2", "Gamma", "Delta"),
              {"match": "Old vs Legacy", "pick": "胜@2.98", "note": "无 sid 的老记录"}]
@@ -169,6 +184,16 @@ def test_snapshot_gap_counts_missing_days(tmp_path, monkeypatch):
     assert g["site_odds"]["missing_days"] == ["2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05"]
     assert g["site_odds"]["coverage_pct"] == 0.2
     assert g["site_odds"]["kept_snapshot_hour_bjt_median"] == 23 + 35 / 60
+
+
+def test_snapshot_gaps_can_exclude_in_progress_day(tmp_path, monkeypatch):
+    _use_tmp(tmp_path, monkeypatch)
+    d = tmp_path / "data/state/njstats/site_odds"
+    d.mkdir(parents=True)
+    (d / "2026-11-01.json").write_text('{"snapshot_at": "2026-11-01 23:35:00"}', encoding="utf-8")
+    gaps = csa.snapshot_gaps(date(2026, 11, 1), date(2026, 11, 5), include_in_progress=False)
+    assert gaps["site_odds"]["missing_days"] == ["2026-11-02", "2026-11-03", "2026-11-04"]
+    assert gaps["site_odds"]["coverage_pct"] == 0.25
 
 
 def test_gap_window_starts_at_each_kinds_own_first_file(tmp_path, monkeypatch):
@@ -223,6 +248,16 @@ def test_unsettled_bets_still_counted_in_pace_n(tmp_path, monkeypatch):
                            "payout_math": csa.payout_math(recs, judged)})
     hit = [f for f in flags if "可收尾" in f["text"]]
     assert hit and hit[0]["level"] == "note"      # 到期条件本就是「已提交满 60」，不是红灯
+
+
+def test_settlement_coverage_classifies_unsettled_causes(tmp_path, monkeypatch):
+    recs = [_rec("s1", "Alpha", "Beta"), _rec("s2", "Gamma", "Delta")]
+    judged = _judged_setup(tmp_path, monkeypatch, recs,
+                           [(D0, [_pred("m2", "Gamma", "Delta")])], [], [])
+    coverage = csa.settlement_coverage(recs, judged, date.fromisoformat(D0))
+    reasons = {d["match"]: d["reason"] for d in coverage["E8"]["unsettled_details"]}
+    assert reasons == {"Alpha vs Beta": "fixture_join_missing",
+                       "Gamma vs Delta": "result_missing"}
 
 
 def _rec_mid(rec):

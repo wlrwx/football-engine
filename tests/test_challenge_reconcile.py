@@ -84,6 +84,22 @@ def test_site_alias_resolves_and_ledger_wins(tmp_path, monkeypatch):
     assert s["judged"] == 1 and s["hits"] == 0
 
 
+def test_elche_alias_settles_known_draw_as_loss(tmp_path, monkeypatch):
+    _use_tmp(tmp_path, monkeypatch)
+    recs = [{"match": "莱万特 vs 艾尔切", "pick": "主胜@1.79", "gate": "ev_site",
+             "site_odds": 2.1, "submitted_at": "2026-11-23 18:35:12"}]
+    _w(cr.STATE / "challenge_state.json", {"records": recs})
+    _w(cr.DAILY / "2026-11-23" / "predictions.json", [
+        {"match_id": "2026-11-23_周一006", "home_team": "莱万特", "away_team": "埃尔切"},
+    ])
+    _w(cr.DAILY / "2026-11-23" / "results_sina.json", [
+        {"home_team": "莱万特", "away_team": "埃尔切", "home_score": 1, "away_score": 1},
+    ])
+    settled = cr.pool_stats(recs, "E8")
+    assert settled["n"] == 1 and settled["judged"] == 1 and settled["hits"] == 0
+    assert settled["roi"] == -1.0
+
+
 def test_snapshot_line_reports_age_and_gap(tmp_path, monkeypatch):
     _use_tmp(tmp_path, monkeypatch)
     _w(cr.STATE / "challenge_state.json", {"records": []})
@@ -136,3 +152,4 @@ def test_snapshot_gap_line_flags_missing_days(tmp_path, monkeypatch):
     line = cr.snapshot_gap_line(days=3)
     assert "site_odds 缺2" in line and "my_predictions 缺2" in line, line
     assert "community 缺2" in line, line
+    assert today.isoformat() not in line
