@@ -226,6 +226,25 @@ def test_replay_candidate_uses_policy_ev_site_gate(tmp_path):
     assert mga.replay_candidate({"home_team": "x"}, [1.5], gates) is None
 
 
+def test_replay_candidate_separates_price_filter_from_ev_gate():
+    """旧 qualified 字段保持 EV 公式口径；新候选/合格字段必须再过既有体彩价筛。"""
+    gates = {"gate_mode": "ev_site", "ev_floor": 0.02,
+             "min_sporttery_odds": 1.60, "gate_delta": 0.0}
+    low = pred("甲队", "乙队", "2026-11-02 05:00:00",
+               probs=(0.80, 0.10, 0.10), odds=(1.35, 4.4, 6.0))
+    hit = mga.replay_candidate(low, [1.5, 4.4, 6.0], gates)
+    assert hit["qualified"] is True
+    assert hit["qualified_before_price_filter"] is True
+    assert hit["candidate"] is False
+    assert hit["qualified_candidate"] is False
+    assert hit["low_price_qualified"] is True
+
+    normal = pred("甲队", "乙队", "2026-11-02 05:00:00",
+                  probs=(0.55, 0.25, 0.20), odds=(1.9, 3.4, 4.0))
+    hit2 = mga.replay_candidate(normal, [2.10, 3.5, 4.2], gates)
+    assert hit2["candidate"] is True and hit2["qualified_candidate"] is True
+
+
 def test_load_policy_gates_reads_frozen_values(tmp_path):
     (tmp_path / mga.POLICY_PATH).parent.mkdir(parents=True, exist_ok=True)
     (tmp_path / mga.POLICY_PATH).write_text(json.dumps(
@@ -270,6 +289,36 @@ def test_derived_ratios_and_totals(tmp_path):
     assert mga.missing_snapshot_days(["2026-11-01", "2026-11-04"]) == ["2026-11-02", "2026-11-03"]
     text = mga.render_text(rep)
     assert "【关键比率】" in text and "别名可挽回" in text
+
+
+def test_four_stage_funnel_counts_price_filter_and_qualified(tmp_path):
+    pool = [
+        item("甲队", "乙队", "2026-11-02 05:00:00", odds=(2.10, 3.5, 4.2), sid="f1"),
+        item("丙队", "丁队", "2026-11-02 06:00:00", odds=(1.80, 3.5, 4.2), sid="f2"),
+        item("戊队", "己队", "2026-11-02 07:00:00", odds=(1.50, 4.4, 6.0), sid="f3"),
+        item("庚队", "辛队", "2026-11-02 08:00:00", odds=(2.0, 3.5, 4.0), sid="f4"),
+    ]
+    preds = {DAY: [
+        pred("甲队", "乙队", "2026-11-02 05:00:00", probs=(0.55, 0.25, 0.20)),
+        pred("丙队", "丁队", "2026-11-02 06:00:00", probs=(0.55, 0.25, 0.20)),
+        pred("戊队", "己队", "2026-11-02 07:00:00", probs=(0.80, 0.10, 0.10),
+             odds=(1.35, 4.4, 6.0)),
+    ], "2026-11-02": []}
+    make_repo(tmp_path, pool, preds, policy={"gate_mode": "ev_site", "ev_floor": 0.02,
+                                            "min_sporttery_odds": 1.60})
+    day = mga.classify_day(tmp_path, DAY)
+    assert day["matched_replay"]["n"] == 3
+    assert day["matched_replay"]["candidate"] == 2
+    assert day["matched_replay"]["qualified_candidate"] == 1
+    assert day["matched_replay"]["low_price_qualified"] == 1
+    rep = mga.build_report(tmp_path, [DAY])
+    assert rep["funnel"]["pool"] == 4
+    assert rep["funnel"]["matched"] == 3
+    assert rep["funnel"]["candidate"] == 2
+    assert rep["funnel"]["qualified"] == 1
+    text = mga.render_text(rep)
+    assert "【四级漏斗 · 快照回放】" in text
+    assert "【逐日四级漏斗 · 快照回放】" in text
 
 
 def test_coverage_report_counts_sold_pred_matched(tmp_path):
@@ -333,3 +382,41 @@ def test_parse_duty_log_counts_rounds_without_echoing_secrets(tmp_path):
 def test_parse_duty_log_reports_missing_file_as_unavailable(tmp_path):
     out = mga.parse_duty_log(tmp_path / "nope.log")
     assert out["available"] is False and "读不到" in out["reason"]
+
+
+def test_parse_duty_logs_daily_funnel_excludes_paused_rounds(tmp_path):
+    log = tmp_path / "duty.log"
+    log.write_text("\n".join([
+        "11-30 04:05:10 1x2: challenge: 零合格（ev_site 门槛2.0%/池100/匹配5/候选2）——正常",
+        "11-30 04:05:11 odds-snapshot: 站点赔率 80/100 场",
+        "11-30 05:05:10 1x2: challenge: 提交 1 注 → 1/28 ev_site 门槛2.0%（匹配4/候选2）",
+        "11-30 05:05:11 odds-snapshot: 站点赔率 90/95 场",
+        "11-30 06:05:10 1x2: challenge: 零合格（ev_site 门槛2.0%/池0/匹配0/候选0）——正常",
+        "11-30 06:05:11 odds-snapshot: 全板 0 场，不写快照，沿用旧文件；原因=预测挑战功能已暂停",
+    ]), encoding="utf-8")
+    out = mga.parse_duty_log(log)
+    assert out["rounds_total"] == 3
+    assert out["active_rounds"] == 2 and out["paused_rounds"] == 1
+    assert out["pool_sum"] == 195
+    assert out["matched_sum"] == 9 and out["candidate_sum"] == 4
+    assert out["qualified_observed_sum"] == 1
+    row = out["per_day"][0]
+    assert row["active_rounds"] == 2 and row["paused_rounds"] == 1
+    assert row["submit_rounds"] == 1 and row["zero_rounds"] == 1
+    assert row["pool_max"] == 100
+
+
+def test_parse_duty_logs_merges_rotated_files_without_double_count(tmp_path):
+    first = tmp_path / "duty.log.old"
+    second = tmp_path / "duty.log"
+    first.write_text("\n".join([
+        "11-30 04:05:10 challenge: 零合格（ev_site 门槛2.0%/池100/匹配5/候选2）——正常",
+        "11-30 05:05:10 challenge: 零合格（ev_site 门槛2.0%/池90/匹配4/候选1）——正常",
+    ]), encoding="utf-8")
+    second.write_text("\n".join([
+        "11-30 05:05:10 challenge: 零合格（ev_site 门槛2.0%/池90/匹配4/候选1）——正常",
+        "11-30 06:05:10 challenge: 零合格（ev_site 门槛2.0%/池80/匹配3/候选1）——正常",
+    ]), encoding="utf-8")
+    out = mga.parse_duty_logs([first, second])
+    assert out["rounds_total"] == 3
+    assert out["pool_sum"] == 270
