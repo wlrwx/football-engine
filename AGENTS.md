@@ -62,3 +62,19 @@
 
 更新 `PROJECT.md` 顶部交接卡（状态/下一步/新坑），本轮有价值的结论写进对应节：
 现象→根因→修法→`文件:行`。**卡片、档案与代码同一批 commit 提交。** 不更新卡 = 本轮没收工。
+
+## 云端会话例外（Antigravity Remote Agents / 任何云端 agent）
+- 上方「工作副本 = /Users/dykily/football-engine」、仓库专属 3.12 venv
+  （./.venv/bin/python）与本地门禁命令均为本机值守路径，云端 checkout
+  一律不照抄；门禁由 PR 的 CI 执行，不在会话内跑。其余规则原样保留。
+- 「评估层禁触」与「融合链开关由 scripts/ablation_replay.py
+  配对回放裁决」在云端同样生效，不凭感觉加开关。
+- 开工只读 PROJECT.md 顶部交接卡与云端已落盘产物（STATUS.md、
+  data/state/system_health.json、selfcheck_report、review_ledger.jsonl
+  结论），不通读不重扫代码、不从头抓数据、不跑全量回测。
+- 允许改动：config/prediction.json 的 fusion.post_fusion 开关取值、
+  evolution/ 内新增候选记录。每次只提 1 个候选，写清预期影响与
+  证伪条件，开 PR 不自动合并。
+- 周度巡检读 upgrade_tracker / edge_calibration / ablation_replay /
+  system_health 的已落盘结论，不重跑；与 digit3-engine 只共享
+  进化纪律，不共享特征、不互引指标。
