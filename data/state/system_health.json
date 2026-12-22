@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-22T00:19:50",
+  "generated_at": "2026-12-23T00:15:16",
   "summary": {
-    "total": 10,
+    "total": 9,
     "critical": 0,
     "healed": 0
   },
@@ -33,24 +33,16 @@
     {
       "id": "data/results",
       "layer": "data",
-      "severity": "ok",
-      "detail": "昨日赛果文件在",
-      "healable": false,
+      "severity": "warn",
+      "detail": "昨日(2026-12-22)缺 results_sina.json（补抓失败）",
+      "healable": true,
       "healed": false
     },
     {
       "id": "data/yesterday",
       "layer": "data",
-      "severity": "ok",
-      "detail": "昨日(2026-12-21)已结算",
-      "healable": false,
-      "healed": false
-    },
-    {
-      "id": "source/djyy",
-      "layer": "source",
-      "severity": "ok",
-      "detail": "DJYY 存活率 2026-12-20:73%",
+      "severity": "info",
+      "detail": "昨日(2026-12-22)无预测或无赛果，跳过结算检查",
       "healable": false,
       "healed": false
     },
@@ -82,7 +74,7 @@
       "id": "env/repo",
       "layer": "env",
       "severity": "ok",
-      "detail": ".git 体积 19MB",
+      "detail": ".git 体积 20MB",
       "healable": false,
       "healed": false
     }
