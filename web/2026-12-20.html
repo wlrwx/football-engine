@@ -48,7 +48,7 @@
       <button type="button" id="brief-modal-open" class="icon-btn" title="查看并复制今日精选摘要卡">📋 摘要卡</button>
       <button type="button" id="theme-toggle" class="icon-btn" title="切换亮色/暗黑终端主题">☾ 暗黑</button>
       <a href="track-record.html" class="nav-link">全量战绩 ↗</a>
-      <span class="badge ok" title="⚠ 2026-12-22: market_fair 覆盖率 67% < 80%（2/3）; ⚠ 2026-12-22: market_fair 覆盖率不足（2/3）——市场源缺失">正常（2条提示）</span>
+      <span class="badge ok" title="⚠ 2026-12-23: predictions.json 不存在">正常（1条提示）</span>
     </div>
   </div>
 
@@ -3360,8 +3360,8 @@
     
   <div class="section-title">赛果复盘</div>
   <div class="results-summary">
-    <div class="ts-chip"><div class="ts-label">命中率</div><div class="ts-val" style="color:var(--green)">60% (9/15)</div></div>
-    <div class="ts-chip"><div class="ts-label">平均Brier</div><div class="ts-val" style="color:var(--amber)">0.526</div></div>
+    <div class="ts-chip"><div class="ts-label">命中率</div><div class="ts-val" style="color:var(--green)">62% (10/16)</div></div>
+    <div class="ts-chip"><div class="ts-label">平均Brier</div><div class="ts-val" style="color:var(--amber)">0.528</div></div>
     <div class="ts-chip"><div class="ts-label">总盈亏</div><div class="ts-val" style="color:var(--dim)">&yen;0</div></div>
   </div>
   <div class="results-summary" style="margin-top:6px;"><div class="ts-chip"><div class="ts-label">LogLoss(final)</div><div class="ts-val" style="color:var(--green)">0.898</div></div><div class="ts-chip"><div class="ts-label">进球框架</div><div class="ts-val" style="color:var(--green)">80% (12/15)</div></div><div class="ts-chip"><div class="ts-label">概率分段</div><div class="ts-val" style="font-size:0.68rem;">40-50%:33% · 50-60%:100% · 60%+:75% · <40%:50%</div></div><div class="ts-chip"><div class="ts-label">新鲜度分层</div><div class="ts-val" style="font-size:0.68rem;">ok:69% · watch:0%</div></div></div>
@@ -3519,6 +3519,16 @@
           <td style="font-family:monospace;font-size:0.68rem;">0.819</td>
           <td style="color:var(--dim);font-weight:600;">0</td>
         </tr>
+        <tr class="hit">
+          <td><span class="jc-no" style="font-size:.62rem;padding:1px 5px;margin-right:4px">周日014</span>沙尔克04 vs 门兴格拉德巴赫</td>
+          <td style="font-weight:800;text-align:center;">2-1<div style="font-size:0.62rem;font-weight:500;color:var(--dim);">3球</div></td>
+          <td>主胜</td>
+          <td style="font-size:0.75rem;color:var(--dim);">(-1) <span style="color:var(--amber);font-size:0.72rem;">让球平</span></td>
+          <td>主胜 (39%)</td>
+          <td style="text-align:center;"><span class="result-icon hit">✓</span></td>
+          <td style="font-family:monospace;font-size:0.68rem;">0.555</td>
+          <td style="color:var(--dim);font-weight:600;">0</td>
+        </tr>
     </table>
   </div>
 
@@ -3546,8 +3556,8 @@
       <div class="sys-card">
         <h4>熔断器</h4>
         <div class="sys-row"><span class="k">状态</span><span class="tier-indicator safe">T0 · Shadow &middot; x1.00</span></div>
-        <div class="sys-row"><span class="k">连续</span><span class="v" style="color:var(--green)">2连胜</span></div>
-        <div class="sys-row"><span class="k">胜率</span><span class="v">49.8% (1254胜 / 1262负)</span></div>
+        <div class="sys-row"><span class="k">连续</span><span class="v" style="color:var(--green)">3连胜</span></div>
+        <div class="sys-row"><span class="k">胜率</span><span class="v">49.9% (1255胜 / 1262负)</span></div>
         <div class="sys-row"><span class="k">日盈亏</span><span class="v" style="color:var(--dim)">&yen;0</span></div>
         <div class="sys-row"><span class="k">周盈亏</span><span class="v" style="color:var(--dim)">&yen;0</span></div>
       </div>
@@ -3582,7 +3592,7 @@
   <!-- FOOTER -->
   <div class="footer">
     <div class="chain">DC+MC &rarr; Shin去水 &rarr; 四源融合(模型5% / 市场75% / DJYY20%) &rarr; 后处理链(每步可开关)</div>
-    <p>数据源: 体彩 / 新浪 / 500万 / DJYY &middot; 零服务器 GitHub Actions &middot; <a href="https://github.com/wlrwx/football-engine">源代码</a> &middot; 构建版本 v2026.12.22-2337 (429fcec) (北京时间)</p>
+    <p>数据源: 体彩 / 新浪 / 500万 / DJYY &middot; 零服务器 GitHub Actions &middot; <a href="https://github.com/wlrwx/football-engine">源代码</a> &middot; 构建版本 v2026.12.23-0116 (a00d5fd) (北京时间)</p>
     <p class="disclaimer">仅供研究学习，不构成任何投注建议。模型输出为概率估计，不保证准确性。</p>
   </div>
 
