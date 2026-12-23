@@ -234,15 +234,30 @@ class SourceManager:
 
     def fetch_fixtures(self, target_date: date) -> tuple[list[Fixture], ImportManifest]:
         """按优先级尝试获取赛程，返回数据和导入清单"""
+        answered_sources: list[str] = []
         for source in self.sources:
             try:
                 fixtures = source.fetch_fixtures(target_date)
                 if fixtures:
                     manifest = self._create_manifest(target_date, source, fixtures)
                     return fixtures, manifest
+                answered_sources.append(source.name)
             except Exception as e:
                 print(f"[WARN] 数据源 {source.name} 获取失败: {e}")
                 continue
+
+        if answered_sources:
+            return (
+                [],
+                ImportManifest(
+                    import_date=target_date.isoformat(),
+                    source=",".join(answered_sources),
+                    fixture_count=0,
+                    sha256="",
+                    timestamp=datetime.now().isoformat(),
+                    fallback_used=False,
+                ),
+            )
 
         raise RuntimeError(f"所有数据源均无法获取 {target_date} 的赛程数据")
 

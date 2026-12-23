@@ -140,6 +140,38 @@ def _carry_enrich_fields(predictions: list[dict], prev_by_mid: dict) -> int:
     return carried
 
 
+def _record_empty_slate(
+    target_date: date,
+    reason: str,
+    source: str = "",
+    raw_fixture_count: int = 0,
+) -> None:
+    """记录经确认的无在售赛程日（休赛/节假日空盘），供 selfcheck 区分于故障。"""
+    day_dir = ROOT / "data" / "daily" / target_date.isoformat()
+    if (day_dir / "predictions.json").exists():
+        return
+    day_dir.mkdir(parents=True, exist_ok=True)
+    payload = {
+        "date": target_date.isoformat(),
+        "status": "empty_slate",
+        "reason": reason,
+        "source": source,
+        "raw_fixture_count": int(raw_fixture_count),
+        "checked_at": beijing_now().isoformat(timespec="seconds"),
+    }
+    (day_dir / "slate_status.json").write_text(
+        json.dumps(payload, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+
+
+def _clear_empty_slate(output_dir: Path) -> None:
+    """若当日稍后开售并产出 predictions.json，清理早前的空盘标记。"""
+    marker = output_dir / "slate_status.json"
+    if marker.exists():
+        marker.unlink()
+
+
 def run_daily_pipeline(target_date: date, predict_only: bool = False):
     """执行每日完整流水线"""
     print(f"{'='*60}")
@@ -166,6 +198,15 @@ def run_daily_pipeline(target_date: date, predict_only: bool = False):
             print(f"  ⚠ {target_date} 无在售比赛或数据源暂不可用: {e}")
             print("  ⏭ 优雅跳过本轮预测（结算回补机制会在数据恢复后自动补齐）")
             return
+    if not fixtures:
+        print(f"  ℹ {target_date} 体彩官方返回 0 场在售（休赛/节假日空盘），优雅跳过")
+        _record_empty_slate(
+            target_date,
+            reason="no_fixtures_on_sale",
+            source=manifest.source,
+            raw_fixture_count=0,
+        )
+        return
     # 2026-10-02 修复: 竞彩在售以体彩官方为准。官方 API 返回 0 场时(如国庆假期
     # 停售), DJYY 兜底源会喂入非竞彩比赛(数字ID、无竞彩编号)——预测它们毫无意义
     # 且自检会正确拦截。官方为空 = 当日无在售 = 优雅跳过本轮。
@@ -174,6 +215,12 @@ def run_daily_pipeline(target_date: date, predict_only: bool = False):
     if fixtures and not _jc:
         print(f"  ⚠ {target_date} 体彩官方返回 0 场在售(数据源 {manifest.source} 提供的 "
               f"{len(fixtures)} 场均无竞彩编号) → 判定当日竞彩无在售，优雅跳过")
+        _record_empty_slate(
+            target_date,
+            reason="no_sporttery_fixtures",
+            source=manifest.source,
+            raw_fixture_count=len(fixtures),
+        )
         return
     fixtures = _jc if _jc else fixtures
     print(f"  ✓ 获取 {len(fixtures)} 场比赛 (来源: {manifest.source})")
@@ -183,6 +230,7 @@ def run_daily_pipeline(target_date: date, predict_only: bool = False):
     # 不过滤会导致同一场比赛出现在多个日期的预测页 + 复盘互相污染（历史痛点）。
     _before = len(fixtures)
     fixtures = [f for f in fixtures if f.match_id.startswith(target_date.isoformat())]
+    _date_matched = len(fixtures)
     _dropped = _before - len(fixtures)
     if _dropped:
         print(f"  ⏭ 跨日场次过滤: 丢弃 {_dropped} 场非 {target_date} 比赛日的场次")
@@ -208,6 +256,13 @@ def run_daily_pipeline(target_date: date, predict_only: bool = False):
 
     if not fixtures:
         print("  ⚠ 今日无待预测场次（可能无在售比赛或全部已开赛）")
+        if _date_matched == 0:
+            _record_empty_slate(
+                target_date,
+                reason="no_fixtures_for_date",
+                source=manifest.source,
+                raw_fixture_count=_before,
+            )
         return [], None
 
     # 2.5 DJYY增强: 获取第三方模型概率 + Pinnacle赔率 + xG
@@ -1623,6 +1678,7 @@ def run_daily_pipeline(target_date: date, predict_only: bool = False):
     (output_dir / "predictions.json").write_text(
         json.dumps(predictions, indent=2, ensure_ascii=False), encoding="utf-8"
     )
+    _clear_empty_slate(output_dir)
     _ref_plan = {"singles": [], "parlays": [], "note": ""}
     try:
         from engine.strategy.reference_plan import build_reference_plan

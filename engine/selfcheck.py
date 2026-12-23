@@ -56,11 +56,30 @@ def _djyy_alive(pred: dict) -> bool:
     return bool(pred.get("djyy_model_prob") or pred.get("djyy_enriched"))
 
 
+def _load_empty_slate(day_str: str) -> dict | None:
+    """读取经确认的休赛/空盘标记；缺失、损坏或非 empty_slate 一律返回 None。"""
+    sf = DAILY / day_str / "slate_status.json"
+    if not sf.exists():
+        return None
+    try:
+        data = json.loads(sf.read_text(encoding="utf-8"))
+    except Exception:
+        return None
+    if isinstance(data, dict) and data.get("status") == "empty_slate":
+        return data
+    return None
+
+
 def check_day(day_str: str) -> list[str]:
     """检查单日 predictions.json，返回告警列表"""
     alerts: list[str] = []
     pf = DAILY / day_str / "predictions.json"
     if not pf.exists():
+        slate = _load_empty_slate(day_str)
+        if slate is not None:
+            reason = slate.get("reason") or "no_sporttery_fixtures"
+            print(f"  ℹ {day_str}: 当日无竞彩在售赛程（{reason}），正常休赛跳过")
+            return []
         return [f"⚠ {day_str}: predictions.json 不存在"]
     try:
         preds = json.loads(pf.read_text(encoding="utf-8"))
@@ -260,10 +279,17 @@ def main() -> int:
             + f" ——{len(_low_days)} 天低于 50%，融合优化器将失去第三通道样本"
             "（检查 DJYY 接口/Worker 或本地富化是否失效）")
 
+    empty_slate_days = [
+        d for d in days
+        if not (DAILY / d / "predictions.json").exists()
+        and _load_empty_slate(d) is not None
+    ]
+
     out = STATE / "selfcheck_report.json"
     out.write_text(json.dumps({
         "generated_at": beijing_today(),
         "checked_days": days,
+        "empty_slate_days": empty_slate_days,
         "n_alerts": len(all_alerts),
         "alerts": all_alerts,
     }, ensure_ascii=False, indent=2), encoding="utf-8")
