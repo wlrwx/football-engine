@@ -577,7 +577,7 @@ def _render_track_record(state_dir: Path, web_dir: Path, asset_paths: dict[str, 
     _lm_html = ""
     if _lm and _lm.get("leagues"):
         _lm_inner = _league_matrix_section(_lm, [], ref_date=_ref_date, embedded=True)
-        _lm_html = f'''
+        _lm_html = "" if not _lm_inner else f'''
   <details class="deep-fold">
     <summary>
       <span class="deep-fold-title">联赛矩阵（DJYY 参考数据 · {len(_lm.get("leagues", []))} 联赛）</span>
@@ -842,6 +842,9 @@ def _league_matrix_section(league_matrix, predictions, ref_date=None, embedded=F
         except Exception:
             age_days = None
 
+    # 超过 30 天的静态快照直接不展示（数据源恢复、快照更新后自动重新出现）；7~30 天仅提示过期。
+    if age_days is not None and age_days > 30:
+        return ""
     is_stale = age_days is not None and age_days > 7
     if is_stale:
         freshness_html = f'<div class="stale-warn">⚠ 快照停留在 {gen_time}（已过期 {age_days} 天，非实时）</div>'

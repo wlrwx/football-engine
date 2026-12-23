@@ -121,9 +121,10 @@ def _market_follow_summary(predictions):
     views = [_prediction_provenance(p) for p in (predictions or [])]
     paired = [v for v in views if v["market"] is not None and v["final"] is not None]
     agreements = sum(v["market"][0] == v["final"][0] for v in paired)
+    # 只在有市场数据的场次上求平均，与左侧"跟随市场 x/y 场"同分母
     weight_rows = [
-        p.get("fusion_effective_weights") for p in (predictions or [])
-        if isinstance(p.get("fusion_effective_weights"), dict)
+        p.get("fusion_effective_weights") for p, v in zip(predictions or [], views)
+        if v["market"] is not None and isinstance(p.get("fusion_effective_weights"), dict)
     ]
     parts = []
     if paired:

@@ -353,8 +353,8 @@ def check_state_files(report: DoctorReport) -> None:
     if fw.exists():
         try:
             w = json.loads(fw.read_text(encoding="utf-8"))
-            weights = w.get("weights", w) if isinstance(w, dict) else {}
-            vals = [v for v in weights.values() if isinstance(v, (int, float))]
+            weights = (w.get("champion") or w.get("weights") or w) if isinstance(w, dict) else {}
+            vals = [v for v in weights.values() if isinstance(v, (int, float)) and not isinstance(v, bool)]
             if vals and abs(sum(vals) - 1.0) > 0.05:
                 report.add(Finding("model/weights", "model", "warn",
                                    f"融合名义权重和 {sum(vals):.3f} ≠ 1（优化器输出畸变）"))
