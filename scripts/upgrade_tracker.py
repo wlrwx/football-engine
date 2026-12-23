@@ -201,8 +201,8 @@ def effective_weights(v2_recs):
         "djyy": round((d or 0) / tw, 4) if djyy_live else 0.0,
     }
     if not djyy_live:
-        out["note"] = (f"⚠ DJYY 名义权重 {d} 当前完全不生效（v2 链 {n2} 场中 "
-                       f"djyy_prob 命中 {hits2} 场，命中率 0%）。名义权重和为 "
+        out["note"] = (f"⚠ DJYY 名义权重 {d} 低于生效阈值 {DJYY_MIN_HIT_RATE:.0%}（v2 链 {n2} 场中 "
+                       f"djyy_prob 命中 {hits2} 场，命中率 {hit_rate:.1%}）。名义权重和为 "
                        f"{round((m or 0)+(k or 0)+(d or 0), 3)}，归一化后真实比例为 "
                        f"model {(m or 0)/tw:.2%} / market {(k or 0)/tw:.2%}")
     return out

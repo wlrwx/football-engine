@@ -30,8 +30,10 @@ def wilson_ci(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
 
 
 def _valid(ledger: Iterable[dict], chain: str | None = "v2") -> list[dict]:
+    from engine.integrity.quarantine import clean_records
+
     out = []
-    for r in ledger:
+    for r in clean_records(list(ledger)):          # 与进化仪表盘同口径：剔除已隔离的污染样本
         fp = r.get("final_prob")
         if not fp or len(fp) != 3 or r.get("actual_idx") not in (0, 1, 2):
             continue

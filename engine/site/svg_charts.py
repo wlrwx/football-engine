@@ -259,6 +259,9 @@ def render_score_heatmap_html(
 
 def render_track_cumulative_brier_svg(ledger: list[dict[str, Any]]) -> str:
     """Track Record 2.0：累计配对 ΔBrier (Final − Market) 走势图 + 滚动命中率内联 SVG。"""
+    from engine.integrity.quarantine import clean_records
+
+    ledger = clean_records(ledger)
     v2 = [
         r for r in ledger
         if r.get("chain") == "v2"
@@ -400,6 +403,24 @@ def render_reliability_curve_svg(reports: dict[str, Any]) -> str:
     )
 
 
+def _experiment_badge(result: str) -> tuple[str, str]:
+    """按结果栏**开头的加粗结论**判定状态。
+
+    此前在整段文字里搜关键词：出现"否则…"的累积中实验被标成"否 / 未通过"，
+    出现"通过"二字的终判失败实验被标成"已通过"。
+    """
+    head = result.split("**")[1] if result.startswith("**") and result.count("**") >= 2 else result[:30]
+    if head.startswith("否") or any(k in head for k in ("失败", "未通过", "无实质收益", "翻不了正")):
+        return "exp-fail", "否 / 未通过"
+    if "阻塞" in head:
+        return "exp-blocked", "阻塞"
+    if any(k in head for k in ("进行中", "观察中", "观测中", "累积中", "采集中", "前瞻验证")):
+        return "exp-active", "进行中"
+    if any(k in head for k in ("通过", "采纳")):
+        return "exp-pass", "已通过"
+    return "exp-active", "待确认"
+
+
 def render_experiments_board_html(root_dir: Path) -> str:
     """解析 docs/EXPERIMENTS.md 登记表，在 Track Record 呈现预注册科研实验进度看板。"""
     exp_path = root_dir / "docs" / "EXPERIMENTS.md"
@@ -429,14 +450,7 @@ def render_experiments_board_html(root_dir: Path) -> str:
             if not eid or eid == "—":
                 continue
             res_clean = result.replace("**", "")
-            if any(k in res_clean for k in ("通过", "采纳")):
-                badge_cls, badge_txt = "exp-pass", "已通过"
-            elif any(k in res_clean for k in ("进行中", "观察中", "观测中")):
-                badge_cls, badge_txt = "exp-active", "进行中"
-            elif "阻塞" in res_clean:
-                badge_cls, badge_txt = "exp-blocked", "阻塞"
-            else:
-                badge_cls, badge_txt = "exp-fail", "否 / 未通过"
+            badge_cls, badge_txt = _experiment_badge(result)
 
             cards += (
                 f'<div class="exp-card">'

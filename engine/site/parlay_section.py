@@ -190,7 +190,7 @@ def _parlay_section(ticket, predictions, st_index=None):
       <tr><td style="padding:2px 8px">整体</td><td style="padding:2px 8px;text-align:center">{overall*100:.0f}%</td></tr>
     </table>
     <div style="margin-top:4px">串关 = 各腿命中率连乘 × 赔率连乘，天然吃双重抽水。{_cal_top_note}
-    绝大多数串票期望为负，标 🎯 娱乐串的小注参与即可，⭐ 正EV串才值得重注。</div>
+    绝大多数串票期望为负，标 🎯 娱乐串的小注参与即可；价值选腿尚未通过样本外验证（E17），当前不授予 ⭐。</div>
   </details>"""
 
     if not parlay:

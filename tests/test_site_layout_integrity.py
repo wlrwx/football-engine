@@ -333,7 +333,7 @@ def test_track_record_dom_css_and_v2_sections(tmp_path):
     assert "高置信反向样本库" in html
     assert "预测时点分桶" in html
     assert "联赛分层" in html
-    assert "已过期" in html
+    assert "快照停留在" not in html          # 过期超 30 天的联赛矩阵快照不再展示（2026-12-23）
     assert "每日更新" not in html
 
 
@@ -369,7 +369,9 @@ def test_league_matrix_stale_warning():
             }
         ],
     }
-    html = bs._league_matrix_section(lm, [_sample_pred()], ref_date="2026-11-27")
+    html = bs._league_matrix_section(lm, [_sample_pred()], ref_date="2026-08-23")
     assert "2026-08-13" in html
-    assert "已过期 106 天" in html
+    assert "已过期 10 天" in html
+    # 超过 30 天直接撤下
+    assert bs._league_matrix_section(lm, [_sample_pred()], ref_date="2026-11-27") == ""
     assert "每日更新" not in html

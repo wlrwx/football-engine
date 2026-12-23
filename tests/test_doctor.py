@@ -167,6 +167,18 @@ def test_state_files_flags_unnormalized_weights(tmp_path, monkeypatch):
     assert any(f.id == "model/weights" and f.severity == "warn" for f in r.findings)
 
 
+def test_state_files_reads_champion_and_ignores_ledger_n(tmp_path, monkeypatch):
+    (tmp_path / "state").mkdir()
+    (tmp_path / "state" / "fusion_weights.json").write_text(
+        json.dumps({"champion": {"model": 0.05, "market": 0.75, "djyy": 0.2}, "last_eval_ledger_n": 1911}),
+        encoding="utf-8")
+    monkeypatch.setattr(doctor, "STATE", tmp_path / "state")
+
+    r = DoctorReport()
+    doctor.check_state_files(r)
+    assert any(f.id == "model/weights" and f.severity == "ok" for f in r.findings)
+
+
 # ------------------------------------------------------ 全量跑（net 关闭，无副作用路径）
 
 def test_run_smoke_no_net(tmp_path, monkeypatch):

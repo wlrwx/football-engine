@@ -190,6 +190,7 @@ def test_effective_weights_when_djyy_dead(tmp_path, monkeypatch):
     assert out["effective"]["model"] == pytest.approx(0.0625, abs=1e-4)
     assert out["effective"]["market"] == pytest.approx(0.9375, abs=1e-4)
     assert out["note"], "未接线必须给出说明"
+    assert "0.7%" in out["note"] and "命中率 0%" not in out["note"]
 
 
 def test_effective_weights_when_djyy_healthy(tmp_path, monkeypatch):
