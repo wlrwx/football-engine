@@ -1,6 +1,11 @@
 # PROJECT.md — football-engine（竞彩足球概率引擎）
 
 > [!IMPORTANT] 交接卡（收工必更新；冷启动只读这块）
+> 状态: doing　更新: 2026-12-23（`./fe-agent seed` 白屏形状兜底 —— 播种别再漏掉已发出的新 JWT）
+> 本轮(12-23, fix/seed-login-white-screen-token):
+>   ① 现场：用户在播种窗口里登录**成功**（profile 的 localStorage 里留下了 iat=11:18、账号 id 与在用那枚同一账号的新 JWT），但前端跳转撞厂商 `/api/user/*` 502 停在错误页，脚本轮询 5 分钟自己超时关窗 —— `njstats_jwt` 里仍是 12-03 那枚过期 488h 的旧 token，值守于是每轮继续报 `truth_snapshot_empty`/`truth_snapshot_stale` 并反复叫人播种。
+>   ② 根因（现象→根因→修法）：白屏兜底只嗅 `/api/user/` 的 JSON，而真登录响应走 `/njserver/openApi/` 的 protobuf（`ResLogin.token`），包里有 token 没人看 → 新增 `_jwt_from_rpc_body()` 按字节扫三段式且 payload 必须解得出 `exp`；`_read_token` 读的是**当前页**的 localStorage，登录后当前页已离开站点 origin 恒读空 → 新增 `_storage_tokens()`/`_fresh_token()` 改从 `ctx.storage_state()` 读站点 origin，并先记下 profile 里原有的未过期旧 token（本次就躺着一枚 iat=12-20 的），只认之后新出现的值；`_is_site_origin()` 按 hostname 认 `njstats.cn` 及子域（子串匹配会把 `njstats.news` 当自己人）。见 `scripts/njstats_seed_login.py`；`tests/test_njstats_seed_login.py` 新增 7 条行为测试。
+> 下一步: 播种一次实测新兜底；真值红线 `truth_snapshot_*` 眼下是厂商侧「预测挑战功能已暂停」（全板 msgId=1 返回 0 场），与登录态无关，等厂商恢复，别动账本与口径。
 > 状态: doing　更新: 2026-12-14（补齐 E13 历史对照 + `draw_zone_hint` 开关 + E15/E16 前瞻预登记）
 > 本轮(12-14, feat/hit-layers-draw-zone-and-e15-e16):
 >   ① 合入外部补丁相对 PR #160 的剩余增量：
