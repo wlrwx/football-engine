@@ -123,3 +123,86 @@ def test_jwt_from_body_rejects_non_jwt_shapes():
     assert seed._jwt_from_body(json.dumps({"code": 401, "msg": "bad"})) is None
     assert seed._jwt_from_body(json.dumps({"token": "short.not.jwt"})) is None
     assert seed._jwt_from_body(json.dumps({"data": {"token": "eyJx.y"} })) is None
+
+
+# ---- 2026-12-23 实测：用户确实登录成功（profile 里留下 iat=11:18、账号 id 与在用量
+# 一致的新 JWT），但前端跳转撞上厂商 /api/user/* 502 停在错误页：响应嗅探只认
+# /api/user/ 的 JSON（真响应走 /njserver/openApi/ 的 protobuf），轮询又读的是
+# 错误页的 origin（恒为空）。于是「能登录、白屏、脚本没保存」。
+# 下面钉的是补上的两条兜底 + 不许把 profile 里的旧 token 当本次登录成功。
+def make_jwt(days: int = 10, uid: int = 1) -> str:
+    """payload 真能解出 exp 的 JWT：新兜底按 payload 认凭据，"e"*30 那种假形状不算。"""
+    import base64 as _b64
+    import time as _t
+
+    def seg(obj: dict) -> str:
+        return _b64.urlsafe_b64encode(json.dumps(obj).encode()).decode().rstrip("=")
+
+    now = int(_t.time())
+    return f"{seg({'alg': 'HS256', 'typ': 'JWT'})}.{seg({'id': uid, 'iat': now, 'exp': now + days * 86400})}.{'s' * 32}"
+
+
+class FakeStateCtx:
+    """只实现 storage_state()，形状照 playwright 的返回。"""
+
+    def __init__(self, origins, raises=False):
+        self._origins = origins
+        self.raises = raises
+
+    def storage_state(self):
+        if self.raises:
+            raise RuntimeError("persistent context 不给读 storage_state")
+        return {"cookies": [], "origins": self._origins}
+
+    def cookies(self, urls):
+        return []
+
+
+def _origin(url, pairs):
+    return {"origin": url, "localStorage": [{"name": k, "value": v} for k, v in pairs]}
+
+
+def test_looks_like_jwt_requires_decodable_exp():
+    assert seed._looks_like_jwt(make_jwt())
+    assert not seed._looks_like_jwt("eyJhbGciOiJIUzI1NiJ9." + "e" * 30 + "." + "s" * 30)
+    assert not seed._looks_like_jwt("")
+    assert not seed._looks_like_jwt(None)
+
+
+def test_jwt_from_rpc_body_finds_token_inside_protobuf():
+    tok = make_jwt()
+    body = b"\x0a\x0f\x12\rResLogin\x00\xff" + tok.encode() + b"\x00\x12\x04USER"
+    assert seed._jwt_from_rpc_body(body) == tok
+
+
+def test_jwt_from_rpc_body_rejects_garbage_and_truncation():
+    assert seed._jwt_from_rpc_body(b"") is None
+    assert seed._jwt_from_rpc_body(b"\x00\x01not a token") is None
+    # 前缀像 JWT 但 payload 解不出 exp：protobuf 里什么字节都有，不能当凭据
+    assert seed._jwt_from_rpc_body(b"eyJhbGciOiJIUzI1NiJ9." + b"e" * 30 + b"." + b"s" * 30) is None
+
+
+def test_jwt_from_rpc_body_prefers_the_valid_one():
+    junk = "eyJhbGciOiJIUzI1NiJ9." + "e" * 30 + "." + "s" * 30
+    tok = make_jwt()
+    assert seed._jwt_from_rpc_body(junk.encode() + b"\x00" + tok.encode()) == tok
+
+
+def test_storage_tokens_reads_site_origin_by_value_shape():
+    tok, other = make_jwt(), make_jwt(uid=2)
+    ctx = FakeStateCtx([
+        _origin("https://www.njstats.cn", [("auth_token", "not-a-jwt"), ("token", tok)]),
+        _origin("https://njstats.news", [("token", other)]),
+    ])
+    assert seed._storage_tokens(ctx) == [tok], "只认 njstats 的 origin，且不钉死键名"
+
+
+def test_storage_tokens_returns_empty_when_state_unavailable():
+    assert seed._storage_tokens(FakeStateCtx([], raises=True)) == []
+
+
+def test_fresh_token_ignores_stale_tokens_left_in_profile():
+    old, new = make_jwt(), make_jwt(uid=7)
+    ctx = FakeStateCtx([_origin("https://www.njstats.cn", [("token", new), ("auth_token", old)])])
+    assert seed._fresh_token(ctx, {old}) == new
+    assert seed._fresh_token(ctx, {old, new}) is None, "全是旧值时不能谎报登录成功"
