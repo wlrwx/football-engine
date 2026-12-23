@@ -43,6 +43,9 @@ def _health_badge():
             return f'<span class="badge warn" title="{"; ".join(_severe[:2])}">数据告警 ×{len(_severe)}</span>'
         if _alerts:
             return f'<span class="badge ok" title="{"; ".join(_alerts[:2])}">正常（{len(_alerts)}条提示）</span>'
+        _empty = _sc.get("empty_slate_days") or []
+        if _empty and _sc.get("generated_at") in _empty:
+            return '<span class="badge ok" title="当日无竞彩在售赛程（休赛/节假日空盘）">正常（休赛）</span>'
         return '<span class="badge ok">正常</span>'
     except Exception:
         return '<span class="badge" style="background:var(--surface3);color:var(--dim)">未监控</span>'
