@@ -29,7 +29,7 @@ from engine.site.common import (  # noqa: F401
 from engine.site.match_view import (  # noqa: F401
     _best_match_ev, _brief_handicap, _collect_match_risks, _context_chip,
     _direction_view, _divergence_chip, _effective_weight_text, _format_direction_view,
-    _format_play_outcome, _fusion_trace_row, _handicap_pick, _handicap_probs,
+    _format_handicap_label, _format_handicap_tip, _format_play_outcome, _fusion_trace_row, _handicap_pick, _handicap_probs,
     _market_follow_summary, _market_reading, _model_row, _model_row_empty,
     _odds_movement_chip, _odds_series_chip, _pred_pick, _pred_score,
     _prediction_provenance, _prediction_provenance_html,

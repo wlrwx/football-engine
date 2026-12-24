@@ -6,7 +6,7 @@ from engine.site.home_hero import load_tier_ctx, tier_chip
 from engine.review.hit_layers import draw_zone_enabled, draw_zone_hint, load_draw_zone_ctx
 from engine.site import render_fusion_waterfall_html, render_odds_sparkline_svg, render_score_heatmap_html
 from engine.site.common import _is_value, _jc_no, _root
-from engine.site.match_view import _brief_handicap, _collect_match_risks, _context_chip, _divergence_chip, _format_direction_view, _fusion_trace_row, _handicap_pick, _model_row, _model_row_empty, _odds_movement_chip, _odds_series_chip, _pred_pick, _prediction_provenance, _prediction_provenance_html
+from engine.site.match_view import _brief_handicap, _collect_match_risks, _context_chip, _divergence_chip, _format_direction_view, _format_handicap_label, _format_handicap_tip, _fusion_trace_row, _handicap_pick, _model_row, _model_row_empty, _odds_movement_chip, _odds_series_chip, _pred_pick, _prediction_provenance, _prediction_provenance_html
 
 
 def _match_card(p, value_matches, idx, results_map=None):
@@ -158,9 +158,11 @@ def _match_card(p, value_matches, idx, results_map=None):
 
     match_title = f"{p.get('home_team', '')} vs {p.get('away_team', '')}"
 
-    def _render_odd_row(mkt, tag, tag_cls, mkt_label, items, row_single):
+    def _render_odd_row(mkt, tag, tag_cls, mkt_label, items, row_single, tag_tip="", hcap_val=None):
         cells_html = ""
         is_settled = settled_hs is not None
+        hcap_attr = f' data-hcap="{float(hcap_val):g}"' if hcap_val is not None else ""
+        tag_title_attr = f' title="{_esc(tag_tip, quote=True)}"' if tag_tip else ""
         for sel_code, sel_label, dir_cls, prob, odd, is_best, is_ev in items:
             cls_parts = ["odd-cell"]
             if is_best:
@@ -182,6 +184,7 @@ def _match_card(p, value_matches, idx, results_map=None):
                 f' data-match="{_esc(match_title, quote=True)}"'
                 f' data-mkt="{mkt}"'
                 f' data-mkt-label="{_esc(mkt_label, quote=True)}"'
+                f'{hcap_attr}'
                 f' data-sel="{sel_code}"'
                 f' data-sel-label="{_esc(sel_label, quote=True)}"'
                 f' data-odd="{odd_num}"'
@@ -194,7 +197,7 @@ def _match_card(p, value_matches, idx, results_map=None):
             )
         return (
             f'<div class="odd-row">'
-            f'<span class="mkt-tag {tag_cls}">{tag}</span>'
+            f'<span class="mkt-tag {tag_cls}"{tag_title_attr}>{tag}</span>'
             f'{cells_html}'
             f'</div>'
         )
@@ -207,7 +210,7 @@ def _match_card(p, value_matches, idx, results_map=None):
         ("d", "平局", "draw", _dp_raw, odds_d, pred_dir == "draw", bool(odds_d and odds_d > 1.0 and 0.01 < (_dp_raw * odds_d - 1) <= 0.30)),
         ("a", "客胜", "away", _ap_raw, odds_a, pred_dir == "away", bool(odds_a and odds_a > 1.0 and 0.01 < (_ap_raw * odds_a - 1) <= 0.30)),
     ]
-    odds_rows_html = _render_odd_row("had", "0", "", "胜平负", had_items, had_single)
+    odds_rows_html = _render_odd_row("had", "不让", "", "胜平负", had_items, had_single, tag_tip="胜平负（不让球）")
 
     hev = p.get("handicap_ev") or {}
     hcap = p.get("handicap", hev.get("handicap"))
@@ -221,8 +224,8 @@ def _match_card(p, value_matches, idx, results_map=None):
     hod = float(h_odds.get("draw") or p.get("handicap_draw_odds") or 0)
     hoa = float(h_odds.get("away") or p.get("handicap_away_odds") or 0)
     if hcap is not None and (any(o > 1.0 for o in (hoh, hod, hoa)) or any(pr > 0 for pr in (hhp, hdp, hap))):
-        h_sign = "+" if hcap > 0 else ""
-        h_tag = f"{h_sign}{hcap:g}"
+        h_cn = _format_handicap_label(hcap)
+        h_tip = _format_handicap_tip(hcap)
         h_best = "home" if (hhp >= hdp and hhp >= hap) else ("draw" if (hdp >= hhp and hdp >= hap) else "away")
         def _h_ev_flag(k, prob, odd):
             ev = h_edges.get(k)
@@ -234,7 +237,7 @@ def _match_card(p, value_matches, idx, results_map=None):
             ("hd", "让平", "draw", hdp, hod, h_best == "draw" and hdp > 0, _h_ev_flag("draw", hdp, hod)),
             ("ha", "让客", "away", hap, hoa, h_best == "away" and hap > 0, _h_ev_flag("away", hap, hoa)),
         ]
-        odds_rows_html += _render_odd_row("hhad", h_tag, "hhad", f"让{h_tag}", hhad_items, hhad_single)
+        odds_rows_html += _render_odd_row("hhad", h_cn, "hhad", h_cn, hhad_items, hhad_single, tag_tip=h_tip, hcap_val=hcap)
 
     return f"""
   <div class="match {'value-pick' if is_val else ''}">
@@ -566,7 +569,7 @@ def _tab_odds(p, uid):
         <div class="odds-box"><div class="ob-label">主胜</div><div class="ob-val">{_o(odds_h)}</div></div>
         <div class="odds-box"><div class="ob-label">平局</div><div class="ob-val">{_o(odds_d)}</div></div>
         <div class="odds-box"><div class="ob-label">客胜</div><div class="ob-val">{_o(odds_a)}</div></div>
-        <div class="odds-box"><div class="ob-label">让球</div><div class="ob-val">{handicap if handicap not in ("", None) else '暂无'}</div></div>
+        <div class="odds-box"><div class="ob-label">让球</div><div class="ob-val">{_format_handicap_label(handicap) if handicap not in ("", None) else '暂无'}</div></div>
       </div>
       {spark_html}
       <h5 style="margin: 14px 0 4px 0; color: var(--text-secondary); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.5px;">多源赔率对比 <span style="font-weight:500;color:var(--dim);text-transform:none">（无真实数据时显示 -，不回退体彩赔率）</span></h5>

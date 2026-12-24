@@ -5,7 +5,7 @@ import json
 from html import escape as _esc
 from engine.site.home_hero import load_tier_ctx, render_hero
 from engine.site.common import _extract_fixture, _is_value, _jc_no, _load_json, _root
-from engine.site.match_view import _best_match_ev, _market_follow_summary
+from engine.site.match_view import _best_match_ev, _format_handicap_label, _market_follow_summary
 
 
 def _sporttery_focus_bar(predictions, results_map=None):
@@ -483,8 +483,7 @@ def _results_section(results, predictions, review_ledger=None, target_date=""):
                     hcap_result = "让球平"
                 else:
                     hcap_result = "让球客胜"
-                _hcap_str = f"{_h:+.0f}" if _h == int(_h) else f"{_h:+.1f}"
-                hcap_label = f"({_hcap_str})"
+                hcap_label = _format_handicap_label(_h)
                 # 颜色：让球结果
                 if "主胜" in hcap_result:
                     hcap_color = "var(--green)"

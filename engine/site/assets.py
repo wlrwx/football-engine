@@ -284,11 +284,11 @@ a:hover { text-decoration:underline; }
 .m-team-stat.score { font-size:0.88rem; font-weight:800; color:var(--text); }
 
 .m-probs { display:flex; flex-direction:column; gap:5px; min-width:0; }
-.odd-row { display:grid; grid-template-columns:28px repeat(3, minmax(0, 1fr)); gap:4px; align-items:stretch; }
+.odd-row { display:grid; grid-template-columns:42px repeat(3, minmax(0, 1fr)); gap:4px; align-items:stretch; }
 .mkt-tag {
-  font-size:0.64rem; font-weight:700; color:var(--text-secondary); background:var(--surface2);
+  font-size:0.62rem; font-weight:700; color:var(--text-secondary); background:var(--surface2);
   border:1px solid var(--border); border-radius:5px;
-  display:flex; align-items:center; justify-content:center; padding:0 2px;
+  display:flex; align-items:center; justify-content:center; padding:0 2px; white-space:nowrap;
 }
 .mkt-tag.hhad { color:var(--purple); background:var(--purple-dim); border-color:rgba(109,40,217,.22); }
 .odd-cell {
@@ -1164,8 +1164,22 @@ WORKBENCH_JS = r"""
       return sel.sel === act;
     }
     if (sel.mkt === 'hhad') {
-      var m = String(sel.mktLabel || '').match(/([+-]?\d+(?:\.\d+)?)/);
-      var hcap = m ? parseFloat(m[1]) : 0;
+      var hcap = 0;
+      if (sel.hcap !== undefined && sel.hcap !== null && String(sel.hcap) !== '') {
+        var parsed = parseFloat(sel.hcap);
+        hcap = isNaN(parsed) ? 0 : parsed;
+      } else {
+        var lbl = String(sel.mktLabel || '');
+        var mc = lbl.match(/主(让|受)(\d+(?:\.\d+)?)/);
+        if (mc) {
+          hcap = (mc[1] === '让' ? -1 : 1) * parseFloat(mc[2]);
+        } else if (lbl.indexOf('平手') >= 0) {
+          hcap = 0;
+        } else {
+          var m = lbl.match(/([+-]?\d+(?:\.\d+)?)/);
+          hcap = m ? parseFloat(m[1]) : 0;
+        }
+      }
       var diff = (hs - as) + hcap;
       var hact = diff > 0 ? 'hh' : (diff === 0 ? 'hd' : 'ha');
       return sel.sel === hact;
@@ -1384,6 +1398,7 @@ WORKBENCH_JS = r"""
           jc: this.getAttribute('data-jc') || '',
           match: this.getAttribute('data-match') || '',
           mkt: mkt, mktLabel: this.getAttribute('data-mkt-label') || '',
+          hcap: this.getAttribute('data-hcap') || '',
           sel: sel, selLabel: this.getAttribute('data-sel-label') || '',
           odd: odd, prob: parseFloat(this.getAttribute('data-prob') || '0'),
           isTop: this.getAttribute('data-is-top') || '0',

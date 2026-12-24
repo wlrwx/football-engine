@@ -236,6 +236,34 @@ def _pred_pick(p):
     return base
 
 
+def _format_handicap_label(hcap) -> str:
+    """将竞彩让球数值转成一眼分清主客的中文标签（主让N / 主受N / 平手）。"""
+    try:
+        v = float(hcap)
+    except (TypeError, ValueError):
+        return str(hcap)
+    mag = f"{abs(v):g}"
+    if v < 0:
+        return f"主让{mag}"
+    if v > 0:
+        return f"主受{mag}"
+    return "平手"
+
+
+def _format_handicap_tip(hcap) -> str:
+    """让球方向一句话悬停说明（永远以主队为基准）。"""
+    try:
+        v = float(hcap)
+    except (TypeError, ValueError):
+        return "主队先让/受让后的胜平负"
+    mag = f"{abs(v):g}"
+    if v < 0:
+        return f"主队让{mag}球（主队开场先减{mag}球再算胜平负）"
+    if v > 0:
+        return f"主队受让{mag}球（客队让{mag}球，主队开场先加{mag}球再算胜平负）"
+    return "平手盘（不让球）"
+
+
 def _handicap_probs(p):
     """让球盘三方向概率（主/平/客）：与赔率格、展开抽屉同源。
 
@@ -264,7 +292,8 @@ def _handicap_pick(p):
     edge = p.get("handicap_kelly_edge")
     cls = "home" if hhp >= hdp and hhp >= hap else ("draw" if hdp >= hhp and hdp >= hap else "away")
     edge_html = f' <span class="pick-val {cls}" style="font-size:.85em">让球EV {edge:+.0%}</span>' if edge is not None else ""
-    sign = "+" if hcap > 0 else ""
+    h_cn = _format_handicap_label(hcap)
+    h_tip = _format_handicap_tip(hcap)
     # 2026-08-06 UI 修复：让球盘明显化——独立标签+背景色+tooltip，与"预测（模型观点）"区分
     # 2026-08-06 v2：三方向 EV 全量展示——argmax 只显示概率最高方向，
     # 但让球平/让球主常有正 EV 藏在窄区间+高赔率里，逐个方向标出正 EV
@@ -286,8 +315,8 @@ def _handicap_pick(p):
                             f'background:rgba(147,51,234,0.08)" '
                             f'title="模型概率×市场赔率-1。edge>30% 超出可信区间，系统不据此出注">'
                             f'{_ev_labels[_dir]} +EV {_e:+.0%}{_star}{_over}</span>')
-    return (f'<span class="pick-label hcap-label" title="让球玩法（市场盘口观点）：主队让{hcap:g}球后的胜平负概率，与上方模型预测不同源">'
-            f'让球盘 {sign}{hcap:g}</span> '
+    return (f'<span class="pick-label hcap-label" title="让球玩法（市场盘口观点）：{h_tip}，与上方模型预测不同源">'
+            f'让球盘 {h_cn}</span> '
             f'<span class="pick-val {cls}" style="border-color:{ {"home":"var(--green)","draw":"var(--purple)","away":"var(--red)"}[cls] }">'
             f'{label} {prob:.0%}</span>{edge_html}{ev_html}')
 
@@ -339,9 +368,10 @@ def _brief_handicap(p):
         return ""
     label = "主" if hhp >= hdp and hhp >= hap else ("平" if hdp >= hhp and hdp >= hap else "客")
     prob = max(hhp, hdp, hap)
-    sign = "+" if hcap > 0 else ""
-    return (f'<span class="hcap-label" title="让球盘最终概率（与右侧赔率格、展开抽屉同源）；让{sign}{hcap:g}：主队先让/受让后的胜平负">'
-            f'让{sign}{hcap:g} {label}{prob:.0%}</span>')
+    h_cn = _format_handicap_label(hcap)
+    h_tip = _format_handicap_tip(hcap)
+    return (f'<span class="hcap-label" title="让球盘最终概率（与右侧赔率格、展开抽屉同源）；{h_tip}">'
+            f'{h_cn} {label}{prob:.0%}</span>')
 
 
 def _format_play_outcome(play, sel):
@@ -391,12 +421,12 @@ def _best_match_ev(p):
     h_edges = hev.get("edges") or {}
     h_odds = hev.get("odds") or {}
     if hcap is not None and isinstance(h_edges, dict):
-        sign = "+" if hcap > 0 else ""
+        h_cn = _format_handicap_label(hcap)
         for k, lbl in (("home", "让胜"), ("draw", "让平"), ("away", "让客")):
             ev = h_edges.get(k)
             odd = h_odds.get(k) or 0
             if isinstance(ev, (int, float)) and 0.01 < ev <= 0.35:
-                candidates.append((float(ev), f"让{sign}{hcap:g}·{lbl}", f"@{odd:.2f}" if odd and odd > 1.0 else ""))
+                candidates.append((float(ev), f"{h_cn}·{lbl}", f"@{odd:.2f}" if odd and odd > 1.0 else ""))
 
     _pev = p.get("play_ev") or {}
     if isinstance(_pev, dict) and _pev:
