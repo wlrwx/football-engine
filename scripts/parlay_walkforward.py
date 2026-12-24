@@ -21,6 +21,25 @@ sys.path.insert(0, str(ROOT))
 from engine.strategy.parlay import ParlayBuilder, ParlayConfig, load_calibration  # noqa: E402
 
 SEL = ["home", "draw", "away"]
+E17_START = "2026-12-15"      # 与 docs/EXPERIMENTS.md E17 一致：只有此后的入选腿计入判定
+E17_MIN_N = 200
+
+
+def prospective_block(sel_legs, seed: int = 17) -> dict:
+    """E17 前瞻统计：仅 E17_START 起的入选腿；样本未到不下结论。"""
+    legs = [l for l in sel_legs if l[0] >= E17_START]
+    out = {"start": E17_START, "n": len(legs), "min_n": E17_MIN_N, "roi": _roi(legs), "roi_ci95": None,
+           "verdict": "ACCUMULATING"}
+    if len(legs) >= E17_MIN_N:
+        byday = collections.defaultdict(list)
+        for l in legs:
+            byday[l[0]].append(l)
+        days, rng = sorted(byday), random.Random(seed)
+        boots = sorted(_roi([x for d in (days[rng.randrange(len(days))] for _ in days) for x in byday[d]])
+                       for _ in range(3000))
+        out["roi_ci95"] = [boots[int(0.025 * 2999)], boots[int(0.975 * 2999)]]
+        out["verdict"] = "PASS" if out["roi_ci95"][0] > 0 else "FAIL"
+    return out
 
 
 def _roi(legs) -> float | None:
@@ -82,6 +101,7 @@ def main(start: str = "2026-08-13") -> dict:
                      "roi_ci95": [boots[int(0.025 * (len(boots) - 1))], boots[int(0.975 * (len(boots) - 1))]]},
         "baseline": {"n": len(base_legs), "roi": _roi(base_legs)},
         "delta_vs_baseline_ci95": d_ci,
+        "prospective_e17": prospective_block(sel_legs),
         "by_selection": {s: {"n": sum(1 for l in sel_legs if l[3] == s), "roi": _roi([l for l in sel_legs if l[3] == s])} for s in SEL},
         # 判定：入选腿 ROI 的 95% 区间下限 > 0 才算"有正期望候选"；否则无显著优势（点估计仍为负时更不能加注）
         "verdict": "EDGE_CANDIDATE" if boots[int(0.025 * (len(boots) - 1))] > 0 else "NO_SIGNIFICANT_EDGE",

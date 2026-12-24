@@ -41,3 +41,34 @@ def test_score_parlay_stays_disabled_in_config():
     cfg = json.loads((Path(__file__).resolve().parents[1] / "config" / "strategy.json").read_text(encoding="utf-8"))
     assert cfg["exact_score_parlay"]["enabled"] is False
     assert "draw_zone_hint" in cfg
+
+
+def test_e17_counts_only_prospective_legs():
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    from parlay_walkforward import prospective_block
+
+    old = [("2026-09-01", 2.0, 1, "home")] * 500
+    new = [("2026-12-20", 2.0, 0, "home")] * 3
+    out = prospective_block(old + new)
+    assert out["n"] == 3 and out["verdict"] == "ACCUMULATING" and out["roi_ci95"] is None
+
+
+def test_render_e16_inside_hit_layers_card():
+    from engine.review.experiments_prospective import render_e16_line
+    from engine.review.hit_layers import render_hit_layers_html
+
+    line = render_e16_line({
+        "start": "2026-12-15",
+        "tagged_n": 9,
+        "min_tagged_n": 150,
+        "decision_date": "2027-03-31",
+        "verdict": "ACCUMULATING",
+    })
+    assert "E16 伤停新闻影子检验" in line
+    assert render_hit_layers_html([], "2026-12-24", extra_html=line) == ""
+    rows = [_r("2026-12-20", [0.6, 0.2, 0.2], 0, "m1")]
+    html = render_hit_layers_html(rows, "2026-12-24", extra_html=line)
+    idx_e16 = html.find("E16 伤停新闻影子检验")
+    idx_close = html.rfind("</div>")
+    assert 0 <= idx_e16 < idx_close

@@ -43,7 +43,9 @@ def _p_one_sided_greater(x1: int, n1: int, x2: int, n2: int) -> tuple[float, flo
 
 
 def _v2(ledger: list[dict]) -> list[dict]:
-    return [r for r in ledger if r.get("chain") == "v2" and r.get("actual_idx") in (0, 1, 2)
+    from engine.integrity.quarantine import clean_records
+
+    return [r for r in clean_records(list(ledger)) if r.get("chain") == "v2" and r.get("actual_idx") in (0, 1, 2)
             and r.get("final_prob") and len(r["final_prob"]) == 3]
 
 
@@ -127,6 +129,13 @@ def load_ledger(path: Path) -> list[dict]:
     except Exception:
         pass
     return rows
+
+
+def render_e16_line(st: dict[str, Any]) -> str:
+    if not st:
+        return ""
+    return (f"<div class='note' style='margin-top:4px'>E16 伤停新闻影子检验（{st['start']} 起）："
+            f"有标注场次 {st['tagged_n']}/{st['min_tagged_n']}，判定日 {st['decision_date']}，状态 <b>{st['verdict']}</b>。</div>")
 
 
 def render_e15_line(st: dict[str, Any]) -> str:

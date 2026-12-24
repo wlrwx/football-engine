@@ -167,7 +167,7 @@ def _pct(x: float | None) -> str:
     return "—" if x is None else f"{x*100:.1f}%"
 
 
-def render_hit_layers_html(ledger: list[dict], ref_date: str = "") -> str:
+def render_hit_layers_html(ledger: list[dict], ref_date: str = "", extra_html: str = "") -> str:
     lay = confidence_layers(ledger)
     if not lay["n"]:
         return ""
@@ -244,4 +244,4 @@ def render_hit_layers_html(ledger: list[dict], ref_date: str = "") -> str:
     {dz_rows}
   </table>
   <div class="note" style="margin-top:6px">平局几乎永远不是第一选项（系统首选平局仅约 2% 场次），因此"平局命中率"天然很低；
-  唯一稳定信号是两队实力接近。该提示不改变预测方向，也不进入选注与 EV。</div>{e15_html}</div>"""
+  唯一稳定信号是两队实力接近。该提示不改变预测方向，也不进入选注与 EV。</div>{e15_html}{extra_html}</div>"""
