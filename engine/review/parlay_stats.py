@@ -75,6 +75,10 @@ def render_parlay_robustness_html(stats: dict[str, Any], oos: dict[str, Any] | N
                     f"入选腿 n={sel['n']}、单腿 ROI {sel['roi']:+.1%}（区间 {sel['roi_ci95'][0]:+.0%}~{sel['roi_ci95'][1]:+.0%}），"
                     f"基线（同赔率区间全部方向腿）{base.get('roi', 0):+.1%}，差值区间 {d_ci[0]:+.0%}~{d_ci[1]:+.0%}，"
                     f"判定 <b>{oos.get('verdict')}</b>。因此串票不授予 ⭐，直至 E17 前瞻验证通过。</div>")
+        pro = oos.get("prospective_e17")
+        if pro:
+            oos_html += (f"<div class='note' style='margin-top:4px'>E17 前瞻累积（{pro['start']} 起）："
+                         f"入选腿 {pro['n']}/{pro['min_n']}，状态 <b>{pro['verdict']}</b>。</div>")
     return f"""
   <div class="card" style="margin-top:10px">
     <div class="section-title" style="margin-top:0">📐 胜平负串 · 稳健性检验 <span class="st-note">按比赛日聚类，非票数</span></div>

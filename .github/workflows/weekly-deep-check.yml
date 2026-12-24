@@ -31,6 +31,10 @@ jobs:
         run: python scripts/eval_plane.py
       - name: 数据完整性自检
         run: python -m engine.selfcheck --fail-on-critical || echo "::warning::selfcheck 报 critical"
+      - name: 串关价值选腿走查（E17）
+        run: python scripts/parlay_walkforward.py > /dev/null
+      - name: 前瞻实验进度（E15 / E16）
+        run: python scripts/eval_prospective_experiments.py
       - name: 汇总进摘要（vs 上次周检）
         run: |
           {
@@ -48,7 +52,8 @@ jobs:
           for f in data/state/upgrade_tracker.json data/state/edge_calibration.json \
                    data/state/clv_report.json data/state/eval_registry.json \
                    data/state/challenge_review.json data/state/challenge_policy.json \
-                   data/state/system_health.json data/state/weekly_digest.jsonl; do
+                   data/state/system_health.json data/state/weekly_digest.jsonl \
+                   data/state/parlay_walkforward.json data/state/e15_e16_status.json; do
             if [ -e "$f" ]; then git add "$f"; fi
           done
           # 2026-10-23：原来 `git pull --rebase || git rebase --abort; git commit; git push`

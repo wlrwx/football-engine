@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from engine.review.experiments_prospective import e16_status, render_e16_line
 from engine.review.hit_layers import render_hit_layers_html
 from engine.review.parlay_stats import render_parlay_robustness_html, robust_parlay_stats
 from engine.site import THEME_TOKENS_CSS, TRACK_RECORD_JS, TRACK_RECORD_STYLES_CSS, render_experiments_board_html, render_reliability_curve_svg, render_track_cumulative_brier_svg
@@ -457,7 +458,9 @@ def _render_track_record(state_dir: Path, web_dir: Path, asset_paths: dict[str, 
     try:
         import numpy as np
         from engine.prediction.reliability_curve import compute_outcome_reliability
-        _rel_recs = [r for r in ledger if r.get("final_prob") and r.get("actual_idx") is not None]
+        from engine.integrity.quarantine import clean_records
+
+        _rel_recs = [r for r in clean_records(ledger) if r.get("final_prob") and r.get("actual_idx") is not None]
         if _rel_recs:
             _probs = np.array([r["final_prob"] for r in _rel_recs])
             _actuals = np.array([r["actual_idx"] for r in _rel_recs], dtype=int)
@@ -547,7 +550,10 @@ def _render_track_record(state_dir: Path, web_dir: Path, asset_paths: dict[str, 
 
     _evo_html = _evo_dashboard(state_dir=state_dir)
     try:
-        _hit_layers_html = render_hit_layers_html(ledger, _ref_date)
+        _e16_html = render_e16_line(
+            e16_status(ledger, str(_root() / "data" / "daily" / "*" / "news.json"), _ref_date)
+        )
+        _hit_layers_html = render_hit_layers_html(ledger, _ref_date, extra_html=_e16_html)
     except Exception as _e:
         print(f"[build_site] ⚠ 命中率分层跳过: {_e}")
         _hit_layers_html = ""
