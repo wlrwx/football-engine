@@ -113,6 +113,12 @@ assert.strictEqual(evalSelectionResult({mkt:'hhad', mktLabel:'让-2', sel:'hd'},
 assert.strictEqual(evalSelectionResult({mkt:'hhad', mktLabel:'让+1', sel:'hh'}, {home_score:0, away_score:0}), true);
 console.log('JS_OK');
 """
-    res = subprocess.run(["node", "-e", snippet], capture_output=True, text=True, check=False)
+    res = subprocess.run(
+        ["node", "-e", snippet],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+    )
     assert res.returncode == 0, res.stderr
     assert "JS_OK" in res.stdout
