@@ -1,6 +1,21 @@
 # PROJECT.md — football-engine（竞彩足球概率引擎）
 
 > [!IMPORTANT] 交接卡（收工必更新；冷启动只读这块）
+> 状态: doing　更新: 2026-12-24（本机四个自动化脚本进仓库——值班链不再只活在这台笔记本上）
+> 本轮(12-24, chore/cindy-automation-hooks-in-repo):
+>   ① 现场：`scripts/schedule-checks/football-engine-duty.mjs`、`football-engine-ci.mjs`、`football-engine.mjs`
+>      与 `scripts/maintenance/prune-cindy-history.mjs` 长期只是**未跟踪文件**（远端 contents API 404），
+>      而它们是本机四条 Cindy 自动化的前置钩子/执行体（依赖表见 `docs/DUTY_RUNBOOK.md` 第五节）。
+>      换机、重装或一次 `git clean` 就能把值守、工单闸门、历史清理一起掉掉，而 CI 不会红（CI 不跑本机自动化）。
+>   ② 本轮只做「副本入库 + 行为锁」：四个脚本**逐字未改**（sha256 与在用副本一致），
+>      新增 `tests/test_cindy_automation_hooks.py`：`node --check` 语法；闸门读不到 gh 时 exit 2
+>      且**不**打 `CINDY_PRECHECK_OK`（不能把断供说成一切正常）；值守钩子跑不了 duty 时 exit 0 唤醒；
+>      后两类在值守机自动 skip（真跑会打真 GitHub / 跑真 duty），CI 上才真跑；
+>      清理脚本在临时库副本上验 `--protocol` 只发一帧 `complete`、`--dry-run` 零写入、运行中那轮豁免。
+>   ③ 坑（合入后要做的）：这四个路径在本机仍是未跟踪同名文件，duty 的 `commit_push` 只 `git add -A -- <指定路径>`
+>      不会替它们收尾，首次 `git pull` 会报 untracked would be overwritten；内容相同，
+>      `git checkout -- scripts/schedule-checks scripts/maintenance` 让位即可。
+> 下一步: 合入后看下一轮 :05/:35 值守仍走同一路径；两条 paused 的执行器要不要恢复仍是人的决定。
 > 状态: doing　更新: 2026-12-23（`./fe-agent seed` 白屏形状兜底 —— 播种别再漏掉已发出的新 JWT）
 > 本轮(12-23, fix/seed-login-white-screen-token):
 >   ① 现场：用户在播种窗口里登录**成功**（profile 的 localStorage 里留下了 iat=11:18、账号 id 与在用那枚同一账号的新 JWT），但前端跳转撞厂商 `/api/user/*` 502 停在错误页，脚本轮询 5 分钟自己超时关窗 —— `njstats_jwt` 里仍是 12-03 那枚过期 488h 的旧 token，值守于是每轮继续报 `truth_snapshot_empty`/`truth_snapshot_stale` 并反复叫人播种。

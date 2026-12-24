@@ -75,6 +75,25 @@ PROJECT.md 记的「下一步② duty 与 launchd 并发无锁」就是这个。
 
 停用/重连说明：本机已卸载原 `launchd com.football.duty`（避免与 Cindy 双跑抢锁）；如需临时停掉值守，可在 Cindy 中暂停对应定时任务。停掉 = JWT 20h 后过期，需人工 `./fe-agent seed`。
 
+### 五条自动化依赖的本机脚本（2026-12-24 起入库）
+
+这些 `.mjs` 只在本机由 Cindy 定时任务执行，仓库里没有副本时，换机/重装/误删都会让整条链
+当场断掉且 CI 不会报错（CI 不跑本机自动化）。现在它们随仓库走，
+行为锁在 `tests/test_cindy_automation_hooks.py`：
+
+| 脚本 | 被哪条自动化用 | 计划 | 现状 | 用法 |
+|---|---|---|---|---|
+| `scripts/schedule-checks/football-engine-duty.mjs` | 竞彩预测挑战值守 | `5,35 * * * *` | active | 前置钩子：跑 `njstats_duty.py`；rc=0 无新红线→exit 2 零 token，rc=20/异常/新红线→exit 0 唤醒 |
+| `scripts/schedule-checks/football-engine-ci.mjs` | 故障/CI 自动修复 | `10,40 * * * *` | paused | 前置闸门：只在本机还有可开工单时放行 |
+| `scripts/schedule-checks/football-engine.mjs` | 每日探索自动执行 | `15 * * * *` | paused | 同上，模式 `scout`（只看 `[每日探索]`） |
+| `scripts/maintenance/prune-cindy-history.mjs` | Cindy 自动化历史保留清理 | `30 4 * * *` | active | script 模式直接执行，靠 stdout 的 `cindy-script/1` complete 帧判成败 |
+| （无脚本，纯提示词） | 竞彩运维分诊 | `40 22 * * *` | active | 只读 `~/.football-engine/ops_digest.*`，不依赖本表任何文件 |
+
+合并后要做的一步：这四个路径在本机长期是**未跟踪文件**，内容与本 PR 逐字一致；
+duty 的 `commit_push` 只会 `git add -A -- <指定路径>`，不会替它们收尾，所以 main 合入后本机首次
+`git pull` 会报「untracked working tree files would be overwritten」。内容相同，直接
+`git checkout -- scripts/schedule-checks scripts/maintenance` 让位给跟踪版本即可。
+
 ## 六、凭据与文件位置
 
 全在 `~/.football-engine/`（仓库外，0600）：
