@@ -255,10 +255,10 @@ def _snap_dir(tmp_path, monkeypatch, files: dict):
     return d
 
 
-def _flags_with_age(age, records=60, errors=None):
+def _flags_with_age(age, records=60, errors=None, **kw):
     return ops.build_red_flags({"missing_count": 0, "missing_hours": []}, errors or {},
                                None, {"missing_fields": 0, "records": records}, 1.0,
-                               "账目: …", True, truth_age=age)
+                               "账目: …", True, truth_age=age, **kw)
 
 
 def test_truth_snapshot_age_reads_file_timestamp(tmp_path, monkeypatch):
@@ -561,10 +561,17 @@ def test_no_session_flag_when_healthy():
 # 上面每条都只喂手搭的 dict，这里改成真造仓库骨架 + 真 duty.log 跑 collect()：
 # 00:35 那 16 轮与 08:05 那 1 轮是同一个症状的两种错法，只有整条链路才看得出区别。
 
-def _replay(tmp_path, monkeypatch, now, forecast_last_date, forecast_age_h, forecast_run_status=""):
-    """整条 collect() 的回放：forecast_run_status 就是 duty 从同一个 API 捎来的那次 run 状态。"""
+def _replay(tmp_path, monkeypatch, now, forecast_last_date, forecast_age_h, forecast_run_status="",
+            slate=None):
+    """整条 collect() 的回放：forecast_run_status 就是 duty 从同一个 API 捎来的那次 run 状态。
+
+    slate 给了就往当天目录写 slate_status.json（daily 在无在售日写的那份空盘标记）。
+    """
     root = tmp_path / "repo"
     (root / "data" / "daily" / now.strftime("%Y-%m-%d")).mkdir(parents=True)   # 空目录：两个产物都不在
+    if slate is not None:
+        (root / "data" / "daily" / now.strftime("%Y-%m-%d") / "slate_status.json").write_text(
+            json.dumps(slate, ensure_ascii=False), encoding="utf-8")
     state = root / "data" / "state"
     (state / "njstats" / "my_predictions").mkdir(parents=True)
     body = "1x2: challenge: 零合格（ev_site 门槛2.0%/池77/匹配0/候选0）——正常"
@@ -752,3 +759,139 @@ def test_cli_forwards_forecast_run_status(monkeypatch):
     assert seen["forecast_run_status"] == "in_progress", seen
     ops.main(["--quiet"])
     assert seen["forecast_run_status"] == "", seen
+
+
+# ---------- 休市/空盘日：daily 已经自己写明「今天没有场次」（2026-12-23、12-24 连红两天） ----------
+#
+# 本机原文（data/daily/2026-12-24/slate_status.json，12-23 同形状）：
+#   {"date": "2026-12-24", "status": "empty_slate", "reason": "no_fixtures_for_date",
+#    "source": "merged(sporttery+500wan)", "raw_fixture_count": 6,
+#    "checked_at": "2026-12-24T12:36:08+08:00"}
+# 而 import_manifest.json 照写（源文件拉得下来，只是没盘可开），predictions.json 本该没有。
+# #167 只让 CI 侧的 engine/selfcheck.py 认这份标记，duty 摘要这条链没跟上，于是每天
+# 48 轮都在喊 prediction_pending，把人叫去查一条根本没坏的路——摘要必须先看空盘标记，
+# 再看 import_manifest（顺序反了空盘日永远落在 pending 那一类）。
+
+def test_daily_products_reads_the_empty_slate_marker(tmp_path):
+    day = tmp_path / "2026-12-24"
+    day.mkdir()
+    (day / "slate_status.json").write_text(json.dumps(
+        {"status": "empty_slate", "reason": "no_fixtures_for_date"}), encoding="utf-8")
+    assert ops.daily_products(day, "2026-12-24", "2026-12-24")["empty_slate"] == "no_fixtures_for_date"
+
+
+def test_empty_slate_day_is_neither_pending_nor_a_data_hole():
+    daily = {"predictions": False, "manifest": True, "empty_slate": "no_fixtures_for_date"}
+    codes = {f["code"] for f in _zero_match_flags(daily)}
+    assert not ({"prediction_pending", "prediction_coverage_gap"} & codes), codes
+    assert "没有可投场次" in ops.coverage_note(daily), "结论要写进正文，人才看得见为什么没红线"
+
+
+def test_empty_slate_without_manifest_stays_quiet_too():
+    """空盘日连 manifest 都没写也别喊洞：当天本来就没东西可落库。"""
+    codes = {f["code"] for f in _zero_match_flags(
+        {"predictions": False, "manifest": False, "empty_slate": "no_fixtures_for_date"})}
+    assert not ({"prediction_pending", "prediction_coverage_gap",
+                 "prediction_not_generated", "prediction_status_unknown"} & codes), codes
+
+
+def test_broken_or_other_slate_never_silences_the_real_red_line(tmp_path):
+    """坏文件/别的 status 一律算「没有空盘标记」——宁可照旧喊，也不能拿一份脏文件闭嘴。
+
+    两个目录都按 12-24 的形状造（import_manifest 在、predictions 不在），所以脏 slate 下
+    红线必须回到 prediction_pending。
+    """
+    broken = tmp_path / "broken"
+    broken.mkdir()
+    (broken / "import_manifest.json").write_text("{}", encoding="utf-8")
+    (broken / "slate_status.json").write_text("{不是 json", encoding="utf-8")
+    assert ops.slate_reason(broken) == ""
+    other = tmp_path / "other"
+    other.mkdir()
+    (other / "import_manifest.json").write_text("{}", encoding="utf-8")
+    (other / "slate_status.json").write_text(json.dumps({"status": "ok", "reason": "x"}),
+                                             encoding="utf-8")
+    assert ops.slate_reason(other) == ""
+    for day in (broken, other):
+        d = ops.daily_products(day, "2026-12-24", "2026-12-24")
+        assert "prediction_pending" in {f["code"] for f in _zero_match_flags(d)}, day
+    assert ops.slate_reason(tmp_path / "不存在") == ""
+
+
+def test_collect_on_an_empty_slate_day_reports_no_prediction_red_flag(tmp_path, monkeypatch):
+    """整条 collect() 回放 12-24：有 manifest、无 predictions、slate=empty_slate → 零红线。"""
+    now = datetime(2026, 12, 24, 13, 5, tzinfo=BJT)
+    ctx = _replay(tmp_path, monkeypatch, now, "2026-12-24", 12.5,
+                  slate={"status": "empty_slate", "reason": "no_fixtures_for_date"})
+    codes = {f["code"] for f in ctx["red_flags"]}
+    assert not ({"prediction_pending", "prediction_coverage_gap",
+                 "prediction_status_unknown"} & codes), codes
+    assert "没有可投场次" in "\n".join(ctx["report"])
+    # 同一条 collect 里没有空盘标记时，红线必须回来（只多分一类，不放宽判定）
+    ctx2 = _replay(tmp_path / "no_slate", monkeypatch, now, "2026-12-24", 12.5)
+    assert ctx2["daily"]["empty_slate"] == ""
+    assert {"prediction_pending", "prediction_coverage_gap",
+            "prediction_status_unknown"} & {f["code"] for f in ctx2["red_flags"]}
+
+
+# ---------- truth_snapshot_* 的口径要分成「厂商暂停」与「登录半失效」（2026-12-20 起的实况） ----------
+#
+# 同一条「服务端真值 0 条」有两种成因，修法正好相反，写死一句就会指错方向：
+#   ① 厂商暂停挑战：全板 msgId=1 自己就 0 场并带「预测挑战功能已暂停」（12-20 起天天如此），
+#      私有端点 msgId=11 跟着没数据——修法是等，**播种改不动厂商侧**；
+#   ② 登录态半失效：全板照常 232 场，msgId=11 却 200 + 0 条（2026-11-08 实测）——
+#      只有这种该叫人在浏览器重新登录播种。
+# 12-24 的 duty.log 就是①，而红线文案仍叫人「重新登录再播种」，白跑一轮播种。
+
+def _truth_rows():
+    return rows_of(loglines(["server-snapshot: 服务端真值 0 条而本地有 60 条注单"]))
+
+
+def test_truth_flag_blames_the_vendor_when_the_board_itself_is_down():
+    rows = _truth_rows()
+    flags = _flags(rows, truth=ops.truth_check(rows),
+                   board_down={"why": "预测挑战功能已暂停"})
+    hit = next(f for f in flags if f["code"] == "truth_snapshot_empty")
+    assert "预测挑战功能已暂停" in hit["detail"], hit["detail"]
+    assert "厂商" in hit["action"] and "不要播种" in hit["action"], hit["action"]
+    assert "在浏览器重新登录" not in hit["action"], "厂商暂停时叫人重登 = 让人白跑一次播种"
+    assert "别" in hit["action"] and "账本" in hit["action"], "任何成因都不许改账本"
+
+
+def test_truth_flag_asks_for_relogin_only_when_the_board_is_healthy():
+    rows = _truth_rows()
+    hit = next(f for f in _flags(rows, truth=ops.truth_check(rows))
+               if f["code"] == "truth_snapshot_empty")
+    assert "重新登录" in hit["action"] and "别改账本" in hit["action"], hit["action"]
+    assert "厂商" not in hit["action"], "全板正常时别把锅甩给厂商"
+    assert "server-snapshot" in hit["action"], "还要留一条『JWT 没过期就去查端点降级』的下钻路径"
+
+
+def test_truth_flag_waits_for_the_vendor_even_with_auth_dead_but_says_so():
+    """两种证据同时在场：全板取不到已经解释完「真值 0 条」，播种这事留到厂商恢复之后说。"""
+    rows = _truth_rows()
+    flags = _flags(rows, truth=ops.truth_check(rows),
+                   board_down={"why": "HTTP 502"},
+                   session_dead={"result": "auth_dead", "at": "2026-12-24 12:05:07"})
+    hit = next(f for f in flags if f["code"] == "truth_snapshot_empty")
+    assert "等厂商恢复" in hit["action"], hit["action"]
+    assert "auth_dead" in hit["action"], "登录态也坏了要一并说，别只报一半"
+
+
+def test_truth_flag_follows_auth_dead_when_board_is_fine():
+    rows = _truth_rows()
+    flags = _flags(rows, truth=ops.truth_check(rows),
+                   session_dead={"result": "auth_dead", "at": "2026-12-24 12:05:07"})
+    hit = next(f for f in flags if f["code"] == "truth_snapshot_empty")
+    assert "auth_dead" in hit["detail"], hit["detail"]
+    assert "./fe-agent seed" in hit["action"], hit["action"]
+
+
+def test_stale_truth_flag_shares_the_same_cause_wording():
+    """断更快照与空返回是同一条链的两种形状，口径必须一起改，不能一个等厂商一个叫人重登。"""
+    paused = next(f for f in _flags_with_age(556.0, board_down={"why": "预测挑战功能已暂停"})
+                  if f["code"] == "truth_snapshot_stale")
+    assert "厂商" in paused["action"] and "不要播种" in paused["action"], paused["action"]
+    assert "判因" in paused["detail"] and "556h" in paused["detail"], paused["detail"]
+    login = next(f for f in _flags_with_age(556.0) if f["code"] == "truth_snapshot_stale")
+    assert "重新登录" in login["action"], login["action"]
