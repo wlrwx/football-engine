@@ -35,6 +35,12 @@ REPORT = FE_HOME / "cindy_history_prune_report.json"
 
 NODE = shutil.which("node")
 needs_node = pytest.mark.skipif(not NODE, reason="钩子是 .mjs，CI 上没有 node 就没法验")
+# 清理脚本走的是写死的 /usr/bin/sqlite3（不是 PATH 上的 sqlite3），
+# 所以跳过条件必须照它真正依赖的那个路径判——windows runner 上 PATH 里可能什么都有，
+# 但 /usr/bin/sqlite3 照样不存在，那时脚本只会 ENOENT，测不出清理逻辑。
+needs_sqlite = pytest.mark.skipif(
+    not Path("/usr/bin/sqlite3").exists(), reason="prune-cindy-history.mjs 写死用 /usr/bin/sqlite3"
+)
 
 # 脚本 ↔ 自动化对照（docs/DUTY_RUNBOOK.md 的调度表里是同一批；这里锁「文件在不在」）
 HOOK_SCRIPTS = [
@@ -133,7 +139,6 @@ def _seed_db(tmp_path: Path) -> Path:
 
 
 def _run_prune(args: list[str]) -> subprocess.CompletedProcess:
-    assert shutil.which("sqlite3") or Path("/usr/bin/sqlite3").exists(), "脚本用 sqlite3 CLI 操作库"
     return subprocess.run([NODE, str(PRUNE), *args], capture_output=True, text=True, encoding="utf-8", timeout=180)
 
 
@@ -145,11 +150,11 @@ def _rows(db: Path, table: str) -> int:
         con.close()
 
 
+@needs_node
+@needs_sqlite
 @pytest.mark.parametrize("protocol", [True, False], ids=["script-mode", "plain-cli"])
 def test_prune_reports_over_protocol_in_script_mode_and_never_writes_on_dry_run(tmp_path: Path, protocol: bool):
     """清理脚本：--protocol 只发一帧 complete / 普通 CLI 不打协议帧；--dry-run 一个字节都不写。"""
-    if not NODE:
-        pytest.skip("需要 node")
     db = _seed_db(tmp_path)
     args = ["--dry-run", "--skip-logs", "--db", str(db)] + (["--protocol"] if protocol else [])
     # 报告固定写 ~/.football-engine/cindy_history_prune_report.json：测试跑完原样还原，
