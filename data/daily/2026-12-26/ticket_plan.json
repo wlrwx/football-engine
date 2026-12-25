@@ -1,0 +1,101 @@
+{
+  "stable": [],
+  "value": [],
+  "lottery": [],
+  "total_stake": 0,
+  "expected_roi": 0.0,
+  "bankroll": 3664.3059000000003,
+  "breaker_multiplier": 1.0,
+  "parlay": [],
+  "parlay_pool_n": 0,
+  "score_parlay": [],
+  "parlay_stake": 0,
+  "reference_singles": [
+    {
+      "match_id": "2026-12-26_周六001",
+      "home_team": "西悉尼",
+      "away_team": "纽卡斯尔喷气机",
+      "competition": "澳超",
+      "selection": "home",
+      "odds": 1.49,
+      "prob": 0.6182,
+      "cal_prob": 0.6645,
+      "fair_edge": 0.003,
+      "raw_ev": -0.0789,
+      "cal_ev": -0.0099,
+      "had_single": false,
+      "risk_tags": [],
+      "stake": 0.0,
+      "is_reference": true
+    },
+    {
+      "match_id": "2026-12-26_周六002",
+      "home_team": "阿斯顿维拉",
+      "away_team": "利兹联",
+      "competition": "英超",
+      "selection": "home",
+      "odds": 1.95,
+      "prob": 0.4669,
+      "cal_prob": 0.4673,
+      "fair_edge": 0.0051,
+      "raw_ev": -0.0895,
+      "cal_ev": -0.0888,
+      "had_single": false,
+      "risk_tags": [],
+      "stake": 0.0,
+      "is_reference": true
+    }
+  ],
+  "reference_parlays": [
+    {
+      "parlay_type": "2串1",
+      "legs": [
+        {
+          "match_id": "2026-12-26_周六001",
+          "home_team": "西悉尼",
+          "away_team": "纽卡斯尔喷气机",
+          "competition": "澳超",
+          "selection": "home",
+          "odds": 1.49,
+          "prob": 0.6182,
+          "cal_prob": 0.6645
+        },
+        {
+          "match_id": "2026-12-26_周六002",
+          "home_team": "阿斯顿维拉",
+          "away_team": "利兹联",
+          "competition": "英超",
+          "selection": "home",
+          "odds": 1.95,
+          "prob": 0.4669,
+          "cal_prob": 0.4673
+        }
+      ],
+      "combined_odds": 2.91,
+      "combined_prob": 0.2886,
+      "cal_prob": 0.3105,
+      "cal_roi": -0.0964,
+      "stake": 0.0,
+      "recommended": false,
+      "is_reference": true
+    }
+  ],
+  "reference_note": "低损参考方案（含水负EV，2串1抽水会叠乘，建议注额 ¥0，不计入实盘盈亏与熔断）",
+  "total_exposure": 0.0,
+  "_stake_note": "total_stake = Kelly 分配池（stable/value/lottery）；total_exposure = total_stake + parlay_stake，才是真实投注额",
+  "parlay_calibration": {
+    "overall": 0.5464,
+    "n": 1499,
+    "table": {
+      "0.35": 0.4015,
+      "0.4": 0.4133,
+      "0.45": 0.4673,
+      "0.5": 0.4416,
+      "0.55": 0.5385,
+      "0.6": 0.6645,
+      "0.65": 0.6556,
+      "0.7": 0.7879
+    },
+    "note": "串关 EV 用账本校准命中率（模型概率高估，0.55-0.60 段仅 31.6% 命中）；推荐=校准EV>0"
+  }
+}
