@@ -1,36 +1,36 @@
 {
   "date": "2026-12-26",
-  "n_matches": 15,
-  "hit_rate": 0.3333,
+  "n_matches": 16,
+  "hit_rate": 0.3125,
   "hits": 5,
   "source_brier": {
-    "model": 0.8475,
-    "market": 0.7691,
-    "djyy": 0.7062,
-    "final": 0.7705
+    "model": 0.8622,
+    "market": 0.7941,
+    "djyy": 0.732,
+    "final": 0.7919
   },
   "diagnostics": {
     "source_direction": {
       "final": {
-        "n": 15,
+        "n": 16,
         "hits": 5,
-        "hit_rate": 0.3333,
-        "expected_hits": 7.7674,
-        "tail_prob_le_observed": 0.116825
+        "hit_rate": 0.3125,
+        "expected_hits": 8.4308,
+        "tail_prob_le_observed": 0.067255
       },
       "market": {
-        "n": 15,
+        "n": 16,
         "hits": 5,
-        "hit_rate": 0.3333,
-        "expected_hits": 7.7443,
-        "tail_prob_le_observed": 0.119124
+        "hit_rate": 0.3125,
+        "expected_hits": 8.4376,
+        "tail_prob_le_observed": 0.066442
       },
       "model": {
-        "n": 15,
+        "n": 16,
         "hits": 4,
-        "hit_rate": 0.2667,
-        "expected_hits": 8.9463,
-        "tail_prob_le_observed": 0.008414
+        "hit_rate": 0.25,
+        "expected_hits": 9.5845,
+        "tail_prob_le_observed": 0.004083
       }
     },
     "direction_confusion": {
@@ -47,7 +47,7 @@
         },
         "away": {
           "home": 2,
-          "draw": 3,
+          "draw": 4,
           "away": 1
         }
       },
@@ -64,7 +64,7 @@
         },
         "away": {
           "home": 2,
-          "draw": 2,
+          "draw": 3,
           "away": 1
         }
       },
@@ -81,26 +81,26 @@
         },
         "away": {
           "home": 3,
-          "draw": 2,
+          "draw": 3,
           "away": 1
         }
       }
     },
     "market_agreement": {
-      "n": 15,
-      "agreements": 14,
-      "rate": 0.9333
+      "n": 16,
+      "agreements": 15,
+      "rate": 0.9375
     },
     "effective_weights": {
-      "n": 15,
+      "n": 16,
       "average": {
-        "model": 0.0625,
-        "market": 0.9375,
-        "djyy": 0.0
+        "model": 0.0617,
+        "market": 0.9258,
+        "djyy": 0.0125
       },
       "market_dominant_n": 15,
       "model_dominant_n": 0,
-      "djyy_active_n": 0
+      "djyy_active_n": 1
     },
     "tail_probability_assumption": "independent Bernoulli using each source's top probability"
   },
@@ -112,10 +112,10 @@
       "avg_brier": 0.8266
     },
     "英超": {
-      "n": 4,
-      "hit_rate": 0.5,
-      "wilson_lower": 0.15,
-      "avg_brier": 0.7612
+      "n": 5,
+      "hit_rate": 0.4,
+      "wilson_lower": 0.1176,
+      "avg_brier": 0.8316
     },
     "澳超": {
       "n": 1,
@@ -132,10 +132,10 @@
       "avg_brier": 0.6669
     },
     "high": {
-      "n": 6,
-      "hit_rate": 0.1667,
-      "wilson_lower": 0.0301,
-      "avg_brier": 0.9149
+      "n": 7,
+      "hit_rate": 0.1429,
+      "wilson_lower": 0.0257,
+      "avg_brier": 0.9433
     },
     "low": {
       "n": 1,
@@ -164,21 +164,21 @@
       "avg_brier": 0.8255
     },
     "L1 大热(<1.5)": {
-      "n": 2,
+      "n": 3,
       "hit_rate": 0.0,
       "wilson_lower": 0.0,
-      "avg_brier": 1.1068
+      "avg_brier": 1.109
     }
   },
   "score_stats": {
     "top1": 0,
-    "top3": 4,
-    "top5": 5,
-    "top8": 9,
-    "any": 9
+    "top3": 5,
+    "top5": 6,
+    "top8": 10,
+    "any": 10
   },
   "score_rank_hist": {
-    "3": 3,
+    "3": 4,
     "8": 1,
     "7": 2,
     "6": 1,
@@ -191,20 +191,20 @@
       "hits": 0
     },
     "mc": {
-      "n": 9,
-      "hits": 5
+      "n": 10,
+      "hits": 6
     }
   },
   "market_signal_stats": {
-    "n": 15,
+    "n": 16,
     "hits": 5
   },
   "layered": {
-    "log_loss_final": 1.2339,
-    "rps_final": 0.2669,
-    "rps_market": 0.2669,
+    "log_loss_final": 1.2599,
+    "rps_final": 0.2646,
+    "rps_market": 0.2657,
     "goal_framework": {
-      "n": 15,
+      "n": 16,
       "hits": 7
     },
     "prob_bands": {
@@ -217,7 +217,7 @@
         "hit_rate": 0.25
       },
       "60%+": {
-        "n": 3,
+        "n": 4,
         "hit_rate": 0.0
       },
       "<40%": {
@@ -231,8 +231,8 @@
         "hit_rate": 0.0
       },
       "ok": {
-        "n": 9,
-        "hit_rate": 0.4444
+        "n": 10,
+        "hit_rate": 0.4
       },
       "watch": {
         "n": 5,
@@ -251,9 +251,20 @@
       "n": 10,
       "severity": "warn",
       "suggested_action": "reduce home_adv_weight"
+    },
+    {
+      "dimension": "outcome",
+      "key": "all",
+      "outcome": "draw",
+      "predicted_avg": 0.2421,
+      "actual_rate": 0.375,
+      "gap": -0.1329,
+      "n": 16,
+      "severity": "warn",
+      "suggested_action": "reduce draw_bias"
     }
   ],
   "total_pnl": 0.0,
-  "generated_at": "2026-12-26T18:03:22.178281",
-  "sha256": "e9fddbc0773f6708be0f997482375c15"
+  "generated_at": "2026-12-26T20:28:42.549325",
+  "sha256": "752c2379e06a7d8cdd29a9ee41772dd9"
 }
