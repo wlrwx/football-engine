@@ -1,36 +1,36 @@
 {
   "date": "2026-12-27",
-  "n_matches": 5,
-  "hit_rate": 1.0,
+  "n_matches": 6,
+  "hit_rate": 0.8333,
   "hits": 5,
   "source_brier": {
-    "model": 0.5961,
-    "market": 0.3402,
-    "djyy": 0.4988,
-    "final": 0.3505
+    "model": 0.6756,
+    "market": 0.5025,
+    "djyy": 0.5997,
+    "final": 0.4976
   },
   "diagnostics": {
     "source_direction": {
       "final": {
-        "n": 5,
+        "n": 6,
         "hits": 5,
-        "hit_rate": 1.0,
-        "expected_hits": 2.6106,
-        "tail_prob_le_observed": 1.0
+        "hit_rate": 0.8333,
+        "expected_hits": 3.3396,
+        "tail_prob_le_observed": 0.972682
       },
       "market": {
-        "n": 5,
+        "n": 6,
         "hits": 5,
-        "hit_rate": 1.0,
-        "expected_hits": 2.6424,
-        "tail_prob_le_observed": 1.0
+        "hit_rate": 0.8333,
+        "expected_hits": 3.4079,
+        "tail_prob_le_observed": 0.969309
       },
       "model": {
-        "n": 5,
+        "n": 6,
         "hits": 2,
-        "hit_rate": 0.4,
-        "expected_hits": 2.8746,
-        "tail_prob_le_observed": 0.358621
+        "hit_rate": 0.3333,
+        "expected_hits": 3.4902,
+        "tail_prob_le_observed": 0.200748
       }
     },
     "direction_confusion": {
@@ -47,7 +47,7 @@
         },
         "away": {
           "home": 0,
-          "draw": 0,
+          "draw": 1,
           "away": 1
         }
       },
@@ -64,7 +64,7 @@
         },
         "away": {
           "home": 0,
-          "draw": 0,
+          "draw": 1,
           "away": 1
         }
       },
@@ -81,26 +81,26 @@
         },
         "away": {
           "home": 3,
-          "draw": 0,
+          "draw": 1,
           "away": 1
         }
       }
     },
     "market_agreement": {
-      "n": 5,
-      "agreements": 5,
+      "n": 6,
+      "agreements": 6,
       "rate": 1.0
     },
     "effective_weights": {
-      "n": 5,
+      "n": 6,
       "average": {
-        "model": 0.06,
-        "market": 0.9,
-        "djyy": 0.04
+        "model": 0.0583,
+        "market": 0.875,
+        "djyy": 0.0667
       },
       "market_dominant_n": 4,
       "model_dominant_n": 0,
-      "djyy_active_n": 1
+      "djyy_active_n": 2
     },
     "tail_probability_assumption": "independent Bernoulli using each source's top probability"
   },
@@ -112,10 +112,10 @@
       "avg_brier": 0.392
     },
     "英超": {
-      "n": 2,
-      "hit_rate": 1.0,
-      "wilson_lower": 0.3424,
-      "avg_brier": 0.3164
+      "n": 3,
+      "hit_rate": 0.6667,
+      "wilson_lower": 0.2077,
+      "avg_brier": 0.6221
     },
     "葡超": {
       "n": 1,
@@ -132,10 +132,10 @@
       "avg_brier": 0.3867
     },
     "high": {
-      "n": 1,
-      "hit_rate": 1.0,
-      "wilson_lower": 0.2065,
-      "avg_brier": 0.2055
+      "n": 2,
+      "hit_rate": 0.5,
+      "wilson_lower": 0.0945,
+      "avg_brier": 0.7195
     }
   },
   "by_odds_band": {
@@ -152,21 +152,22 @@
       "avg_brier": 0.3362
     },
     "L1 大热(<1.5)": {
-      "n": 1,
-      "hit_rate": 1.0,
-      "wilson_lower": 0.2065,
-      "avg_brier": 0.2055
+      "n": 2,
+      "hit_rate": 0.5,
+      "wilson_lower": 0.0945,
+      "avg_brier": 0.7195
     }
   },
   "score_stats": {
     "top1": 0,
-    "top3": 0,
-    "top5": 0,
-    "top8": 1,
-    "any": 1
+    "top3": 1,
+    "top5": 1,
+    "top8": 2,
+    "any": 2
   },
   "score_rank_hist": {
-    "6": 1
+    "6": 1,
+    "2": 1
   },
   "score_source_stats": {
     "djyy": {
@@ -174,20 +175,20 @@
       "hits": 0
     },
     "mc": {
-      "n": 1,
-      "hits": 0
+      "n": 2,
+      "hits": 1
     }
   },
   "market_signal_stats": {
-    "n": 5,
+    "n": 6,
     "hits": 2
   },
   "layered": {
-    "log_loss_final": 0.6568,
-    "rps_final": 0.1455,
-    "rps_market": 0.14,
+    "log_loss_final": 0.8443,
+    "rps_final": 0.1664,
+    "rps_market": 0.1661,
     "goal_framework": {
-      "n": 5,
+      "n": 6,
       "hits": 3
     },
     "prob_bands": {
@@ -200,14 +201,14 @@
         "hit_rate": 1.0
       },
       "60%+": {
-        "n": 1,
-        "hit_rate": 1.0
+        "n": 2,
+        "hit_rate": 0.5
       }
     },
     "freshness_groups": {
       "ok": {
-        "n": 3,
-        "hit_rate": 1.0
+        "n": 4,
+        "hit_rate": 0.75
       },
       "watch": {
         "n": 2,
@@ -215,20 +216,8 @@
       }
     }
   },
-  "biases": [
-    {
-      "dimension": "outcome",
-      "key": "all",
-      "outcome": "draw",
-      "predicted_avg": 0.2419,
-      "actual_rate": 0.0,
-      "gap": 0.2419,
-      "n": 5,
-      "severity": "warn",
-      "suggested_action": "increase market_weight (trust market on draws)"
-    }
-  ],
+  "biases": [],
   "total_pnl": 0.0,
-  "generated_at": "2026-12-27T20:38:53.027825",
-  "sha256": "d06c44241695083af2d4c0af83f9b66d"
+  "generated_at": "2026-12-27T21:01:11.370551",
+  "sha256": "e89e05381a32e6685dce0461082b7a3d"
 }
