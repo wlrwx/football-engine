@@ -1,0 +1,573 @@
+[
+  {
+    "match_id": "2026-12-29_周二001",
+    "competition": "澳超",
+    "home_team": "墨尔本胜利",
+    "away_team": "惠灵顿",
+    "home_win_prob": 0.456,
+    "draw_prob": 0.2564,
+    "away_win_prob": 0.2876,
+    "home_xg": 2.001,
+    "away_xg": 1.031,
+    "djyy_ssr_xg": null,
+    "lgbm_inputs": {
+      "form_home": 0.2453,
+      "form_away": 0.0,
+      "league_avg_goals": 2.5,
+      "league_home_win_rate": 0.45,
+      "rank_home": null,
+      "rank_away": null,
+      "xg_home": 2.001,
+      "xg_away": 1.031,
+      "cross_market": {
+        "pin_implied_home": 0.421342,
+        "pin_implied_draw": 0.26457,
+        "pin_implied_away": 0.314088,
+        "pin_total_xg": 2.8683,
+        "pin_xg_diff": 0.2151,
+        "pin_move_home": -0.06354,
+        "pin_move_draw": 0.019296,
+        "pin_move_away": 0.044244,
+        "pin_totals_shift": 0.131082,
+        "pin_ah_shift": -0.007033,
+        "lineup_strength_diff": 0.0,
+        "cross_market_missing": 0.0
+      }
+    },
+    "home_odds": 2.01,
+    "draw_odds": 3.3,
+    "away_odds": 2.95,
+    "odds_synthetic": false,
+    "handicap": -1.0,
+    "handicap_home_odds": 4.17,
+    "handicap_draw_odds": 3.8,
+    "handicap_away_odds": 1.57,
+    "handicap_home_prob": 0.3687,
+    "handicap_draw_prob": 0.2203,
+    "handicap_away_prob": 0.4111,
+    "posterior_xg": {
+      "home": 1.635,
+      "away": 1.253,
+      "rho": -0.0888,
+      "fit_error": 0.00888,
+      "prior_source": "reference_totals"
+    },
+    "posterior_handicap_probs": {
+      "home": 0.241,
+      "draw": 0.212,
+      "away": 0.547
+    },
+    "posterior_score_grid": [
+      [
+        0.0658,
+        0.0597,
+        0.0437,
+        0.0183,
+        0.0075
+      ],
+      [
+        0.0809,
+        0.1242,
+        0.0715,
+        0.0299,
+        0.0123
+      ],
+      [
+        0.0744,
+        0.0933,
+        0.0584,
+        0.0244,
+        0.0101
+      ],
+      [
+        0.0406,
+        0.0508,
+        0.0318,
+        0.0133,
+        0.0055
+      ],
+      [
+        0.0239,
+        0.03,
+        0.0188,
+        0.0078,
+        0.0032
+      ]
+    ],
+    "posterior_total_goals": [
+      [
+        0,
+        0.0658
+      ],
+      [
+        1,
+        0.1406
+      ],
+      [
+        2,
+        0.2424
+      ],
+      [
+        3,
+        0.2236
+      ],
+      [
+        4,
+        0.1614
+      ],
+      [
+        5,
+        0.0932
+      ],
+      [
+        6,
+        0.0449
+      ],
+      [
+        7,
+        0.0282
+      ]
+    ],
+    "confidence": 0.2655,
+    "wilson_trust": 0.4507,
+    "model_raw": {
+      "home": 0.589,
+      "draw": 0.216,
+      "away": 0.1951
+    },
+    "market_fair": [
+      0.4471,
+      0.2591,
+      0.2938
+    ],
+    "market_fair_method": "shin",
+    "market_is_synthetic": false,
+    "sharp_prior_source": "pinnacle_blend",
+    "sharp_ref_bookmaker": "Pinnacle",
+    "sharp_ref_ts": "2026-12-29 00:06:48",
+    "steam_lag_alert": "Pinnacle 客胜急升 +4.4%，体彩滞后 2.0%（存在跨庄家时差窗口）",
+    "fusion_trace": [
+      {
+        "step": "base_model",
+        "after": [
+          0.589,
+          0.216,
+          0.1951
+        ]
+      },
+      {
+        "step": "fuse_two_way",
+        "delta": [
+          -0.133,
+          0.0404,
+          0.0925
+        ],
+        "after": [
+          0.456,
+          0.2564,
+          0.2876
+        ]
+      }
+    ],
+    "fusion_effective_weights": {
+      "model": 0.0625,
+      "market": 0.9375,
+      "djyy": 0.0
+    },
+    "fusion_source": "fuse_two_way",
+    "top_scores": [
+      [
+        1,
+        0,
+        0.1682
+      ],
+      [
+        1,
+        1,
+        0.1605
+      ],
+      [
+        2,
+        0,
+        0.1326
+      ],
+      [
+        2,
+        1,
+        0.1272
+      ],
+      [
+        0,
+        0,
+        0.1219
+      ],
+      [
+        0,
+        1,
+        0.1166
+      ],
+      [
+        1,
+        2,
+        0.0943
+      ],
+      [
+        3,
+        0,
+        0.0787
+      ]
+    ],
+    "score_sources": "mc",
+    "djyy_top_scores": null,
+    "mc_top_scores": [
+      [
+        1,
+        0,
+        0.1682273698045014
+      ],
+      [
+        1,
+        1,
+        0.1605059963857401
+      ],
+      [
+        2,
+        0,
+        0.13257762444553967
+      ],
+      [
+        2,
+        1,
+        0.12715623459832429
+      ],
+      [
+        0,
+        0,
+        0.12189912929193363
+      ],
+      [
+        0,
+        1,
+        0.11664202398554295
+      ],
+      [
+        1,
+        2,
+        0.09429932643338261
+      ],
+      [
+        3,
+        0,
+        0.07869229505503532
+      ]
+    ],
+    "market_signal": {
+      "home": -0.036,
+      "draw": -0.148,
+      "away": 0.156
+    },
+    "freshness": {
+      "home_days": 10,
+      "away_days": null,
+      "risk": "watch",
+      "shrink": 0.15
+    },
+    "total_goals": [
+      [
+        0,
+        0.0658
+      ],
+      [
+        1,
+        0.1406
+      ],
+      [
+        2,
+        0.2424
+      ],
+      [
+        3,
+        0.2236
+      ],
+      [
+        4,
+        0.1614
+      ],
+      [
+        5,
+        0.0932
+      ],
+      [
+        6,
+        0.0449
+      ],
+      [
+        7,
+        0.0282
+      ]
+    ],
+    "over_under_lines": {
+      "company": "威*",
+      "initial": {
+        "over": 2.25,
+        "line": "3.5",
+        "under": 1.6
+      },
+      "current": {
+        "over": 1.7,
+        "line": "2.5",
+        "under": 2.05
+      }
+    },
+    "ttg_odds": {
+      "goalLine": "",
+      "goalLineValue": "",
+      "s0": "14.00",
+      "s0f": "0",
+      "s1": "5.50",
+      "s1f": "0",
+      "s2": "3.80",
+      "s2f": "0",
+      "s3": "3.60",
+      "s3f": "0",
+      "s4": "4.95",
+      "s4f": "0",
+      "s5": "8.25",
+      "s5f": "0",
+      "s6": "12.50",
+      "s6f": "0",
+      "s7": "17.50",
+      "s7f": "0",
+      "updateDate": "2026-12-28",
+      "updateTime": "20:19:46"
+    },
+    "crs_odds": {
+      "goalLine": "",
+      "goalLineValue": "",
+      "s00s00": "14.00",
+      "s00s00f": "0",
+      "s00s01": "10.50",
+      "s00s01f": "0",
+      "s00s02": "17.00",
+      "s00s02f": "0",
+      "s00s03": "36.00",
+      "s00s03f": "0",
+      "s00s04": "100.0",
+      "s00s04f": "0",
+      "s00s05": "200.0",
+      "s00s05f": "0",
+      "s01s00": "8.00",
+      "s01s00f": "0",
+      "s01s01": "6.25",
+      "s01s01f": "0",
+      "s01s02": "9.50",
+      "s01s02f": "0",
+      "s01s03": "22.00",
+      "s01s03f": "0",
+      "s01s04": "65.00",
+      "s01s04f": "0",
+      "s01s05": "200.0",
+      "s01s05f": "0",
+      "s02s00": "11.00",
+      "s02s00f": "0",
+      "s02s01": "7.25",
+      "s02s01f": "0",
+      "s02s02": "10.50",
+      "s02s02f": "0",
+      "s02s03": "26.00",
+      "s02s03f": "0",
+      "s02s04": "75.00",
+      "s02s04f": "0",
+      "s02s05": "200.0",
+      "s02s05f": "0",
+      "s03s00": "19.00",
+      "s03s00f": "0",
+      "s03s01": "13.50",
+      "s03s01f": "0",
+      "s03s02": "18.00",
+      "s03s02f": "0",
+      "s03s03": "45.00",
+      "s03s03f": "0",
+      "s04s00": "50.00",
+      "s04s00f": "0",
+      "s04s01": "34.00",
+      "s04s01f": "0",
+      "s04s02": "40.00",
+      "s04s02f": "0",
+      "s05s00": "100.0",
+      "s05s00f": "0",
+      "s05s01": "85.00",
+      "s05s01f": "0",
+      "s05s02": "125.0",
+      "s05s02f": "0",
+      "s1sa": "70.00",
+      "s1saf": "0",
+      "s1sd": "100.0",
+      "s1sdf": "0",
+      "s1sh": "46.00",
+      "s1shf": "0",
+      "updateDate": "2026-12-28",
+      "updateTime": "13:43:13"
+    },
+    "hafu_odds": {
+      "aa": "5.00",
+      "aaf": "0",
+      "ad": "13.00",
+      "adf": "0",
+      "ah": "22.00",
+      "ahf": "0",
+      "da": "7.20",
+      "daf": "0",
+      "dd": "5.50",
+      "ddf": "0",
+      "dh": "5.10",
+      "dhf": "0",
+      "goalLine": "",
+      "goalLineValue": "",
+      "ha": "25.00",
+      "haf": "0",
+      "hd": "13.00",
+      "hdf": "0",
+      "hh": "3.35",
+      "hhf": "0",
+      "id": 0,
+      "updateDate": "2026-12-28",
+      "updateTime": "13:43:13"
+    },
+    "had_single": false,
+    "hhad_single": false,
+    "htft": {
+      "HH": 0.2753,
+      "HD": 0.0513,
+      "HA": 0.0203,
+      "DH": 0.1593,
+      "DD": 0.1408,
+      "DA": 0.109,
+      "AH": 0.0286,
+      "AD": 0.0513,
+      "AA": 0.1641
+    },
+    "htft_top3": [
+      [
+        "HH",
+        0.2753
+      ],
+      [
+        "AA",
+        0.1641
+      ],
+      [
+        "DH",
+        0.1593
+      ]
+    ],
+    "reverse_upset_risk": 51.3,
+    "reverse_direction": null,
+    "reverse_compression": null,
+    "same_odds_matched": 0,
+    "same_odds_confidence": 0.0,
+    "same_odds_bias": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "context": {
+      "rest_days": null,
+      "injuries": null
+    },
+    "combo_boost": 0.3147,
+    "djyy_enriched": false,
+    "djyy_model_prob": null,
+    "_djyy_id": null,
+    "elo_home": 1552.3,
+    "elo_away": 1500.0,
+    "attack_home": 1.0477,
+    "defense_home": 0.959,
+    "form_home": 0.2453,
+    "attack_away": 1.0,
+    "defense_away": 1.0,
+    "form_away": 0.0,
+    "draw_alert": null,
+    "kickoff": "2026-12-29 16:45:00",
+    "as_of": "2026-12-29T00:07:15+08:00",
+    "match_no": "周二001",
+    "sina_odds": {
+      "initial_odds": {
+        "home": 2.16,
+        "draw": 3.27,
+        "away": 2.78
+      },
+      "current_odds": {
+        "home": 2.2,
+        "draw": 3.53,
+        "away": 2.58
+      },
+      "movement": {
+        "home": "up",
+        "draw": "up",
+        "away": "down"
+      },
+      "compression": {
+        "home": 0.982,
+        "draw": 0.926,
+        "away": 1.078
+      },
+      "odds_history_count": 1,
+      "asia": {
+        "company": "威*",
+        "initial": {
+          "home": 1.91,
+          "handicap": "-0.5",
+          "away": 1.8
+        },
+        "current": {
+          "home": 1.91,
+          "handicap": "-0/0.5",
+          "away": 1.75
+        }
+      },
+      "totals": {
+        "company": "威*",
+        "initial": {
+          "over": 2.25,
+          "line": "3.5",
+          "under": 1.6
+        },
+        "current": {
+          "over": 1.7,
+          "line": "2.5",
+          "under": 2.05
+        }
+      },
+      "match_time": "2026-12-29 16:45:00",
+      "series": {
+        "points": 1
+      }
+    },
+    "direction": "home",
+    "direction_prob": 0.456,
+    "direction_margin": 0.1684,
+    "handicap_ev": {
+      "handicap": -1.0,
+      "probs": {
+        "home": 0.214,
+        "draw": 0.2286,
+        "away": 0.5574
+      },
+      "edges": {
+        "home": -0.1077,
+        "draw": -0.1312,
+        "away": -0.1249
+      },
+      "odds": {
+        "home": 4.17,
+        "draw": 3.8,
+        "away": 1.57
+      },
+      "best_sel": "home",
+      "best_edge": -0.1077,
+      "recommended": false
+    },
+    "kelly_edge": -0.0834
+  }
+]
