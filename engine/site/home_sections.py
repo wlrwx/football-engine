@@ -394,6 +394,8 @@ def _results_section(results, predictions, review_ledger=None, target_date=""):
     total_brier = 0.0
     total_pnl = 0.0
     matched = 0
+    # 同一场比赛可能以多种 ID 存在于 results（如编号 ID 与数据源 ID），按预测场次去重（与账本结算口径一致）
+    _seen_preds: set = set()
 
     for r in results:
         mid = r.get("match_id", "")
@@ -411,6 +413,11 @@ def _results_section(results, predictions, review_ledger=None, target_date=""):
                 pred = pred_map.get(f"{hm}_vs_{aw}")
         if not pred:
             continue
+
+        _key = pred.get("match_id") or id(pred)
+        if _key in _seen_preds:
+            continue
+        _seen_preds.add(_key)
 
         matched += 1
         # 实际结果
