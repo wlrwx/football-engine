@@ -80,7 +80,7 @@
       <div class="hero-cell">
         <div class="sum-label">高置信 ≥0.60</div>
         <div class="sum-val" style="color:var(--green)">0</div>
-        <div class="sum-sub">历史同档命中 70.9%（n=543）</div>
+        <div class="sum-sub">历史同档命中 71.0%（n=544）</div>
       </div>
       <div class="hero-cell">
         <div class="sum-label">接近抛硬币 &lt;0.50</div>
@@ -193,7 +193,7 @@
       </div>
       <div class="tab-content active" id="m0-model"><div style="font-size:0.68rem;color:var(--dim);margin:0 0 6px;padding:6px 8px;background:var(--surface2);border-radius:6px"><b style="color:var(--text-secondary)">融合归因链</b> base_model &rarr; fuse_two_way<span style="margin-left:8px">末态 H0.456 D0.256 A0.288</span></div>
       <div class="risk-banner"><b>⚠ 数据新鲜度</b>：数据新鲜度风险（watch/alert）</div>
-      <div class="signal-strip"><span class="info-chip">置信度 <b>27%</b></span><span class="info-chip" style="color:var(--purple)">赔率变动 平3.27→3.50↑ 客2.78→2.62↓</span><span class="info-chip" style="color:var(--teal, #14b8a6)">水位监控 2次 · 主↓0.9% · 客↑1.6% · 跨171min</span><span class="info-chip" style="color:var(--amber)">分歧 <b>14%</b></span><span class="info-chip"><span class="pick-label hcap-label" title="让球玩法（市场盘口观点）：主队让1球（主队开场先减1球再算胜平负），与上方模型预测不同源">让球盘 主让1</span> <span class="pick-val away" style="border-color:var(--red)">客胜 56%</span></span></div>
+      <div class="signal-strip"><span class="info-chip">置信度 <b>27%</b></span><span class="info-chip" style="color:var(--purple)">赔率变动 平3.27→3.50↑ 客2.78→2.62↓</span><span class="info-chip" style="color:var(--teal, #14b8a6)">水位监控 2次 · 主↓0.9% · 客↑1.6% · 跨253min</span><span class="info-chip" style="color:var(--amber)">分歧 <b>14%</b></span><span class="info-chip"><span class="pick-label hcap-label" title="让球玩法（市场盘口观点）：主队让1球（主队开场先减1球再算胜平负），与上方模型预测不同源">让球盘 主让1</span> <span class="pick-val away" style="border-color:var(--red)">客胜 56%</span></span></div>
       <div class="provenance-box"><div class="provenance-grid"><div><span>原始模型</span><strong>主胜 59%</strong></div><div><span>市场</span><strong>主胜 45%</strong></div><div><span>最终</span><strong>主胜 46%</strong></div></div><p>最终倾向与市场基本一致</p><p>实际权重：模型 6% · 市场 94% · DJYY 0%</p></div>
       <div class="waterfall-card"><div class="wf-head"><span>融合归因瀑布图 · 聚焦 <b>主胜</b></span><span class="wf-sub">共 2 步可审计追踪</span></div><div class="wf-row"><span class="wf-label" title="base_model">原始统计模型 (DC+MC)</span><div class="wf-track"><div class="wf-bar home" style="width:58.9%"></div></div><span class="wf-val">58.9%</span><span class="wf-delta base">起点</span></div><div class="wf-row"><span class="wf-label" title="fuse_two_way">双源融合 (模型+市场)</span><div class="wf-track"><div class="wf-bar home" style="width:45.6%"></div></div><span class="wf-val">45.6%</span><span class="wf-delta neg">-13.3pp</span></div></div>
       <table class="model-table">
@@ -402,7 +402,7 @@
   <div style="overflow-x:auto">
   <table class="edge-table">
     <tr><th>场次</th><th>对阵</th><th>快照数</th><th>近期水位变化</th><th>跨度</th></tr>
-    <tr><td>周二001</td><td>墨尔本胜利 vs 惠灵顿</td><td>2次</td><td>主↓0.9% 客↑1.6%</td><td style="color:var(--dim)">跨171min</td></tr>
+    <tr><td>周二001</td><td>墨尔本胜利 vs 惠灵顿</td><td>2次</td><td>主↓0.9% 客↑1.6%</td><td style="color:var(--dim)">跨253min</td></tr>
   </table>
   </div></div>
     </details>
@@ -414,17 +414,17 @@
       <div class="sys-card">
         <h4>熔断器</h4>
         <div class="sys-row"><span class="k">状态</span><span class="tier-indicator safe">T0 · Shadow &middot; x1.00</span></div>
-        <div class="sys-row"><span class="k">连续</span><span class="v" style="color:var(--red)">2连负</span></div>
-        <div class="sys-row"><span class="k">胜率</span><span class="v">49.7% (1267胜 / 1283负)</span></div>
+        <div class="sys-row"><span class="k">连续</span><span class="v" style="color:var(--green)">1连胜</span></div>
+        <div class="sys-row"><span class="k">胜率</span><span class="v">49.7% (1268胜 / 1283负)</span></div>
         <div class="sys-row"><span class="k">日盈亏</span><span class="v" style="color:var(--dim)">&yen;0</span></div>
         <div class="sys-row"><span class="k">周盈亏</span><span class="v" style="color:var(--dim)">&yen;0</span></div>
       </div>
       <div class="sys-card">
         <h4>决策完整性</h4>
-        <div class="sys-row"><span class="k">创建时间</span><span class="v">2026-12-28T18:57:52</span></div>
-        <div class="sys-row"><span class="k">版本</span><span class="v">2</span></div>
+        <div class="sys-row"><span class="k">创建时间</span><span class="v">2026-12-28T20:20:20</span></div>
+        <div class="sys-row"><span class="k">版本</span><span class="v">3</span></div>
         <div class="sys-row"><span class="k">算法</span><span class="v">SHA-256</span></div>
-        <div class="hash">a5451f244c76b685972f65fc7628106464b707d5378d512bb7d3cacabfe9932e</div>
+        <div class="hash">44a80f24416cdd4cdc096afef5490ae09d90a454dce11a29abbbaf1e39811514</div>
       </div>
       <div class="sys-card">
         <h4>模型配置</h4>
@@ -450,7 +450,7 @@
   <!-- FOOTER -->
   <div class="footer">
     <div class="chain">DC+MC &rarr; Shin去水 &rarr; 四源融合(模型5% / 市场75% / DJYY20%) &rarr; 后处理链(每步可开关)</div>
-    <p>数据源: 体彩 / 新浪 / 500万 / DJYY &middot; 零服务器 GitHub Actions &middot; <a href="https://github.com/wlrwx/football-engine">源代码</a> &middot; 构建版本 v2026.12.29-0258 (6b38059) (北京时间)</p>
+    <p>数据源: 体彩 / 新浪 / 500万 / DJYY &middot; 零服务器 GitHub Actions &middot; <a href="https://github.com/wlrwx/football-engine">源代码</a> &middot; 构建版本 v2026.12.29-0420 (7f6c4c5) (北京时间)</p>
     <p class="disclaimer">仅供研究学习，不构成任何投注建议。模型输出为概率估计，不保证准确性。</p>
   </div>
 
