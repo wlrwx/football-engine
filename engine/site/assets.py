@@ -278,10 +278,12 @@ a:hover { text-decoration:underline; }
 .m-team-name {
   font-size:0.86rem; font-weight:600; color:var(--text);
   white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  flex:1 1 auto; min-width:0;
 }
 .m-team-name.fav { font-weight:800; }
 .m-team-stat { font-size:0.72rem; color:var(--dim); font-weight:600; flex-shrink:0; }
-.m-team-stat.score { font-size:0.88rem; font-weight:800; color:var(--text); }
+/* 完赛后比分固定在队名左侧，xG 保持原位（2026-12-28，替代原 m-team-stat.score 占位） */
+.m-score-left { font-size:0.88rem; font-weight:800; color:var(--text); flex-shrink:0; min-width:1.4em; text-align:center; font-variant-numeric:tabular-nums; }
 
 .m-probs { display:flex; flex-direction:column; gap:5px; min-width:0; }
 .odd-row { display:grid; grid-template-columns:42px repeat(3, minmax(0, 1fr)); gap:4px; align-items:stretch; }
