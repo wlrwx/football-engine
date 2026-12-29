@@ -421,7 +421,7 @@ def _render_html(today, predictions, bundle, ticket, breaker, health, results=No
   <!-- FOOTER -->
   <div class="footer">
     <div class="chain">{_pipeline_desc()}</div>
-    <p>数据源: 体彩 / 新浪 / 500万 / DJYY &middot; 零服务器 GitHub Actions &middot; <a href="https://github.com/wlrwx/football-engine">源代码</a> &middot; 构建版本 {_site_build_stamp()} (北京时间)</p>
+    <p>数据源: 体彩 / 新浪 / 500万 / DJYY &middot; 零服务器 GitHub Actions &middot; <a href="https://github.com/wlrwx/football-engine">源代码</a> &middot; 构建版本 {_site_build_stamp()} (北京时间) &middot; <a href="selfcheck.html">构建自检</a></p>
     <p class="disclaimer">仅供研究学习，不构成任何投注建议。模型输出为概率估计，不保证准确性。</p>
   </div>
 
