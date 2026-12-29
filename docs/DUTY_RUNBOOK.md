@@ -57,6 +57,8 @@ PROJECT.md 记的「下一步② duty 与 launchd 并发无锁」就是这个。
 
 | 现象 | 含义 | 处理 |
 |---|---|---|
+| `红线 prediction_pending` | daily 已跑（`import_manifest` 在）却没 `predictions.json` | **先读 `data/daily/<今天>/slate_status.json`**：`status=empty_slate`（当日无在售）属正常，摘要已不因此报红线；有在售却没产出才查那一轮 CI / 回仓 |
+| `红线 truth_snapshot_empty` / `truth_snapshot_stale` | 「服务端真值 0 条」有两种相反成因 | 看摘要里的「判因」：全板 msgId=1 自己取不到（例「预测挑战功能已暂停」）= 厂商侧，等恢复、**别播种**；只有全板正常而 msgId=11 返回 0 条才是旧 JWT 半失效，叫用户 `./fe-agent seed`。两种都别改账本 |
 | `mint 失败` / HTTP 401 | 浏览器 session 死透（remember-me 也过期，约 14 天） | 用户跑 `./fe-agent seed`（= `scripts/njstats_seed_login.py`）。**绝不尝试自动过验证码** |
 | `推 secret → 401` / `Bad credentials` | GitHub token 失效 | 更新 `~/.football-engine/github_token`（`./fe-agent ghtoken`） |
 | `SSLError` / `ReadTimeout`（www.njstats.cn） | 站点侧抖动 | 下一轮自愈，记录即可 |

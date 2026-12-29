@@ -292,6 +292,25 @@ FORECAST_RUN_LIVE_STATES = frozenset(
     {"queued", "requested", "waiting", "pending", "in_progress"})
 
 
+def slate_reason(day_dir: Path) -> str:
+    """daily 自己写的休市/空盘标记，返回 reason；空串 = 没有 / 不可信。
+
+    为什么摘要也得读它：#167 只把这份标记接进了 CI 侧的 `engine/selfcheck.py`，
+    duty 摘要这条链没跟上——2026-12-23、24 两天 slate_status 早写着
+    `no_fixtures_for_date`（当天无在售），摘要仍拿「manifest 在、predictions 不在」
+    喊 prediction_pending，把人叫去看一条没坏的路。
+    判定口径与 `engine/selfcheck._load_empty_slate` 一致：缺失、损坏、
+    status 不是 empty_slate 一律算没有（宁可照旧喊，也不要拿坏文件闭嘴）。
+    """
+    try:
+        data = json.loads((day_dir / "slate_status.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return ""
+    if isinstance(data, dict) and data.get("status") == "empty_slate":
+        return str(data.get("reason") or "no_fixtures_for_date")
+    return ""
+
+
 def daily_products(day_dir: Path, today_iso: str, forecast_last_date: str = "",
                    forecast_age_h: float | None = None,
                    forecast_run_status: str = "",
@@ -308,6 +327,8 @@ def daily_products(day_dir: Path, today_iso: str, forecast_last_date: str = "",
     now = now or datetime.now(BJT)
     return {"predictions": (day_dir / "predictions.json").exists(),
             "manifest": (day_dir / "import_manifest.json").exists(),
+            # 休市/空盘理由（空串=没有）：当天本来就没场次可投时，缺 predictions 是正常结果
+            "empty_slate": slate_reason(day_dir),
             "forecast_today": (forecast_last_date == today_iso) if forecast_last_date else None,
             "forecast_last_date": forecast_last_date,
             "forecast_age_h": forecast_age_h,
@@ -321,7 +342,7 @@ def daily_products(day_dir: Path, today_iso: str, forecast_last_date: str = "",
 
 def coverage_state(daily: dict | None) -> str:
     """「匹配0」在 daily 产物侧的形状：
-    overlap / pending / not_due / not_generated / landing / stuck / unknown / hole。
+    overlap / empty_slate / pending / not_due / not_generated / landing / stuck / unknown / hole。
 
     只有 **hole**（今天这一轮 CI 跑过了却什么都没落库）才够格说「回仓被拦」——
     2026-12-03 那张工单就是栽在这里：Actions 状态读不到时旧判据把「看不见」
@@ -331,6 +352,10 @@ def coverage_state(daily: dict | None) -> str:
     d = daily or {}
     if d.get("predictions"):
         return "overlap"
+    if d.get("empty_slate"):
+        # 休市/空盘日：daily 已写明当天没有场次，产物本来就不该在（12-23/24 实测）。
+        # 排在 manifest 前面：空盘日 import_manifest 常常照写（拉了源文件才发现没盘）。
+        return "empty_slate"
     if d.get("manifest"):
         return "pending"
     if d.get("forecast_today") is None:
@@ -357,8 +382,11 @@ def coverage_state(daily: dict | None) -> str:
 
 
 def coverage_note(daily: dict | None) -> str:
-    """not_due / landing 只写进正文、不占红线位：派单器按 code 派单，模型只在有红线时才被叫醒。"""
+    """not_due / landing / empty_slate 只写进正文、不占红线位：派单器按 code 派单，模型只在有红线时才被叫醒。"""
     state = coverage_state(daily)
+    if state == "empty_slate":
+        return (f"当天没有可投场次（slate_status=empty_slate/{(daily or {}).get('empty_slate')}），"
+                "daily 不产 predictions.json 是正常结果——既不是没跑过，也不是回仓被拦")
     if state == "landing":
         d = daily or {}
         age = d.get("forecast_age_h")
@@ -373,6 +401,39 @@ def coverage_note(daily: dict | None) -> str:
     return (f"当天 data/daily/ 两个产物都不在，但 daily-forecast 今天这一轮还没跑过"
             f"（上次 {daily.get('forecast_last_date') or '?'}）——新北京日的首轮最早 00:15，"
             f"{NOT_DUE_GRACE_H:g}h 内算时序空窗，不是回仓被拦")
+
+
+def truth_cause(board_down: dict | None, session_dead: dict | None) -> tuple[str, str]:
+    """truth_snapshot_* 的成因口径，返回（判因, 人的动作）。
+
+    写死一句就会指错方向：两种成因的修法正好相反（2026-12-23 定下的判别法）。
+
+      ① 厂商侧：全板（msgId=1）本身就 0 场或取数失败，私有端点（msgId=11）跟着
+         没数据——2026-12-20 起就是这种（消息「预测挑战功能已暂停」）。修法是等厂商，
+         **播种改不动厂商侧**，叫人登录只会白跑。
+      ② 登录态半失效：全板照常出数，msgId=11 却 HTTP 200 + 0 条（2026-11-08 实测），
+         或无头续期已写 auth_dead——只有这种该叫人在浏览器重新登录播种。
+
+    全板证据优先于续期结论：全板取不到时，「真值 0 条」已经被厂商解释完了。
+    """
+    if board_down:
+        why = str(board_down.get("why") or "未记原因")
+        extra = ("" if not session_dead else
+                 f"（另：无头续期已判 auth_dead（{session_dead.get('at', '?')}），"
+                 "等厂商恢复后跑 ./fe-agent seed 重登一次）")
+        return (f"厂商侧全板取不到数（{why}）",
+                f"全板 msgId=1 本身就取不到（{why}），私有端点 msgId=11 跟着没数据，与登录态无关："
+                f"等厂商恢复，**不要播种、不要改账本**，也别把旧快照当今天的真值；"
+                f"恢复后 duty 首轮会自己补上{extra}")
+    if session_dead:
+        return ("登录态已无法自动续期（auth_dead）",
+                f"无头续期已判 auth_dead（{session_dead.get('at', '?')}）：让用户跑 ./fe-agent seed "
+                "在浏览器重新登录再播种；修好前别把旧快照当今天的真值，也别改账本")
+    return ("缓存 JWT 半失效（全板正常、私有端点静默返回空）",
+            "半失效的旧 JWT 只剩公开接口能用（全板正常、私有端点静默返回空）："
+            "让用户在浏览器重新登录再播种（./fe-agent seed），别改账本、也别信这份空快照；"
+            "若 JWT 解出来仍在效期，那就不是登录态，而是 msgId=11 被降级/网关变更或解析退化"
+            "——查 duty.log 的 server-snapshot 行")
 
 
 def build_red_flags(rounds: dict, errors: dict, attr: dict | None, st: dict,
@@ -416,6 +477,13 @@ def build_red_flags(rounds: dict, errors: dict, attr: dict | None, st: dict,
                 "当天预测未产出：daily 已跑（import_manifest 在）但没有 predictions.json",
                 "先查体彩当天是否有在售（编号日期==今天）：无在售=当日无机会，属正常；"
                 "有在售却没产出，才查那一轮 CI 是否红/回仓是否被拦")
+        elif state == "empty_slate":
+            # 休市/空盘日：daily 已在 slate_status.json 写明当天没场次（12-23、24 连红
+            # 两天的 prediction_pending 就是这个形状）。与 not_due/landing 同一处理：
+            # 只在正文留一行（collect 里的 coverage_note），不占红线位——红线会派单、
+            # 会叫醒模型，而当天没有任何东西要修。判定只多分这一类：slate 文件缺失、
+            # 损坏或 status 不是 empty_slate 时，上面的 prediction_pending 照旧喊。
+            pass
         elif state == "stuck":
             add("prediction_run_stuck",
                 (f"当天 data/daily/ 两个产物都不在，而今天这一轮 daily-forecast 触发已 "
@@ -492,19 +560,19 @@ def build_red_flags(rounds: dict, errors: dict, attr: dict | None, st: dict,
             "网关 JWT 实测可活 7 天+（20h 只是 mint 续期上限、不是失效时间）：不用抢时间但别拖，"
             "择机跑 ./fe-agent seed；厂商 5xx 不算此类（已按上游单独报）")
     if truth:
+        cause, action = truth_cause(board_down, session_dead)
         add("truth_snapshot_empty",
-            f"最后一次服务端真值 0 条，而本地账已有 {truth['local_records']} 条注单",
-            "半失效的旧 JWT 只剩公开接口能用（全板正常、私有端点静默返回空）："
-            "让用户在浏览器重新登录再播种，别改账本、也别信这份空快照")
+            f"最后一次服务端真值 0 条，而本地账已有 {truth['local_records']} 条注单（判因：{cause}）",
+            action)
     # 「文件断更」与「空返回」是两种形状：前者连日志都没有（11-05→11-07 三天没文件），
     # 只能靠文件时间戳发现。厂商 5xx 已由 error_upstream 报（修法是等），同根因不重复报。
     if st.get("records") and (truth_age is None or truth_age > TRUTH_STALE_H):
         if not any(f["code"] == "error_upstream" for f in flags):
             age = "从未落盘" if truth_age is None else f"已 {truth_age:.0f}h 未更新"
+            cause, action = truth_cause(board_down, session_dead)
             add("truth_snapshot_stale",
-                f"服务端真值快照{age}，而本地账已有 {st['records']} 条注单",
-                "私有端点（msgId=11）可能被降级/网关变更，或解析退化：看 duty.log 的 "
-                "server-snapshot 行；修好前别把旧快照当今天的真值，也别改账本")
+                f"服务端真值快照{age}，而本地账已有 {st['records']} 条注单（判因：{cause}）",
+                action)
     if st.get("missing_fields"):
         add("record_fields_missing", f"{st['missing_fields']} 条 ev_site 注缺 gate/ev_site/site_odds 字段",
             "实验采集前提受损，查提交脚本写盘字段")

@@ -1,6 +1,24 @@
 # PROJECT.md — football-engine（竞彩足球概率引擎）
 
 > [!IMPORTANT] 交接卡（收工必更新；冷启动只读这块）
+> 状态: doing　更新: 2026-12-24（摘要别再拿「当日无在售」喊红线，也别再叫人为厂商暂停去重登）
+> 本轮(12-24, fix/ops-digest-empty-slate-and-truth-cause):
+>   ① 现场：12-23、24 两天 `prediction_pending` 连红，但 `data/daily/<date>/slate_status.json`
+>      早写着 `empty_slate / no_fixtures_for_date`（12-24 raw_fixture_count=6，12-23=27，
+>      都是当天无在售）；同时 `truth_snapshot_empty/stale` 的处置文案叫人「在浏览器重新登录再播种」，
+>      而 12-20 起真因是厂商暂停挑战（全板 msgId=1 带「预测挑战功能已暂停」）——白跑一轮播种。
+>   ② 根因：#167 只把空盘标记接给了 CI 侧的 `engine/selfcheck.py`，`scripts/ops_digest.py` 的
+>      `coverage_state()` 仍只看 manifest；truth 红线又只写了一种成因的文案。
+>   ③ 修法：新增 `slate_reason()`（口径与 `selfcheck._load_empty_slate` 一致：缺失/损坏/非
+>      empty_slate 一律算没有），`daily_products` 带出 `empty_slate`，`coverage_state` 在 manifest
+>      判前多分一类 `empty_slate`——与 not_due/landing 同处理，只进正文 `coverage_note`，不占红线位、
+>      不派单；新增 `truth_cause()`，全板取不到（含暂停）= 厂商侧等恢复且明写「不要播种」，
+>      auth_dead 或全板正常而 msgId=11 空 = 才叫用户 `./fe-agent seed`；detail 带「判因」可回溯。
+>   ④ 12-24 实测：本 worktree 跑 `scripts/ops_digest.py`（不 `--write`），红线从 4 条降到 3 条，
+>      `prediction_pending` 消失，truth 两条改说「等厂商恢复、不要播种」。
+>      `tests/test_ops_digest.py` +10 例（含整条 `collect()` 回放与脏 slate 不得闭嘴）；
+>      全量 1649 passed / 13 skipped，ruff 净；未碰账本、`challenge_policy.json`、`EXPERIMENTS.md`。
+> 下一步: 合入后等下一轮 :05/:35 duty 确认告警不重复唤醒；两条 paused 的执行器要不要恢复仍是人的决定。
 > 状态: doing　更新: 2026-12-23（`./fe-agent seed` 白屏形状兜底 —— 播种别再漏掉已发出的新 JWT）
 > 本轮(12-23, fix/seed-login-white-screen-token):
 >   ① 现场：用户在播种窗口里登录**成功**（profile 的 localStorage 里留下了 iat=11:18、账号 id 与在用那枚同一账号的新 JWT），但前端跳转撞厂商 `/api/user/*` 502 停在错误页，脚本轮询 5 分钟自己超时关窗 —— `njstats_jwt` 里仍是 12-03 那枚过期 488h 的旧 token，值守于是每轮继续报 `truth_snapshot_empty`/`truth_snapshot_stale` 并反复叫人播种。
