@@ -70,12 +70,12 @@ def _match_card(p, value_matches, idx, results_map=None):
                 score_rank_html = f' <span class="ar-hit {_badge_cls}" title="比分命中候选第{_rank}位">🎯{_rank}</span>'
             settled_badge = f'<span class="ar-hit {hit_cls}" title="赛果 {settled_hs}-{settled_as}">{hit_icon}</span>{score_rank_html}'
 
-    if settled_hs is not None:
-        home_stat_html = f'<span class="m-team-stat score" title="终场比分">{settled_hs}</span>'
-        away_stat_html = f'<span class="m-team-stat score" title="终场比分">{settled_as}</span>'
-    else:
-        home_stat_html = f'<span class="m-team-stat" title="本场模型预期进球 xG">xG {xg_h:.2f}</span>'
-        away_stat_html = f'<span class="m-team-stat" title="本场模型预期进球 xG">xG {xg_a:.2f}</span>'
+    # 2026-12-28：完赛后比分左移到队名前，xG 保持原位——赛前赛后同列对齐，
+    # 避免复盘后 xG 被比分顶掉、看起来像"没了"（命中 ✓/✗ 徽章仍在主推区）。
+    home_stat_html = f'<span class="m-team-stat" title="本场模型预期进球 xG">xG {xg_h:.2f}</span>'
+    away_stat_html = f'<span class="m-team-stat" title="本场模型预期进球 xG">xG {xg_a:.2f}</span>'
+    home_score_html = f'<span class="m-score-left" title="终场比分">{settled_hs}</span>' if settled_hs is not None else ""
+    away_score_html = f'<span class="m-score-left" title="终场比分">{settled_as}</span>' if settled_as is not None else ""
 
     cutoff_early = False
     if settled_hs is None and len(kickoff_short) >= 5 and ":" in kickoff_short:
@@ -254,10 +254,12 @@ def _match_card(p, value_matches, idx, results_map=None):
 
       <div class="m-teams">
         <div class="m-team-row">
+          {home_score_html}
           <span class="m-team-name {'fav' if pred_dir == 'home' else ''}">{p.get('home_team', '')}</span>
           {home_stat_html}
         </div>
         <div class="m-team-row">
+          {away_score_html}
           <span class="m-team-name {'fav' if pred_dir == 'away' else ''}">{p.get('away_team', '')}</span>
           {away_stat_html}
         </div>
