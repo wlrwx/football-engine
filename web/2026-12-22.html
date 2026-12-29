@@ -30,7 +30,7 @@
   --shadow:0 1px 3px rgba(0,0,0,.35);
   --shadow-lift:0 8px 24px rgba(0,0,0,.55);
 }</style>
-<link rel="stylesheet" href="assets/daily.165438ef1c.css">
+<link rel="stylesheet" href="assets/daily.d68bc1d7cc.css">
 </head>
 <body>
 <div class="page">
@@ -48,7 +48,7 @@
       <button type="button" id="brief-modal-open" class="icon-btn" title="查看并复制今日精选摘要卡">📋 摘要卡</button>
       <button type="button" id="theme-toggle" class="icon-btn" title="切换亮色/暗黑终端主题">☾ 暗黑</button>
       <a href="track-record.html" class="nav-link">全量战绩 ↗</a>
-      <span class="badge ok" title="⚠ 2026-12-29: market_fair 覆盖率不足（1/1）——市场源缺失; ⚠ 2026-12-29: DJYY 是死源——名义权重 0.20 但实际贡献 0（1 场全部为 0）">正常（3条提示）</span>
+      <span class="badge ok" title="⚠ 2026-12-29: DJYY 覆盖率偏低 2/16——该源大面积失效; ⚠ 2026-12-29: 模型有效权重均值仅 6.1%（名义 0.05）——系统实质接近纯市场基准">正常（2条提示）</span>
     </div>
   </div>
 
@@ -159,12 +159,14 @@
 
       <div class="m-teams">
         <div class="m-team-row">
+          <span class="m-score-left" title="终场比分">3</span>
           <span class="m-team-name fav">布拉加</span>
-          <span class="m-team-stat score" title="终场比分">3</span>
+          <span class="m-team-stat" title="本场模型预期进球 xG">xG 2.61</span>
         </div>
         <div class="m-team-row">
+          <span class="m-score-left" title="终场比分">2</span>
           <span class="m-team-name ">维塞乌</span>
-          <span class="m-team-stat score" title="终场比分">2</span>
+          <span class="m-team-stat" title="本场模型预期进球 xG">xG 1.21</span>
         </div>
       </div>
 
@@ -371,12 +373,14 @@
 
       <div class="m-teams">
         <div class="m-team-row">
+          <span class="m-score-left" title="终场比分">1</span>
           <span class="m-team-name fav">国际米兰</span>
-          <span class="m-team-stat score" title="终场比分">1</span>
+          <span class="m-team-stat" title="本场模型预期进球 xG">xG 1.74</span>
         </div>
         <div class="m-team-row">
+          <span class="m-score-left" title="终场比分">2</span>
           <span class="m-team-name ">拉齐奥</span>
-          <span class="m-team-stat score" title="终场比分">2</span>
+          <span class="m-team-stat" title="本场模型预期进球 xG">xG 2.81</span>
         </div>
       </div>
 
@@ -577,12 +581,14 @@
 
       <div class="m-teams">
         <div class="m-team-row">
+          <span class="m-score-left" title="终场比分">3</span>
           <span class="m-team-name fav">葡萄牙体育</span>
-          <span class="m-team-stat score" title="终场比分">3</span>
+          <span class="m-team-stat" title="本场模型预期进球 xG">xG 3.16</span>
         </div>
         <div class="m-team-row">
+          <span class="m-score-left" title="终场比分">1</span>
           <span class="m-team-name ">埃斯托里</span>
-          <span class="m-team-stat score" title="终场比分">1</span>
+          <span class="m-team-stat" title="本场模型预期进球 xG">xG 1.28</span>
         </div>
       </div>
 
@@ -930,7 +936,7 @@
   <!-- FOOTER -->
   <div class="footer">
     <div class="chain">DC+MC &rarr; Shin去水 &rarr; 四源融合(模型5% / 市场75% / DJYY20%) &rarr; 后处理链(每步可开关)</div>
-    <p>数据源: 体彩 / 新浪 / 500万 / DJYY &middot; 零服务器 GitHub Actions &middot; <a href="https://github.com/wlrwx/football-engine">源代码</a> &middot; 构建版本 v2026.12.29-1023 (1a23878) (北京时间)</p>
+    <p>数据源: 体彩 / 新浪 / 500万 / DJYY &middot; 零服务器 GitHub Actions &middot; <a href="https://github.com/wlrwx/football-engine">源代码</a> &middot; 构建版本 v2026.12.29-1439 (3c640de) (北京时间)</p>
     <p class="disclaimer">仅供研究学习，不构成任何投注建议。模型输出为概率估计，不保证准确性。</p>
   </div>
 
