@@ -1,0 +1,133 @@
+{
+  "stable": [],
+  "value": [],
+  "lottery": [],
+  "total_stake": 0,
+  "expected_roi": 0.0,
+  "bankroll": 3664.3059000000003,
+  "breaker_multiplier": 1.0,
+  "parlay": [],
+  "parlay_pool_n": 0,
+  "score_parlay": [],
+  "parlay_stake": 0,
+  "reference_singles": [
+    {
+      "match_id": "2026-12-30_周三007",
+      "home_team": "阿斯顿维拉",
+      "away_team": "利物浦",
+      "competition": "英超",
+      "selection": "home",
+      "odds": 2.4,
+      "prob": 0.3865,
+      "cal_prob": 0.3985,
+      "fair_edge": 0.0176,
+      "raw_ev": -0.0724,
+      "cal_ev": -0.0436,
+      "had_single": true,
+      "risk_tags": [],
+      "stake": 0.0,
+      "is_reference": true
+    },
+    {
+      "match_id": "2026-12-30_周三005",
+      "home_team": "纽卡斯尔联",
+      "away_team": "诺丁汉森林",
+      "competition": "英超",
+      "selection": "home",
+      "odds": 1.88,
+      "prob": 0.4847,
+      "cal_prob": 0.4709,
+      "fair_edge": 0.0044,
+      "raw_ev": -0.0888,
+      "cal_ev": -0.1147,
+      "had_single": false,
+      "risk_tags": [],
+      "stake": 0.0,
+      "is_reference": true
+    }
+  ],
+  "reference_parlays": [
+    {
+      "parlay_type": "2串1",
+      "legs": [
+        {
+          "match_id": "2026-12-30_周三007",
+          "home_team": "阿斯顿维拉",
+          "away_team": "利物浦",
+          "competition": "英超",
+          "selection": "home",
+          "odds": 2.4,
+          "prob": 0.3865,
+          "cal_prob": 0.3985
+        },
+        {
+          "match_id": "2026-12-30_周三005",
+          "home_team": "纽卡斯尔联",
+          "away_team": "诺丁汉森林",
+          "competition": "英超",
+          "selection": "home",
+          "odds": 1.88,
+          "prob": 0.4847,
+          "cal_prob": 0.4709
+        }
+      ],
+      "combined_odds": 4.51,
+      "combined_prob": 0.1873,
+      "cal_prob": 0.1877,
+      "cal_roi": -0.1535,
+      "stake": 0.0,
+      "recommended": false,
+      "is_reference": true
+    },
+    {
+      "parlay_type": "2串1",
+      "legs": [
+        {
+          "match_id": "2026-12-30_周三007",
+          "home_team": "阿斯顿维拉",
+          "away_team": "利物浦",
+          "competition": "英超",
+          "selection": "home",
+          "odds": 2.4,
+          "prob": 0.3865,
+          "cal_prob": 0.3985
+        },
+        {
+          "match_id": "2026-12-30_周三004",
+          "home_team": "水晶宫",
+          "away_team": "伯恩茅斯",
+          "competition": "英超",
+          "selection": "away",
+          "odds": 1.78,
+          "prob": 0.4921,
+          "cal_prob": 0.4709
+        }
+      ],
+      "combined_odds": 4.27,
+      "combined_prob": 0.1902,
+      "cal_prob": 0.1877,
+      "cal_roi": -0.1985,
+      "stake": 0.0,
+      "recommended": false,
+      "is_reference": true
+    }
+  ],
+  "reference_note": "低损参考方案（含水负EV，2串1抽水会叠乘，建议注额 ¥0，不计入实盘盈亏与熔断）",
+  "total_exposure": 0.0,
+  "_stake_note": "total_stake = Kelly 分配池（stable/value/lottery）；total_exposure = total_stake + parlay_stake，才是真实投注额",
+  "parlay_calibration": {
+    "overall": 0.5452,
+    "n": 1526,
+    "table": {
+      "0.35": 0.3985,
+      "0.4": 0.4167,
+      "0.45": 0.4709,
+      "0.5": 0.4449,
+      "0.55": 0.5349,
+      "0.6": 0.6604,
+      "0.65": 0.6471,
+      "0.7": 0.7854
+    },
+    "note": "串关 EV 用账本校准命中率（模型概率高估，0.55-0.60 段仅 31.6% 命中）；推荐=校准EV>0"
+  }
+}
