@@ -417,6 +417,13 @@ def build_site(recent_days: int | None = 7, force_all: bool = False, skip_if_unc
     try:
         _tr = _render_track_record(ROOT / "data" / "state", web_dir, asset_paths=asset_paths)
         print(f"[build_site] 📈 Track Record 页已生成: {_tr}")
+        try:
+            from engine.site.common import _site_build_stamp as _stamp
+            from engine.site.selfcheck import write_selfcheck
+
+            print(f"[build_site] 🩺 自检页已生成: {write_selfcheck(ROOT, web_dir, _stamp())}")
+        except Exception as _e:
+            print(f"[build_site] ⚠ 自检页跳过: {_e}")
     except Exception as e:
         print(f"[build_site] ⚠ Track Record 生成跳过: {e}")
 

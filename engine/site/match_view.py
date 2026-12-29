@@ -401,16 +401,19 @@ def _format_play_outcome(play, sel):
 def _best_match_ev(p):
     """提取单场跨玩法（胜平负 / 让球 / 全玩法）最佳正EV信息: (edge, label, odd_str)"""
     candidates = []
+    # 2026-12-29 补齐（自检页探测「合成赔率不进首页 EV 卡片」）：合成赔率由模型概率自生成，
+    # 胜平负/凯利 EV 属自指（prob×odds(prob)），不得入选；让球/全玩法 EV 走各自市场字段，不受影响。
+    _odds_synth = bool(p.get("odds_synthetic"))
     _dir_names = (("home", "主胜"), ("draw", "平局"), ("away", "客胜"))
     for k, lbl in _dir_names:
         prob = p.get(f"{'home_win' if k == 'home' else ('away_win' if k == 'away' else 'draw')}_prob") or 0
         odd = p.get(f"{k}_odds") or 0
-        if odd and odd > 1.0 and prob > 0:
+        if not _odds_synth and odd and odd > 1.0 and prob > 0:
             ev = prob * odd - 1.0
             if 0.01 < ev <= 0.35:
                 candidates.append((ev, f"胜平负·{lbl}", f"@{odd:.2f}"))
     _ke = p.get("kelly_edge")
-    if isinstance(_ke, (int, float)) and _ke > 0.01:
+    if not _odds_synth and isinstance(_ke, (int, float)) and _ke > 0.01:
         _kd = p.get("direction") or "home"
         _kl = {"home": "主胜", "draw": "平局", "away": "客胜"}.get(_kd, _kd)
         _ko = p.get(f"{_kd}_odds") or 0
