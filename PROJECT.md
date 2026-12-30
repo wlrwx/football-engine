@@ -1,6 +1,15 @@
 # PROJECT.md — football-engine（竞彩足球概率引擎）
 
 > [!IMPORTANT] 交接卡（收工必更新；冷启动只读这块）
+> 状态: doing　更新: 2026-12-30（NJStats 新版纯 API 登录 `LMI_WEB_LOGIN` + 值守续期接入 + 整站只读客户端）
+> 本轮(12-30, feat/njstats-api-login-and-client):
+>   ① 新增纯 API 登录与续期模块 `scripts/njstats_api_login.py`：
+>      - 逆向对接新版 `POST /njserver/openApi/` protobuf 协议：`modId=0/msgId=15`（`LMI_WEB_LOGIN` 手机号/邮箱+密码直登，实测直通零验证码，签发 240h JWT）、
+>        `modId=0/msgId=3`（`LMI_RELOAD` 静默续期）、`modId=1021/msgId=0`（`UMI_info` 账号校验）。
+>      - 遇 `code in (4201, 4202)` 验证码风控立即停止并返回 `kind="captcha"` / exit `21`，绝不绕过；凭据仅从环境变量或仓库外 `~/.football-engine/njstats_account`（`0600`）读取。
+>   ② `scripts/njstats_duty.py` 在 `main()` 接入 `_api_ensure_jwt()`：优先走新版纯 API 续期/登录，避免旧 `/api/user/current` 持续 `HTTP 502` 导致令牌停在 12-03；`mint()` 与 `_resolve_mint()` 行为零回归。
+>   ③ 新增整站免费数据纯 API 只读客户端 `scripts/njstats_site_api.py`（实测全通：`intel` `2002/0`+`1008/1`、`matches` `2000/1` 含 xG/xGA 与多家机构初即赔率、`lottery` `1004/0+1` 竞彩全玩法赔率、`leagues` `2001/2` 134 联赛进度）。纯只读，不触碰账本/模型/策略权重。
+> 下一步: ① 明日（12-31）按冻结判据完成 E8/E9 结案及 E14 前瞻复核；② 可按需把 `njstats_site_api.py intel`（主/客伤停归属）与 `matches`（xG/xGA+平博初即盘口）落成 `store-only` 每日快照并升级 E16。
 > 状态: doing　更新: 2026-12-23（`./fe-agent seed` 白屏形状兜底 —— 播种别再漏掉已发出的新 JWT）
 > 本轮(12-23, fix/seed-login-white-screen-token):
 >   ① 现场：用户在播种窗口里登录**成功**（profile 的 localStorage 里留下了 iat=11:18、账号 id 与在用那枚同一账号的新 JWT），但前端跳转撞厂商 `/api/user/*` 502 停在错误页，脚本轮询 5 分钟自己超时关窗 —— `njstats_jwt` 里仍是 12-03 那枚过期 488h 的旧 token，值守于是每轮继续报 `truth_snapshot_empty`/`truth_snapshot_stale` 并反复叫人播种。
