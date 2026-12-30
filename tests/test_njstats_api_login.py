@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import base64
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -113,7 +114,8 @@ def test_ensure_jwt_prefers_cache_then_reload_then_login(tmp_path, monkeypatch):
     tok2, reason2 = al.ensure_jwt(min_ttl_h=4.0, creds_file=cf, jwt_file=jf, health_file=hf)
     assert tok2 == reloaded and reason2 == "reloaded"
     assert jf.read_text(encoding="utf-8") == reloaded
-    assert (jf.stat().st_mode & 0o777) == 0o600
+    if os.name != "nt":
+        assert (jf.stat().st_mode & 0o777) == 0o600
 
     # 3) Reload fails -> LMI_WEB_LOGIN fallback
     fresh_login = _fake_jwt(exp_offset_s=240 * 3600, uid="u2")
