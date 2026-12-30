@@ -1099,6 +1099,32 @@ def _log_recovery(minted) -> None:
         log("站点 API 恢复" + up)
 
 
+def _api_ensure_jwt() -> str | None:
+    """优先走新版 openApi 纯 API（LMI_RELOAD / LMI_WEB_LOGIN）获取新鲜 JWT。
+
+    与旧 `/api/user/current`（持续 502）解耦；遇到验证码绝不绕过，返回 None
+    交回旧 mint()/缓存兜底逻辑，保持既有测试与安全边界零回归。
+    """
+    if os.environ.get("DUTY_SKIP_API_LOGIN") == "1":
+        return None
+    try:
+        import njstats_api_login
+        tok, reason = njstats_api_login.ensure_jwt(min_ttl_h=6.0)
+    except Exception as exc:  # noqa: BLE001
+        log(f"⚠ api-login 调用异常（回退旧 mint）: {type(exc).__name__}")
+        return None
+    if tok:
+        if reason in ("reloaded", "logged_in"):
+            log(f"api-login: {reason}")
+        return tok
+    if reason == "captcha":
+        log("⚠ 运维红线 njstats_session_expiring: 纯 API 登录触发验证码（我不自动解验证码）"
+            " → 需人工登录播种")
+    elif reason == "auth_error":
+        log("⚠ api-login: 账号密码被拒，回退旧 mint（请核对 ~/.football-engine/njstats_account）")
+    return None
+
+
 def main() -> int:
     os.chdir(ROOT)
     if not ensure_on_main():
@@ -1112,7 +1138,7 @@ def main() -> int:
     #     就是把 .git/rebase-merge 留给下一轮（#41 的死循环入口）。
     if unmerged() or rebase_state() is not None:
         fix_conflicts()
-    _minted = mint()
+    _minted = _api_ensure_jwt() or mint()
     tok, _code, _msg = _resolve_mint(_minted)
     if _msg:
         log(_msg)
