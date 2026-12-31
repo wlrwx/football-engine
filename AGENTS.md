@@ -45,13 +45,12 @@
 
 推送走 SSH deploy key（remote 别名 `github-football-engine`，account `wlrwx`）。
 
-## 调度现状（2026-10-22 重排）
+## 调度现状（2026-12-31 精简同步）
 
-- **调度现状（2026-12-14 重排）**：Qoder 自动化已停用，原 `launchd com.football.duty`（每小时 :05/:35 跑 `./.venv/bin/python3 scripts/njstats_duty.py`）
-  也已迁入 **Cindy.app** 定时任务「竞彩预测挑战值守（每小时 :05/:35）」，模型 `neohorse-1.5-flash-preview`。
-  前置钩子 `scripts/schedule-checks/football-engine-duty.mjs` 会在每轮确定性执行 `scripts/njstats_duty.py`（脚本内置并发锁 `~/.football-engine/duty.lock`）：
-  退出码 `0` 且无新增红线时返回 `CINDY_PRECHECK_OK`（exit `2`）零 token 跳过；仅当脚本异常、`rc=20` 需重登（12h 节流）或出现新红线时才唤醒模型分诊。
-- **其余 Cindy 自动化**：CI/PR 修复（`10,40 * * * *`）、每日探索（`15 * * * *`）、每日运维分诊（`22:40`）同样统一运行在 `neohorse-1.5-flash-preview` + 前置防空转钩子上，另有每日 `04:30` 历史清理脚本。
+- **Cindy.app 现仅保留 2 个任务**（原 Qoder 自动化已停用，原 `launchd com.football.duty` plist 已于 2026-12-31 归档至 `~/.football-engine/archive/com.football.duty.plist`，防重启双跑）：
+  1. 「竞彩预测挑战值守（每小时 :05/:35）」：模型 `neohorse-1.5-flash-preview` + 前置钩子 `scripts/schedule-checks/football-engine-duty.mjs`（确定性跑 `scripts/njstats_duty.py`，内置并发锁 `~/.football-engine/duty.lock`，已接入 PR #177 纯 API 登录/续期）。退出码 `0` 且无新增红线时返回 `CINDY_PRECHECK_OK`（exit `2`）零 token 跳过；仅脚本异常、`rc=20` 需重登（12h 节流）或新增红线时唤醒分诊。
+  2. 每日 `04:30` 历史清理脚本：`scripts/maintenance/prune-cindy-history.mjs`（纯脚本模式，零 token）。
+- **已清理（2026-12-31）**：原 CI/PR 修复（`10,40 * * * *`）、每日探索（`15 * * * *`）、每日运维分诊（`22:40`）3 个冗余/暂停 Cindy 任务及废弃前置钩子（`football-engine-ci.mjs`、`football-engine.mjs`）已移除，避免重复消耗 token。
 - 原「两台机器分工」表（主线 Mac `~/Downloads/football-engine` + Mac Air 7×24 挂机）
   已随机器迁移失效：本机路径不是那个，且 2026-10-19 起 Air 的本地 cron 被清过。
   **Air 现在是否还在跑、跑什么，待用户确认后再补回本文件，不要凭记忆写。**

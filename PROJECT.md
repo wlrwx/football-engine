@@ -1,6 +1,13 @@
 # PROJECT.md — football-engine（竞彩足球概率引擎）
 
 > [!IMPORTANT] 交接卡（收工必更新；冷启动只读这块）
+> 状态: doing　更新: 2026-12-31（E8/E9/E14 终判与前瞻复核 + Cindy 精简同步）
+> 本轮(12-31, chore/e8-e9-e14-verdicts-and-cindy-sync):
+>   ① **Cindy 调度精简同步（`AGENTS.md`）**：已清理 3 个冗余/暂停任务与废弃钩子脚本，仅保留「竞彩预测挑战值守（:05/:35）」与每日 `04:30` 纯脚本历史清理；原 `com.football.duty.plist` 已归档。Cindy 重启后 `06:35`/`07:05`/`07:35` 值守均 `mint(无变化)` 且零 token 跳过。
+>   ② **E8 终判失败并回退 `edge`**：`eval_e8_verdict.py` 实测 `85/86` 注已结算、命中 `39/85`（`45.88%`）vs 打平线 `45.63%`、`ROI +0.47%`、单侧精确 Poisson-binomial `p=0.5238 ≥ 0.10`（未判 1 注全中/全不中均 FAIL）；已按冻结判据将 `data/state/challenge_policy.json["gate_mode"]` 回退 `"edge"`，并在 `scripts/experiment_pace.py` 标记 E8 已终判关闭（对齐 E10 先例）。
+>   ③ **E9 结案（未达门槛、未评估）**：`data/state/njstats_features/` 仍仅存 2026-10-09~10-14 的 6 份快照，按 12-23 运营决定结案，侧挂列保留、权重恒 0。
+>   ④ **E14 前瞻复核通过，永久保留 `w=0.03`**：2026-12-04 起新结算 v2 洁净 `n=257 ≥ 200`，总进球 Brier `Δ=−0.00693 (t=−2.44)`、让球 Brier `Δ=−0.00215 (t=−1.45)`、波胆 Top-5 `+0.78pp`（vs `w=0.005` 回退基线总进球 `Δ=−0.00958, t=−2.88`）；改善校准度，盈利边界不变。
+> 下一步: ① 持续观察 E12/E13/E15/E16/E17/E18 前瞻积累（E15 区内 `6/100`、E16 标注 `15/150`）；② 等待 NJStats 厂商恢复预测挑战功能，或将新版 `njstats_site_api.py` 免费数据（伤停归属/xG/多机构赔率）规划为 `store-only` 新实验预登记。
 > 状态: doing　更新: 2026-12-30（NJStats 新版纯 API 登录 `LMI_WEB_LOGIN` + 值守续期接入 + 整站只读客户端）
 > 本轮(12-30, feat/njstats-api-login-and-client):
 >   ① 新增纯 API 登录与续期模块 `scripts/njstats_api_login.py`：

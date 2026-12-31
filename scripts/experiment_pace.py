@@ -66,6 +66,8 @@ def summarize(recs: list[dict], exp: str, today: date) -> dict:
     # （ROI +6.07% 但单侧 p=0.289≥0.10），旧筛已恢复；n≥60 对它只意味着历史记录。
     if exp == "E10":
         status = "已终判关闭（11-16 失败：p=0.289≥0.10），仅历史口径"
+    elif exp == "E8" and today >= EXTENSION and n >= TARGET_N:
+        status = "已终判关闭（12-31 失败：ROI +0.5%、p=0.524≥0.10），仅历史口径"
     elif exp == "E8" and DEADLINE <= today < EXTENSION:
         # 2026-11-24 用户裁决（B 案）：延期条款已把判定日移到 12-31——期间即使
         # n 提前满 60 也**不提前终判**（11-24 实测 n=61、p=0.4505，若抢跑=在及格
