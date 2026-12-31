@@ -1,6 +1,11 @@
 # PROJECT.md — football-engine（竞彩足球概率引擎）
 
 > [!IMPORTANT] 交接卡（收工必更新；冷启动只读这块）
+> 状态: doing　更新: 2026-12-31（`fetch_njstats_intel.py` 防滚球覆盖赛前快照 + 逐场 `captured_at` + 降级告警）
+> 本轮(12-31, fix/njstats-precapture-guard):
+>   ① 应用 `njstats-precapture-20261231.patch` 并落实 3 处审查微调：`started_match_ids()` 改用 `datetime.fromisoformat()` 兼容无秒/含秒/ISO `T` 格式并过滤空 `match_id`，开赛后剔除 `fresh_map` 防止滚球盘覆盖赛前快照；`stamp_captured_at()` 逐场记录当前版数据抓取时间（未变沿用旧值，防空转）；`::warning::` 仅在非显式 `--anon` 降级或 `has_jwt and not match_rows` 时打印。
+>   ② `tests/test_fetch_njstats_intel.py` 复用顶部 `fni` 导入并补齐无秒格式、端到端 `main()` 防滚球覆盖与显式 `--anon` 静默断言。
+> 下一步: ① 周末观察大比赛日覆盖率与逐场 `captured_at` 稳定性；② 攒够样本后考虑沉淀 `平*`（Pinnacle）逐轮时序服务 E13 裁决。
 > 状态: doing　更新: 2026-12-31（鸟叫每日 `store-only` 情报/伤停/xG/多机构盘口接入网站只读展示）
 > 本轮(12-31, feat/njstats-store-only-intel-and-display):
 >   ① 新增 `scripts/fetch_njstats_intel.py` 并接入 `.github/workflows/daily-forecast.yml`（使用 `secrets.NJSTATS_JWT`，无令牌自动降级匿名拉取伤停/情报）：按主客双侧安全匹配落盘 `data/daily/<date>/njstats_intel.json`（与 `news.json` 同级，自动入 `_site_inputs_digest()` 与防空转时间戳回退；开赛后增量保留既有赛前快照）。
