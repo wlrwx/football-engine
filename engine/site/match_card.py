@@ -9,7 +9,143 @@ from engine.site.common import _is_value, _jc_no, _root
 from engine.site.match_view import _brief_handicap, _collect_match_risks, _context_chip, _divergence_chip, _format_direction_view, _format_handicap_label, _format_handicap_tip, _fusion_trace_row, _handicap_pick, _model_row, _model_row_empty, _odds_movement_chip, _odds_series_chip, _pred_pick, _prediction_provenance, _prediction_provenance_html
 
 
-def _match_card(p, value_matches, idx, results_map=None):
+_NJ_COMPANY_LABELS = {
+    "平*": "Pinnacle(平*)",
+    "36*": "Bet365(36*)",
+    "皇*": "皇冠(皇*)",
+    "澳*": "澳彩(澳*)",
+    "威廉*": "威廉(威廉*)",
+    "竟彩官*": "竞彩官方",
+    "Inter*": "Interwetten",
+    "明*": "明陞(明*)",
+}
+_NJ_MARKET_LABELS = {
+    "europeOdds": "欧赔",
+    "handicap": "亚盘",
+}
+
+
+def _njstats_pill_html(nj_intel) -> str:
+    """折叠行紧凑胶囊：结构化伤停人数或情报条数（只读参考，不影响预测/EV）。"""
+    if not isinstance(nj_intel, dict):
+        return ""
+    inj = nj_intel.get("injuries")
+    if isinstance(inj, dict):
+        hc = int(inj.get("home_count") or 0)
+        ac = int(inj.get("away_count") or 0)
+        if hc + ac > 0:
+            hr = int(inj.get("home_played_rate") or 0)
+            ar = int(inj.get("away_played_rate") or 0)
+            tip = f"鸟叫伤停参考：主队 {hc} 人（累计出场占比 {hr}%）/ 客队 {ac} 人（累计出场占比 {ar}%），不入模"
+            return f'<span class="info-chip" title="{_esc(tip, quote=True)}">伤停 主{hc}/客{ac}</span>'
+    intel = nj_intel.get("intel")
+    if isinstance(intel, list) and intel:
+        tip = f"鸟叫赛前情报 {len(intel)} 条（点击展开「模型与归因」查看，只读参考）"
+        return f'<span class="info-chip" title="{_esc(tip, quote=True)}">情报 {len(intel)}条</span>'
+    return ""
+
+
+def _njstats_model_extras_html(nj_intel) -> str:
+    """「模型与归因」Tab 鸟叫只读参考卡片：伤停 / 赛季 xG·xGA / 赛前情报。"""
+    if not isinstance(nj_intel, dict):
+        return ""
+    blocks = []
+
+    inj = nj_intel.get("injuries")
+    if isinstance(inj, dict) and (inj.get("home_count") is not None or inj.get("away_count") is not None):
+        hc = int(inj.get("home_count") or 0)
+        hr = int(inj.get("home_played_rate") or 0)
+        ac = int(inj.get("away_count") or 0)
+        ar = int(inj.get("away_played_rate") or 0)
+        blocks.append(
+            f'<div class="reverse-box">'
+            f'<h5>鸟叫伤停（只读参考）</h5>'
+            f'<div class="reverse-row"><span class="rk">主队</span><span>{hc}人（累计出场占比 {hr}%）</span></div>'
+            f'<div class="reverse-row"><span class="rk">客队</span><span>{ac}人（累计出场占比 {ar}%）</span></div>'
+            f'</div>'
+        )
+
+    xg = nj_intel.get("xg")
+    if isinstance(xg, dict) and any(xg.get(k) is not None for k in ("home", "home_xga", "away", "away_xga")):
+        def _fx(v):
+            return f"{float(v):.2f}" if isinstance(v, (int, float)) else "—"
+        blocks.append(
+            f'<div class="reverse-box">'
+            f'<h5>鸟叫赛季场均 xG/xGA（不入模）</h5>'
+            f'<div class="reverse-row"><span class="rk">主队</span><span>xG {_fx(xg.get("home"))} / xGA {_fx(xg.get("home_xga"))}</span></div>'
+            f'<div class="reverse-row"><span class="rk">客队</span><span>xG {_fx(xg.get("away"))} / xGA {_fx(xg.get("away_xga"))}</span></div>'
+            f'</div>'
+        )
+
+    intel = nj_intel.get("intel")
+    if isinstance(intel, list) and intel:
+        items_html = ""
+        for it in intel[:2]:
+            if not isinstance(it, dict):
+                continue
+            side = str(it.get("side") or "").lower()
+            side_tag = "[主]" if side == "home" else ("[客]" if side == "away" else "[讯]")
+            title = _esc(str(it.get("title") or ""))
+            summary = _esc(str(it.get("summary") or ""))
+            items_html += (
+                f'<div style="margin-top:6px;font-size:.78rem;line-height:1.45">'
+                f'<b>{side_tag} {title}</b>'
+                f'{(f"<div style=\"opacity:.78;margin-top:2px\">{summary}</div>") if summary else ""}'
+                f'</div>'
+            )
+        if items_html:
+            blocks.append(
+                f'<div class="reverse-box">'
+                f'<h5>鸟叫赛前情报（只读）</h5>'
+                f'{items_html}'
+                f'</div>'
+            )
+
+    return "".join(blocks)
+
+
+def _njstats_odds_table_html(nj_intel) -> str:
+    """「赔率与边际」Tab 鸟叫多机构初/即盘只读参考表（不参与模型/EV计算）。"""
+    if not isinstance(nj_intel, dict):
+        return ""
+    odds = nj_intel.get("odds")
+    if not isinstance(odds, list) or not odds:
+        return ""
+    rows = ""
+    for o in odds:
+        if not isinstance(o, dict):
+            continue
+        init_v = o.get("init") or []
+        curr_v = o.get("curr") or []
+        if len(init_v) < 3 or len(curr_v) < 3:
+            continue
+        comp_raw = str(o.get("company") or "")
+        mkt_raw = str(o.get("market") or "")
+        comp_label = _esc(_NJ_COMPANY_LABELS.get(comp_raw, comp_raw))
+        mkt_label = _esc(_NJ_MARKET_LABELS.get(mkt_raw, mkt_raw))
+        init_str = _esc(" / ".join(str(x) for x in init_v[:3]))
+        curr_str = _esc(" / ".join(str(x) for x in curr_v[:3]))
+        rows += (
+            f'<tr>'
+            f'<td class="src-label">{comp_label}</td>'
+            f'<td>{mkt_label}</td>'
+            f'<td>{init_str}</td>'
+            f'<td>{curr_str}</td>'
+            f'</tr>'
+        )
+    if not rows:
+        return ""
+    return (
+        f'<h5 style="margin: 14px 0 4px 0; color: var(--text-secondary); font-size: 0.7rem; letter-spacing: 0.5px;">'
+        f'鸟叫多机构初/即盘参考 <span style="font-weight:500;color:var(--dim)">（只读 · 不参与模型/EV计算）</span></h5>'
+        f'<table class="edge-table" style="margin-top: 6px;">'
+        f'<tr><th>机构</th><th>盘口</th><th>初盘</th><th>即时盘</th></tr>'
+        f'{rows}'
+        f'</table>'
+    )
+
+
+def _match_card(p, value_matches, idx, results_map=None, nj_intel=None):
     """Render a compact FotMob-style horizontal match row with expandable detail drawer."""
     hp = (p.get("home_win_prob") or 0) * 100
     dp = (p.get("draw_prob") or 0) * 100
@@ -143,8 +279,9 @@ def _match_card(p, value_matches, idx, results_map=None):
     except Exception:
         dz_pill_html = ""
 
-    model_tab = _tab_model(p, uid)
-    odds_tab = _tab_odds(p, uid)
+    nj_pill_html = _njstats_pill_html(nj_intel)
+    model_tab = _tab_model(p, uid, nj_intel=nj_intel)
+    odds_tab = _tab_odds(p, uid, nj_intel=nj_intel)
     dist_tab = _tab_distribution(p, uid, is_settled=(settled_hs is not None))
     provenance = _prediction_provenance(p)
     provenance_inline = (
@@ -276,7 +413,7 @@ def _match_card(p, value_matches, idx, results_map=None):
 
       <div class="m-pick">
         <div class="m-pick-top">{_pred_pick(p)}{settled_badge or status_badge_html}{play_ev_html}</div>
-        <div class="m-pick-sub">{tier_chip_html}{brief_scores_html}{brief_hcap_html}{risk_pill_html}{dz_pill_html}</div>
+        <div class="m-pick-sub">{tier_chip_html}{brief_scores_html}{brief_hcap_html}{risk_pill_html}{dz_pill_html}{nj_pill_html}</div>
         <div class="m-pick-sub provenance-inline" title="原始模型是独立统计判断；市场由赔率去水得到；最终是两者按实际权重融合">{provenance_inline}</div>
       </div>
 
@@ -295,7 +432,7 @@ def _match_card(p, value_matches, idx, results_map=None):
   </div>"""
 
 
-def _tab_model(p, uid):
+def _tab_model(p, uid, nj_intel=None):
     """模型 tab: signal strip, model_raw vs market_fair vs djyy vs final, Elo, Wilson, + DJYY xG/ injuries."""
     model_raw = p.get("model_raw") or {}
     market_fair = p.get("market_fair")
@@ -428,7 +565,8 @@ def _tab_model(p, uid):
         <div class="wilson-val">{wilson_pct:.1f}% 置信权重</div>
       </div>"""
 
-    extras = "".join(x for x in (xg_html, rest_html, inj_html) if x)
+    nj_extras_html = _njstats_model_extras_html(nj_intel)
+    extras = "".join(x for x in (xg_html, rest_html, inj_html, nj_extras_html) if x)
     extras_grid = f'<div class="detail-grid">{extras}</div>' if extras else ""
 
     waterfall_html = render_fusion_waterfall_html(p)
@@ -446,7 +584,7 @@ def _tab_model(p, uid):
       {wilson_html}"""
 
 
-def _tab_odds(p, uid):
+def _tab_odds(p, uid, nj_intel=None):
     """赔率 tab: honest multi-bookie comparison (no fake Sporttery fallback) + split Fair Edge vs raw EV."""
     odds_h = p.get("home_odds") or 0
     odds_d = p.get("draw_odds") or 0
@@ -576,6 +714,7 @@ def _tab_odds(p, uid):
       {spark_html}
       <h5 style="margin: 14px 0 4px 0; color: var(--text-secondary); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.5px;">多源赔率对比 <span style="font-weight:500;color:var(--dim);text-transform:none">（无真实数据时显示 -，不回退体彩赔率）</span></h5>
       {bookies_html}
+      {_njstats_odds_table_html(nj_intel)}
       <table class="edge-table">
         <tr><th>结果</th><th>赔率</th><th>含水隐含</th><th>Shin公平</th><th>模型</th><th>去水边际</th><th>含水 EV</th></tr>
         <tr>

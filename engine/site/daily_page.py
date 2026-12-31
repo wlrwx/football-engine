@@ -11,6 +11,17 @@ from engine.site.match_view import _best_match_ev, _collect_match_risks, _market
 from engine.site.parlay_section import _parlay_section, _parlay_settle_section, _score_parlay_section
 
 
+def _load_njstats_intel_map(today: str) -> dict[str, dict]:
+    """读取当日鸟叫整站只读情报快照（data/daily/<date>/njstats_intel.json），异常返回空字典。"""
+    f = _root() / "data" / "daily" / today / "njstats_intel.json"
+    try:
+        data = json.loads(f.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    by_mid = data.get("by_match_id") if isinstance(data, dict) else None
+    return by_mid if isinstance(by_mid, dict) else {}
+
+
 def _render_html(today, predictions, bundle, ticket, breaker, health, results=None, results_preds=None, all_dates=None, review_ledger=None, asset_paths=None):
     # 计算摘要
     # 三票方案中的场次 = 真正的价值投注
@@ -141,6 +152,7 @@ def _render_html(today, predictions, bundle, ticket, breaker, health, results=No
         return bool(_r and _r.get("home_score") is not None)
 
     board_rows = ""
+    nj_intel_map = _load_njstats_intel_map(today)
     n_single = n_ev = n_steady = n_risk = n_settled = n_dz = n_conf = 0
     for global_idx, p in enumerate(sorted_preds):
         lg = p.get("competition", "其他")
@@ -183,7 +195,10 @@ def _render_html(today, predictions, bundle, ticket, breaker, health, results=No
             f' data-settled="{"1" if _settled_f else "0"}"'
             f' data-has-ev="{"1" if _ev_f else "0"}">'
         )
-        board_rows += _match_card(p, value_matches, global_idx, results_map)
+        board_rows += _match_card(
+            p, value_matches, global_idx, results_map,
+            nj_intel=nj_intel_map.get(p.get("match_id", "")),
+        )
         board_rows += '</div>'
 
     if board_rows:
