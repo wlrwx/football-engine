@@ -1,6 +1,11 @@
 # PROJECT.md — football-engine（竞彩足球概率引擎）
 
 > [!IMPORTANT] 交接卡（收工必更新；冷启动只读这块）
+> 状态: doing　更新: 2026-12-31（鸟叫每日 `store-only` 情报/伤停/xG/多机构盘口接入网站只读展示）
+> 本轮(12-31, feat/njstats-store-only-intel-and-display):
+>   ① 新增 `scripts/fetch_njstats_intel.py` 并接入 `.github/workflows/daily-forecast.yml`（使用 `secrets.NJSTATS_JWT`，无令牌自动降级匿名拉取伤停/情报）：按主客双侧安全匹配落盘 `data/daily/<date>/njstats_intel.json`（与 `news.json` 同级，自动入 `_site_inputs_digest()` 与防空转时间戳回退；开赛后增量保留既有赛前快照）。
+>   ② `engine/site/daily_page.py` 与 `engine/site/match_card.py` 增加只读展示：折叠行伤停/情报胶囊、「模型与归因」Tab 鸟叫伤停/赛季场均 xG·xGA/赛前情报、「赔率与边际」Tab 鸟叫多机构（平*/36*/皇*/澳*/威廉*等）初盘→即时盘参考表（全量 `_esc()` 转义）。零改动预测/融合/EV/选注/账本，零防火墙冲突。
+> 下一步: ① 持续观察 `data/daily/<date>/njstats_intel.json` 按日积累覆盖率；② 攒够样本后再在 `docs/EXPERIMENTS.md` 预登记新实验验证结构化伤停或平博盘口变动。
 > 状态: doing　更新: 2026-12-31（E8/E9/E14 终判与前瞻复核 + Cindy 精简同步）
 > 本轮(12-31, chore/e8-e9-e14-verdicts-and-cindy-sync):
 >   ① **Cindy 调度精简同步（`AGENTS.md`）**：已清理 3 个冗余/暂停任务与废弃钩子脚本，仅保留「竞彩预测挑战值守（:05/:35）」与每日 `04:30` 纯脚本历史清理；原 `com.football.duty.plist` 已归档。Cindy 重启后 `06:35`/`07:05`/`07:35` 值守均 `mint(无变化)` 且零 token 跳过。
