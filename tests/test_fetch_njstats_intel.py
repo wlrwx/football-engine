@@ -158,3 +158,93 @@ def test_timestamp_only_diff_detected():
         json.dumps(newer, ensure_ascii=False),
         "data/daily/2026-12-31/njstats_intel.json",
     )
+
+
+def test_started_matches_are_not_overwritten_and_captured_at_is_stable():
+    from datetime import datetime
+
+    now = datetime(2027, 1, 1, 12, 0, tzinfo=fni.BJT)
+    preds = [
+        {"match_id": "a", "kickoff": "2027-01-01 11:00:00"},
+        {"match_id": "b", "kickoff": "2027-01-01 13:00:00"},
+        {"match_id": "c", "kickoff": ""},
+        {"match_id": "d", "kickoff": "2027-01-01 11:30"},
+        {"match_id": "e", "kickoff": "2027-01-01T10:00:00+08:00"},
+        {"match_id": "", "kickoff": "2027-01-01 09:00:00"},
+    ]
+    assert fni.started_match_ids(preds, now) == {"a", "d", "e"}
+
+    before = {"b": {"odds": [1], "captured_at": "2027-01-01 08:00:00"}}
+    same = fni.stamp_captured_at(before, {"b": {"odds": [1]}}, now)
+    assert same["b"]["captured_at"] == "2027-01-01 08:00:00"
+    moved = fni.stamp_captured_at(before, {"b": {"odds": [2]}}, now)
+    assert moved["b"]["captured_at"] == "2027-01-01 12:00:00"
+
+
+def test_main_keeps_started_match_prematch_snapshot_and_quiet_on_explicit_anon(tmp_path, monkeypatch, capsys):
+    day_dir = tmp_path / "data" / "daily" / "2026-12-31"
+    day_dir.mkdir(parents=True)
+    # kickoff 已远早于当前时间 -> 视为已开赛
+    (day_dir / "predictions.json").write_text(
+        json.dumps([{"match_id": "m_started", "home_team": "中央海岸", "away_team": "墨尔本城", "kickoff": "2020-01-01 12:00"}]),
+        encoding="utf-8",
+    )
+    old_odds = [{"company": "平*", "market": "europeOdds", "init": ["4.1", "3.8", "1.7"], "curr": ["4.2", "3.8", "1.68"], "changes": []}]
+    existing = {
+        "generated_at": "2020-01-01 11:00:00",
+        "date": "2026-12-31",
+        "source": fni.SOURCE_NAME,
+        "has_jwt": True,
+        "raw_counts": {"intel_items": 0, "injury_rows": 0, "match_rows": 1},
+        "matched_count": 1,
+        "by_match_id": {
+            "m_started": {
+                "home_team": "中央海岸",
+                "away_team": "墨尔本城",
+                "nj_home": "中央海岸水手",
+                "nj_away": "墨尔本城",
+                "odds": old_odds,
+                "captured_at": "2020-01-01 11:00:00",
+            }
+        },
+    }
+    (day_dir / "njstats_intel.json").write_text(json.dumps(existing, ensure_ascii=False), encoding="utf-8")
+
+    monkeypatch.setattr(fni, "ROOT", tmp_path)
+    monkeypatch.setenv("NJSTATS_JWT", "hdr.eyJleHAiOjQxMDI0NDQ4MDB9.sig")
+    monkeypatch.setattr(
+        fni.sa,
+        "fetch_home_intel",
+        lambda token="": {"intel_count": 0, "intel": [], "injury_count": 0, "injuries": []},
+    )
+    # 远端返回新的滚球赔率
+    monkeypatch.setattr(
+        fni.sa,
+        "fetch_matches",
+        lambda page=1, page_size=20, token="": {
+            "count": 1,
+            "matches": [
+                {
+                    "oid": "m1",
+                    "home": "中央海岸水手",
+                    "away": "墨尔本城",
+                    "odds": [{"company": "平*", "market": "europeOdds", "vals": ["4.1", "3.8", "1.7", "9.9", "5.5", "1.1"], "changes": []}],
+                }
+            ],
+        },
+    )
+
+    rc = fni.main(["--date", "2026-12-31"])
+    assert rc == 0
+    saved = json.loads((day_dir / "njstats_intel.json").read_text(encoding="utf-8"))
+    rec = saved["by_match_id"]["m_started"]
+    # 旧赛前赔率与旧 captured_at 未被滚球价覆盖
+    assert rec["odds"] == old_odds
+    assert rec["captured_at"] == "2020-01-01 11:00:00"
+
+    # 显式 --anon 不应打印匿名降级 ::warning::
+    capsys.readouterr()
+    rc2 = fni.main(["--date", "2026-12-31", "--anon"])
+    assert rc2 == 0
+    out_txt = capsys.readouterr().out
+    assert "::warning::" not in out_txt

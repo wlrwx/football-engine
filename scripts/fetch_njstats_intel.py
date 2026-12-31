@@ -252,6 +252,41 @@ def merge_existing_entries(
     return {k: merged[k] for k in sorted(merged)}
 
 
+_DATA_KEYS = ("injuries", "intel", "xg", "odds")
+
+
+def started_match_ids(predictions: list[dict[str, Any]], now: datetime) -> set[str]:
+    """已开赛（kickoff <= now，北京时间）的场次。开赛后的盘口可能是滚球价，不得覆盖赛前快照。"""
+    now_bjt = now.replace(tzinfo=BJT) if now.tzinfo is None else now.astimezone(BJT)
+    out: set[str] = set()
+    for p in predictions or []:
+        mid = str(p.get("match_id") or "").strip()
+        raw = str(p.get("kickoff") or "").strip()
+        if not mid or not raw:
+            continue
+        try:
+            ko = datetime.fromisoformat(raw)
+        except ValueError:
+            continue
+        ko = ko.replace(tzinfo=BJT) if ko.tzinfo is None else ko.astimezone(BJT)
+        if ko <= now_bjt:
+            out.add(mid)
+    return out
+
+
+def stamp_captured_at(before: dict[str, dict], after: dict[str, dict], now: datetime) -> dict[str, dict]:
+    """逐场记录当前这版数据的抓取时间；数据未变沿用旧值（防空转）。"""
+    ts = now.strftime("%Y-%m-%d %H:%M:%S")
+    for mid, cur in after.items():
+        prev = (before or {}).get(mid) or {}
+        changed = any(cur.get(k) != prev.get(k) for k in _DATA_KEYS)
+        if changed or not prev:
+            cur["captured_at"] = ts
+        elif prev.get("captured_at"):
+            cur["captured_at"] = prev["captured_at"]
+    return after
+
+
 def fetch_all_matches_paginated(token: str, max_pages: int = 15) -> list[dict[str, Any]]:
     """分页拉取 2000/1 赛程与内嵌 xG/多机构盘口；单页异常保留已抓页。"""
     if not token:
@@ -337,10 +372,17 @@ def main(argv: list[str] | None = None) -> int:
             existing_map = {}
 
     fresh_map = match_predictions(preds, intel_rows, injury_rows, match_rows)
-    merged_map = merge_existing_entries(existing_map, fresh_map)
+    now = datetime.now(BJT)
+    for mid in started_match_ids(preds, now):
+        fresh_map.pop(mid, None)  # 开赛后只保留此前的赛前快照
+    merged_map = stamp_captured_at(existing_map, merge_existing_entries(existing_map, fresh_map), now)
+    if not has_jwt and not args.anon:
+        print("::warning::鸟叫采集处于匿名模式（NJSTATS_JWT 缺失或过期）：xG 与多机构赔率不会更新")
+    elif has_jwt and not match_rows:
+        print("::warning::鸟叫 matches 接口本轮返回 0 场：xG 与多机构赔率不会更新")
 
     out = {
-        "generated_at": datetime.now(BJT).strftime("%Y-%m-%d %H:%M:%S"),
+        "generated_at": now.strftime("%Y-%m-%d %H:%M:%S"),
         "date": args.date,
         "source": SOURCE_NAME,
         "has_jwt": has_jwt,
