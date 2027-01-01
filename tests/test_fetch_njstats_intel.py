@@ -64,8 +64,8 @@ def test_side_match_and_dual_team_matching():
     e = matched["2026-12-31_周三001"]
     assert e["injuries"]["home_count"] == 2 and e["injuries"]["away_count"] == 5
     assert e["xg"] == {"home": 1.38, "home_xga": 1.79, "away": 1.45, "away_xga": 1.40}
-    assert len(e["intel"]) == 1 and e["intel"][0]["summary"].endswith("…")
-    assert len(e["intel"][0]["summary"]) <= fni.MAX_SUMMARY_LEN + 1
+    # 方案 B：公开仓库不落盘第三方文字情报原文
+    assert "intel" not in e
     # 白名单与稳定排序：平*排在36*前，去重并过滤短数组
     assert [(o["company"], o["market"]) for o in e["odds"]] == [
         ("平*", "europeOdds"),
@@ -95,6 +95,7 @@ def test_main_anon_fallback_and_incremental_merge(tmp_path, monkeypatch):
                 "away_team": "墨尔本城",
                 "nj_home": "中央海岸水手",
                 "nj_away": "墨尔本城",
+                "intel": [{"side": "away", "title": "旧文字情报应被剥离", "summary": "旧摘要"}],
                 "xg": {"home": 1.38, "home_xga": 1.79, "away": 1.45, "away_xga": 1.4},
                 "odds": [{"company": "平*", "market": "europeOdds", "init": ["4.1", "3.8", "1.7"], "curr": ["4.3", "3.9", "1.6"], "changes": []}],
             },
@@ -137,11 +138,13 @@ def test_main_anon_fallback_and_incremental_merge(tmp_path, monkeypatch):
     assert saved["matched_count"] == 2
     # 已开赛场次完整保留
     assert saved["by_match_id"]["2026-12-31_周三002"]["injuries"]["home_count"] == 3
-    # 既有 xg/odds 不被本轮匿名运行清空，新伤停正常合入
+    # 既有 xg/odds 不被本轮匿名运行清空，新伤停正常合入，历史 intel 原文被剥离
     m1 = saved["by_match_id"]["2026-12-31_周三001"]
+    assert "intel" not in m1
     assert m1["xg"]["home"] == 1.38
     assert m1["odds"][0]["company"] == "平*"
     assert m1["injuries"]["away_count"] == 4
+    assert saved["unmatched"] == []
 
 
 def test_timestamp_only_diff_detected():
@@ -248,3 +251,14 @@ def test_main_keeps_started_match_prematch_snapshot_and_quiet_on_explicit_anon(t
     assert rc2 == 0
     out_txt = capsys.readouterr().out
     assert "::warning::" not in out_txt
+
+
+def test_short_sporttery_names_match_vendor_full_names():
+    v = fni._build_team_variants([
+        {"home_team": "雷克斯", "away_team": "谢菲联"},
+        {"home_team": "米尔沃尔", "away_team": "伍尔弗"},
+    ])
+    assert fni.side_match(v["雷克斯"], "雷克瑟姆")
+    assert fni.side_match(v["谢菲联"], "谢菲尔德联")
+    assert fni.side_match(v["伍尔弗"], "狼队")
+    assert not fni.side_match(v["谢菲联"], "谢周三")
