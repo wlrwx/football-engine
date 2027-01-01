@@ -1,6 +1,11 @@
 # PROJECT.md — football-engine（竞彩足球概率引擎）
 
 > [!IMPORTANT] 交接卡（收工必更新；冷启动只读这块）
+> 状态: doing　更新: 2027-01-01（`NJ_EXTRA_ALIASES` + `unmatched` + 公网方案 B 脱敏；进入 1 月功能冻结期）
+> 本轮(01-01, fix/njstats-alias-and-option-b-sanitize):
+>   ① 合入 `njstats-match-20270101.patch`：`scripts/fetch_njstats_intel.py` 新增 `NJ_EXTRA_ALIASES`（`雷克斯→雷克瑟姆`、`谢菲联→谢菲尔德联`、`伍尔弗→伍尔弗汉普顿/狼队`，同时查 `t` 与 `canon`），补齐 `unmatched` 未命中清单。
+>   ② 落实公网条款风险方案 B（保持公开仓库）：采集侧停止落盘第三方文字情报原文 `intel`（并在增量合并时自动剥离历史残留键），仅存纯数值伤停计数/赛季 xG·xGA/多机构初即盘口；前台网页（`engine/site/match_card.py`）移除情报原文卡片，将来源品牌与星号标记中性化为通用文案（`赛前伤停（只读参考）`、`赛季场均 xG/xGA 参考（不入模）`、`多机构初/即盘参考`、`Pinnacle`/`Bet365` 等）。同步中性化 `daily-forecast.yml` 步骤文案（未动 `fetch_news.py`/`news.json` 以保护在轨 E16）。
+> 下一步: **2027-01 进入功能冻结期**，仅确保本机 Cindy 续期 `NJSTATS_JWT` 不断；**2 月初统一复盘**：匹配率、`平*` 临场完整度、`inj` 覆盖率、E12/E13/E15/E16/E18 进度，届时再决定是否另立 E19（外部源 Pinnacle 临场 vs 体彩）及 `web/` 脱轨 git 方案。
 > 状态: doing　更新: 2026-12-31（`fetch_njstats_intel.py` 防滚球覆盖赛前快照 + 逐场 `captured_at` + 降级告警）
 > 本轮(12-31, fix/njstats-precapture-guard):
 >   ① 应用 `njstats-precapture-20261231.patch` 并落实 3 处审查微调：`started_match_ids()` 改用 `datetime.fromisoformat()` 兼容无秒/含秒/ISO `T` 格式并过滤空 `match_id`，开赛后剔除 `fresh_map` 防止滚球盘覆盖赛前快照；`stamp_captured_at()` 逐场记录当前版数据抓取时间（未变沿用旧值，防空转）；`::warning::` 仅在非显式 `--anon` 降级或 `has_jwt and not match_rows` 时打印。

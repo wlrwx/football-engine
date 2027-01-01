@@ -210,7 +210,7 @@ jobs:
           python scripts/fetch_news.py --date "$DATE" \
             || echo "::warning::新闻采集失败（不影响预测/结算）"
 
-      - name: 鸟叫整站赛前情报与赔率参考（store-only）
+      - name: 赛前伤停与多机构盘口参考（store-only）
         env:
           NJSTATS_JWT: ${{ secrets.NJSTATS_JWT }}
           NJSTATS_NOPROXY: "1"
@@ -220,7 +220,7 @@ jobs:
             DATE=$(TZ=Asia/Shanghai date +%Y-%m-%d)
           fi
           python scripts/fetch_njstats_intel.py --date "$DATE" \
-            || echo "::warning::鸟叫赛前情报采集失败（不影响预测/结算）"
+            || echo "::warning::赛前伤停与多机构盘口采集失败（不影响预测/结算）"
 
       - name: Revert timestamp-only noise & build site
         run: |

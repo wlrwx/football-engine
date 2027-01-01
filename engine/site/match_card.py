@@ -10,14 +10,14 @@ from engine.site.match_view import _brief_handicap, _collect_match_risks, _conte
 
 
 _NJ_COMPANY_LABELS = {
-    "平*": "Pinnacle(平*)",
-    "36*": "Bet365(36*)",
-    "皇*": "皇冠(皇*)",
-    "澳*": "澳彩(澳*)",
-    "威廉*": "威廉(威廉*)",
+    "平*": "Pinnacle",
+    "36*": "Bet365",
+    "皇*": "皇冠",
+    "澳*": "澳彩",
+    "威廉*": "威廉希尔",
     "竟彩官*": "竞彩官方",
     "Inter*": "Interwetten",
-    "明*": "明陞(明*)",
+    "明*": "明陞",
 }
 _NJ_MARKET_LABELS = {
     "europeOdds": "欧赔",
@@ -26,7 +26,7 @@ _NJ_MARKET_LABELS = {
 
 
 def _njstats_pill_html(nj_intel) -> str:
-    """折叠行紧凑胶囊：结构化伤停人数或情报条数（只读参考，不影响预测/EV）。"""
+    """折叠行紧凑胶囊：仅展示数值型伤停人数（只读参考，不影响预测/EV）。"""
     if not isinstance(nj_intel, dict):
         return ""
     inj = nj_intel.get("injuries")
@@ -36,17 +36,13 @@ def _njstats_pill_html(nj_intel) -> str:
         if hc + ac > 0:
             hr = int(inj.get("home_played_rate") or 0)
             ar = int(inj.get("away_played_rate") or 0)
-            tip = f"鸟叫伤停参考：主队 {hc} 人（累计出场占比 {hr}%）/ 客队 {ac} 人（累计出场占比 {ar}%），不入模"
+            tip = f"赛前伤停参考：主队 {hc} 人（累计出场占比 {hr}%）/ 客队 {ac} 人（累计出场占比 {ar}%），不入模"
             return f'<span class="info-chip" title="{_esc(tip, quote=True)}">伤停 主{hc}/客{ac}</span>'
-    intel = nj_intel.get("intel")
-    if isinstance(intel, list) and intel:
-        tip = f"鸟叫赛前情报 {len(intel)} 条（点击展开「模型与归因」查看，只读参考）"
-        return f'<span class="info-chip" title="{_esc(tip, quote=True)}">情报 {len(intel)}条</span>'
     return ""
 
 
 def _njstats_model_extras_html(nj_intel) -> str:
-    """「模型与归因」Tab 鸟叫只读参考卡片：伤停 / 赛季 xG·xGA / 赛前情报。"""
+    """「模型与归因」Tab 数值型只读参考卡片：伤停计数 / 赛季 xG·xGA（不展示第三方文字情报原文）。"""
     if not isinstance(nj_intel, dict):
         return ""
     blocks = []
@@ -59,7 +55,7 @@ def _njstats_model_extras_html(nj_intel) -> str:
         ar = int(inj.get("away_played_rate") or 0)
         blocks.append(
             f'<div class="reverse-box">'
-            f'<h5>鸟叫伤停（只读参考）</h5>'
+            f'<h5>赛前伤停（只读参考）</h5>'
             f'<div class="reverse-row"><span class="rk">主队</span><span>{hc}人（累计出场占比 {hr}%）</span></div>'
             f'<div class="reverse-row"><span class="rk">客队</span><span>{ac}人（累计出场占比 {ar}%）</span></div>'
             f'</div>'
@@ -71,41 +67,17 @@ def _njstats_model_extras_html(nj_intel) -> str:
             return f"{float(v):.2f}" if isinstance(v, (int, float)) else "—"
         blocks.append(
             f'<div class="reverse-box">'
-            f'<h5>鸟叫赛季场均 xG/xGA（不入模）</h5>'
+            f'<h5>赛季场均 xG/xGA 参考（不入模）</h5>'
             f'<div class="reverse-row"><span class="rk">主队</span><span>xG {_fx(xg.get("home"))} / xGA {_fx(xg.get("home_xga"))}</span></div>'
             f'<div class="reverse-row"><span class="rk">客队</span><span>xG {_fx(xg.get("away"))} / xGA {_fx(xg.get("away_xga"))}</span></div>'
             f'</div>'
         )
 
-    intel = nj_intel.get("intel")
-    if isinstance(intel, list) and intel:
-        items_html = ""
-        for it in intel[:2]:
-            if not isinstance(it, dict):
-                continue
-            side = str(it.get("side") or "").lower()
-            side_tag = "[主]" if side == "home" else ("[客]" if side == "away" else "[讯]")
-            title = _esc(str(it.get("title") or ""))
-            summary = _esc(str(it.get("summary") or ""))
-            items_html += (
-                f'<div style="margin-top:6px;font-size:.78rem;line-height:1.45">'
-                f'<b>{side_tag} {title}</b>'
-                f'{(f"<div style=\"opacity:.78;margin-top:2px\">{summary}</div>") if summary else ""}'
-                f'</div>'
-            )
-        if items_html:
-            blocks.append(
-                f'<div class="reverse-box">'
-                f'<h5>鸟叫赛前情报（只读）</h5>'
-                f'{items_html}'
-                f'</div>'
-            )
-
     return "".join(blocks)
 
 
 def _njstats_odds_table_html(nj_intel) -> str:
-    """「赔率与边际」Tab 鸟叫多机构初/即盘只读参考表（不参与模型/EV计算）。"""
+    """「赔率与边际」Tab 多机构初/即盘只读参考表（不参与模型/EV计算）。"""
     if not isinstance(nj_intel, dict):
         return ""
     odds = nj_intel.get("odds")
@@ -137,7 +109,7 @@ def _njstats_odds_table_html(nj_intel) -> str:
         return ""
     return (
         f'<h5 style="margin: 14px 0 4px 0; color: var(--text-secondary); font-size: 0.7rem; letter-spacing: 0.5px;">'
-        f'鸟叫多机构初/即盘参考 <span style="font-weight:500;color:var(--dim)">（只读 · 不参与模型/EV计算）</span></h5>'
+        f'多机构初/即盘参考 <span style="font-weight:500;color:var(--dim)">（只读 · 不参与模型/EV计算）</span></h5>'
         f'<table class="edge-table" style="margin-top: 6px;">'
         f'<tr><th>机构</th><th>盘口</th><th>初盘</th><th>即时盘</th></tr>'
         f'{rows}'

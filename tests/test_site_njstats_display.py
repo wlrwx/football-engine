@@ -65,28 +65,29 @@ def _sample_nj_intel() -> dict:
     }
 
 
-def test_match_card_renders_njstats_readonly_blocks_and_escapes_html():
+def test_match_card_renders_njstats_readonly_blocks_without_text_intel():
     html = match_card._match_card(_sample_pred(), set(), 0, nj_intel=_sample_nj_intel())
     assert "伤停 主2/客5" in html
-    assert "鸟叫伤停（只读参考）" in html
+    assert "赛前伤停（只读参考）" in html
     assert "累计出场占比 140%" in html
-    assert "鸟叫赛季场均 xG/xGA（不入模）" in html
+    assert "赛季场均 xG/xGA 参考（不入模）" in html
     assert "1.38" in html and "1.79" in html
-    assert "鸟叫赛前情报（只读）" in html
+    # 方案 B：公网页面不出现来源品牌词与第三方文字情报原文
+    assert "鸟叫" not in html
+    assert "攻击线伤停" not in html
+    assert "主力边锋缺阵" not in html
     assert "<script>alert(1)</script>" not in html
-    assert "&lt;script&gt;alert(1)&lt;/script&gt;" in html
-    assert "&lt;b&gt;test&lt;/b&gt;" in html
-    assert "鸟叫多机构初/即盘参考" in html
-    assert "Pinnacle(平*)" in html and "Bet365(36*)" in html
+    assert "多机构初/即盘参考" in html
+    assert "Pinnacle" in html and "Bet365" in html
+    assert "平*" not in html and "36*" not in html
     assert "4.10 / 3.80 / 1.68" in html and "4.35 / 3.90 / 1.62" in html
 
 
 def test_match_card_without_nj_intel_unchanged():
     html = match_card._match_card(_sample_pred(), set(), 0, nj_intel=None)
-    assert "鸟叫伤停" not in html
-    assert "鸟叫赛季场均" not in html
-    assert "鸟叫赛前情报" not in html
-    assert "鸟叫多机构初/即盘参考" not in html
+    assert "赛前伤停（只读参考）" not in html
+    assert "赛季场均 xG/xGA 参考" not in html
+    assert "多机构初/即盘参考" not in html
 
 
 def test_render_html_reads_daily_njstats_intel_json(tmp_path, monkeypatch):
@@ -108,5 +109,6 @@ def test_render_html_reads_daily_njstats_intel_json(tmp_path, monkeypatch):
         {},
     )
     assert "伤停 主2/客5" in page
-    assert "鸟叫多机构初/即盘参考" in page
-    assert "Pinnacle(平*)" in page
+    assert "多机构初/即盘参考" in page
+    assert "Pinnacle" in page
+    assert "鸟叫" not in page

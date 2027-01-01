@@ -35,15 +35,20 @@ import njstats_site_api as sa  # noqa: E402
 from engine.team_aliases import TEAM_ALIASES, normalize_team  # noqa: E402
 
 BJT = timezone(timedelta(hours=8))
-SOURCE_NAME = "NJStats 鸟叫整站（store-only）"
+SOURCE_NAME = "公开市场数据参考（store-only）"
 
 COMPANY_ORDER = ("平*", "36*", "皇*", "澳*", "威廉*", "竟彩官*", "Inter*", "明*")
 MARKET_ORDER = ("europeOdds", "handicap")
 _COMPANY_RANK = {c: i for i, c in enumerate(COMPANY_ORDER)}
 _MARKET_RANK = {m: i for i, m in enumerate(MARKET_ORDER)}
 PAGE_SIZE = 20
-MAX_INTEL_PER_MATCH = 3
-MAX_SUMMARY_LEN = 280
+
+# 体彩缩写 → 外部源可能用的全称/俗称（仅本采集脚本使用，不动全局 TEAM_ALIASES，避免影响预测链路）
+NJ_EXTRA_ALIASES: dict[str, tuple[str, ...]] = {
+    "雷克斯": ("雷克瑟姆",),
+    "谢菲联": ("谢菲尔德联",),
+    "伍尔弗": ("伍尔弗汉普顿", "狼队"),
+}
 
 
 def resolve_ci_token(anon: bool = False) -> str:
@@ -87,6 +92,7 @@ def _build_team_variants(predictions: list[dict[str, Any]]) -> dict[str, set[str
             for key in (t, canon):
                 if key in rev_pool:
                     names.add(rev_pool[key])
+            names |= set(NJ_EXTRA_ALIASES.get(t, ())) | set(NJ_EXTRA_ALIASES.get(canon, ()))
             out[t] = {n for n in names if len(n) >= 2}
     return out
 
@@ -139,25 +145,14 @@ def _normalize_odds(raw_odds: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return rows
 
 
-def _trim_intel_item(row: dict[str, Any]) -> dict[str, Any]:
-    summary = str(row.get("summary") or "").strip()
-    if len(summary) > MAX_SUMMARY_LEN:
-        summary = summary[:MAX_SUMMARY_LEN].rstrip() + "…"
-    return {
-        "side": str(row.get("side") or "").strip(),
-        "title": str(row.get("title") or "").strip(),
-        "summary": summary,
-        "pub_time": str(row.get("pub_time") or "").strip(),
-    }
-
-
 def match_predictions(
     predictions: list[dict[str, Any]],
     intel_rows: list[dict[str, Any]],
     injury_rows: list[dict[str, Any]],
     match_rows: list[dict[str, Any]],
 ) -> dict[str, dict[str, Any]]:
-    """将 NJStats 的伤停/情报/xG/多机构盘口按主客队双侧同时匹配到当日预测场次。"""
+    """将伤停计数/赛季 xG/多机构盘口按主客队双侧同时匹配到当日预测场次（方案 B：不存第三方文字情报原文）。"""
+    del intel_rows  # 保留形参兼容旧调用；方案 B 公开仓库不落盘第三方文字原文
     variants = _build_team_variants(predictions)
     matched: dict[str, dict[str, Any]] = {}
 
@@ -174,17 +169,12 @@ def match_predictions(
             (r for r in (injury_rows or []) if side_match(hv, r.get("home", "")) and side_match(av, r.get("away", ""))),
             None,
         )
-        intel_hits = [
-            _trim_intel_item(r)
-            for r in (intel_rows or [])
-            if side_match(hv, r.get("home", "")) and side_match(av, r.get("away", ""))
-        ][:MAX_INTEL_PER_MATCH]
         mat_hit = next(
             (r for r in (match_rows or []) if side_match(hv, r.get("home", "")) and side_match(av, r.get("away", ""))),
             None,
         )
 
-        if not inj_hit and not intel_hits and not mat_hit:
+        if not inj_hit and not mat_hit:
             continue
 
         entry: dict[str, Any] = {
@@ -200,8 +190,6 @@ def match_predictions(
                 "away_count": int(inj_hit.get("away_injury_count") or 0),
                 "away_played_rate": int(inj_hit.get("away_played_rate") or 0),
             }
-        if intel_hits:
-            entry["intel"] = intel_hits
         if mat_hit:
             if any(mat_hit.get(k) is not None for k in ("xg_home", "xga_home", "xg_away", "xga_away")):
                 entry["xg"] = {
@@ -214,14 +202,6 @@ def match_predictions(
             if odds_norm:
                 entry["odds"] = odds_norm
 
-        if not entry["nj_home"] and intel_hits:
-            raw_first = next(
-                (r for r in (intel_rows or []) if side_match(hv, r.get("home", "")) and side_match(av, r.get("away", ""))),
-                {},
-            )
-            entry["nj_home"] = str(raw_first.get("home") or "")
-            entry["nj_away"] = str(raw_first.get("away") or "")
-
         matched[mid] = entry
 
     return {k: matched[k] for k in sorted(matched)}
@@ -231,18 +211,23 @@ def merge_existing_entries(
     existing_map: dict[str, dict[str, Any]],
     fresh_map: dict[str, dict[str, Any]],
 ) -> dict[str, dict[str, Any]]:
-    """增量合并：比赛开赛后从赛前列表消失时，保留已落盘的赛前伤停/xG/赔率。"""
+    """增量合并：比赛开赛后从赛前列表消失时，保留已落盘的赛前伤停/xG/赔率，并剥离历史文字原文键 intel。"""
     merged: dict[str, dict[str, Any]] = {}
     for mid, prev in (existing_map or {}).items():
         if isinstance(prev, dict):
-            merged[mid] = dict(prev)
+            cleaned = dict(prev)
+            cleaned.pop("intel", None)
+            merged[mid] = cleaned
 
     for mid, cur in (fresh_map or {}).items():
         if not isinstance(cur, dict):
             continue
         base = dict(merged.get(mid) or {})
+        base.pop("intel", None)
         for k, v in cur.items():
-            if k in ("injuries", "intel", "xg", "odds"):
+            if k == "intel":
+                continue
+            if k in ("injuries", "xg", "odds"):
                 if v:
                     base[k] = v
             elif v or k not in base:
@@ -252,7 +237,7 @@ def merge_existing_entries(
     return {k: merged[k] for k in sorted(merged)}
 
 
-_DATA_KEYS = ("injuries", "intel", "xg", "odds")
+_DATA_KEYS = ("injuries", "xg", "odds")
 
 
 def started_match_ids(predictions: list[dict[str, Any]], now: datetime) -> set[str]:
@@ -377,9 +362,9 @@ def main(argv: list[str] | None = None) -> int:
         fresh_map.pop(mid, None)  # 开赛后只保留此前的赛前快照
     merged_map = stamp_captured_at(existing_map, merge_existing_entries(existing_map, fresh_map), now)
     if not has_jwt and not args.anon:
-        print("::warning::鸟叫采集处于匿名模式（NJSTATS_JWT 缺失或过期）：xG 与多机构赔率不会更新")
+        print("::warning::外部盘口采集处于匿名模式（JWT 缺失或过期）：xG 与多机构赔率不会更新")
     elif has_jwt and not match_rows:
-        print("::warning::鸟叫 matches 接口本轮返回 0 场：xG 与多机构赔率不会更新")
+        print("::warning::外部赛程接口本轮返回 0 场：xG 与多机构赔率不会更新")
 
     out = {
         "generated_at": now.strftime("%Y-%m-%d %H:%M:%S"),
@@ -387,17 +372,20 @@ def main(argv: list[str] | None = None) -> int:
         "source": SOURCE_NAME,
         "has_jwt": has_jwt,
         "raw_counts": {
-            "intel_items": len(intel_rows),
             "injury_rows": len(injury_rows),
             "match_rows": len(match_rows),
         },
         "matched_count": len(merged_map),
+        "unmatched": sorted(
+            f"{x.get('match_id')} {x.get('home_team')} vs {x.get('away_team')}"
+            for x in preds if x.get("match_id") not in merged_map
+        ),
         "by_match_id": merged_map,
     }
     out_file.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
     print(
-        f"  ✓ NJStats 情报落盘 {out_file.relative_to(ROOT)}："
-        f"jwt={has_jwt} | 原始(intel={len(intel_rows)}, injury={len(injury_rows)}, matches={len(match_rows)}) | "
+        f"  ✓ 公开市场参考落盘 {out_file.relative_to(ROOT)}："
+        f"jwt={has_jwt} | 原始(injury={len(injury_rows)}, matches={len(match_rows)}) | "
         f"本轮命中={len(fresh_map)} | 合并后={len(merged_map)}/{len(preds)}"
     )
     return 0
