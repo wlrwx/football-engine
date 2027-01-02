@@ -1,0 +1,241 @@
+{
+  "date": "2027-01-02",
+  "n_matches": 5,
+  "hit_rate": 0.6,
+  "hits": 3,
+  "source_brier": {
+    "model": 0.6181,
+    "market": 0.62,
+    "djyy": 0.6341,
+    "final": 0.6183
+  },
+  "diagnostics": {
+    "source_direction": {
+      "final": {
+        "n": 5,
+        "hits": 3,
+        "hit_rate": 0.6,
+        "expected_hits": 2.5809,
+        "tail_prob_le_observed": 0.798579
+      },
+      "market": {
+        "n": 5,
+        "hits": 2,
+        "hit_rate": 0.4,
+        "expected_hits": 2.5619,
+        "tail_prob_le_observed": 0.475861
+      },
+      "model": {
+        "n": 5,
+        "hits": 3,
+        "hit_rate": 0.6,
+        "expected_hits": 2.95,
+        "tail_prob_le_observed": 0.689535
+      }
+    },
+    "direction_confusion": {
+      "final": {
+        "home": {
+          "home": 2,
+          "draw": 1,
+          "away": 0
+        },
+        "draw": {
+          "home": 0,
+          "draw": 0,
+          "away": 0
+        },
+        "away": {
+          "home": 1,
+          "draw": 0,
+          "away": 1
+        }
+      },
+      "market": {
+        "home": {
+          "home": 1,
+          "draw": 1,
+          "away": 0
+        },
+        "draw": {
+          "home": 1,
+          "draw": 0,
+          "away": 0
+        },
+        "away": {
+          "home": 1,
+          "draw": 0,
+          "away": 1
+        }
+      },
+      "model": {
+        "home": {
+          "home": 2,
+          "draw": 1,
+          "away": 0
+        },
+        "draw": {
+          "home": 0,
+          "draw": 0,
+          "away": 0
+        },
+        "away": {
+          "home": 1,
+          "draw": 0,
+          "away": 1
+        }
+      }
+    },
+    "market_agreement": {
+      "n": 5,
+      "agreements": 4,
+      "rate": 0.8
+    },
+    "effective_weights": {
+      "n": 5,
+      "average": {
+        "model": 0.0625,
+        "market": 0.9375,
+        "djyy": 0.0
+      },
+      "market_dominant_n": 5,
+      "model_dominant_n": 0,
+      "djyy_active_n": 0
+    },
+    "tail_probability_assumption": "independent Bernoulli using each source's top probability"
+  },
+  "by_league": {
+    "澳超": {
+      "n": 1,
+      "hit_rate": 0.0,
+      "wilson_lower": 0.0,
+      "avg_brier": 0.91
+    },
+    "意甲": {
+      "n": 3,
+      "hit_rate": 0.6667,
+      "wilson_lower": 0.2077,
+      "avg_brier": 0.6666
+    },
+    "西甲": {
+      "n": 1,
+      "hit_rate": 1.0,
+      "wilson_lower": 0.2065,
+      "avg_brier": 0.1816
+    }
+  },
+  "by_confidence_tier": {
+    "high": {
+      "n": 2,
+      "hit_rate": 0.5,
+      "wilson_lower": 0.0945,
+      "avg_brier": 0.5458
+    },
+    "low": {
+      "n": 1,
+      "hit_rate": 1.0,
+      "wilson_lower": 0.2065,
+      "avg_brier": 0.6627
+    },
+    "mid": {
+      "n": 2,
+      "hit_rate": 0.5,
+      "wilson_lower": 0.0945,
+      "avg_brier": 0.6686
+    }
+  },
+  "by_odds_band": {
+    "L2 热(1.5-1.8)": {
+      "n": 2,
+      "hit_rate": 0.0,
+      "wilson_lower": 0.0,
+      "avg_brier": 0.9222
+    },
+    "L4 冷(2.2-3.0)": {
+      "n": 1,
+      "hit_rate": 1.0,
+      "wilson_lower": 0.2065,
+      "avg_brier": 0.6627
+    },
+    "L1 大热(<1.5)": {
+      "n": 1,
+      "hit_rate": 1.0,
+      "wilson_lower": 0.2065,
+      "avg_brier": 0.1816
+    },
+    "L3 中(1.8-2.2)": {
+      "n": 1,
+      "hit_rate": 1.0,
+      "wilson_lower": 0.2065,
+      "avg_brier": 0.4029
+    }
+  },
+  "score_stats": {
+    "top1": 0,
+    "top3": 2,
+    "top5": 4,
+    "top8": 4,
+    "any": 4
+  },
+  "score_rank_hist": {
+    "2": 1,
+    "5": 1,
+    "3": 1,
+    "4": 1
+  },
+  "score_source_stats": {
+    "djyy": {
+      "n": 0,
+      "hits": 0
+    },
+    "mc": {
+      "n": 4,
+      "hits": 4
+    }
+  },
+  "market_signal_stats": {
+    "n": 5,
+    "hits": 1
+  },
+  "layered": {
+    "log_loss_final": 1.0156,
+    "rps_final": 0.226,
+    "rps_market": 0.2259,
+    "goal_framework": {
+      "n": 5,
+      "hits": 2
+    },
+    "prob_bands": {
+      "40-50%": {
+        "n": 1,
+        "hit_rate": 1.0
+      },
+      "50-60%": {
+        "n": 2,
+        "hit_rate": 0.0
+      },
+      "60%+": {
+        "n": 1,
+        "hit_rate": 1.0
+      },
+      "<40%": {
+        "n": 1,
+        "hit_rate": 1.0
+      }
+    },
+    "freshness_groups": {
+      "ok": {
+        "n": 4,
+        "hit_rate": 0.75
+      },
+      "watch": {
+        "n": 1,
+        "hit_rate": 0.0
+      }
+    }
+  },
+  "biases": [],
+  "total_pnl": 0.0,
+  "generated_at": "2027-01-02T16:08:18.625146",
+  "sha256": "92e6666e46214d224c06bf8037c63c94"
+}
